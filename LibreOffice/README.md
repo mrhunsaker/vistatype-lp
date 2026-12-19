@@ -21,7 +21,10 @@ The functions are implemented independently of Writer menus and dialogs. Braille
 - Convert explicitly small-caps runs to uppercase.
 - Remove empty paragraphs (explicit operation).
 
-### Graphics and tables
+### Graphics, tables, and fill-in content
+- Insert counted fill-in lines and fixed-width multi-line response areas at a supplied Writer cursor.
+- Fill empty table cells with an em dash or `N/A` without changing populated cells.
+- Transpose rectangular unmerged tables while retaining cell text; formatting and embedded objects require further validation.
 - Resize graphics down to fit configured page bounds without enlarging.
 - Set graphics to inline/as-character anchoring.
 - Convert simple one-row tables to vertical text (only one-row, unmerged tables).
@@ -52,7 +55,9 @@ These tests validate pure helpers only. Actual Writer behavior must also be test
 - Existing direct character formatting is not forcibly overwritten. The style-based conversion does not yet normalize every direct-formatting run from imported Word documents.
 - Page geometry is applied to the current page style. Multi-section documents and documents with multiple page styles need a later page-style policy.
 - Hyperlink field conversion and text portion mutation depend on UNO object behavior and need live Writer integration tests.
-- Complex/merged tables are intentionally excluded from automatic table-to-list conversion.
+- Complex/merged tables are intentionally excluded from table transposition; the transpose operation refuses irregular cell grids.
+- Table transposition currently preserves cell text, not all rich formatting, nested tables, or embedded objects.
+- Fill-in lines currently use literal underscore characters and fixed character counts; precise right-margin/page-flow matching to the Word macro remains to be validated.
 - The code has not yet been validated inside LibreOffice on Windows or Linux.
 - Menus, toolbar commands and the `.oxt` installer are not included yet.
 
