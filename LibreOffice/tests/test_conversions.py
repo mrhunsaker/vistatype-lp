@@ -19,6 +19,7 @@ from vistatype_lp.conversions import (
     normalize_publisher_page_markers,
     remove_empty_reference_page_tags,
     abbyy_style_replacement,
+    replace_underlined_tabs_with_underscores,
 )
 
 
@@ -255,9 +256,9 @@ class UnderlinedTabReplacementTests(unittest.TestCase):
             def getText(self):
                 return self.text
 
-        underlined = Run("Name\\t", 1)
-        ordinary = Run("Column\\t", 0)
+        underlined = Run("Name\t", 1)
+        ordinary = Run("Column\t", 0)
         doc = Doc([Paragraph([underlined, ordinary])])
         self.assertEqual(replace_underlined_tabs_with_underscores(doc), 1)
         self.assertEqual(underlined.value, "Name_")
-        self.assertEqual(ordinary.value, "Column\\t")
+        self.assertEqual(ordinary.value, "Column\t")
