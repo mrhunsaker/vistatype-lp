@@ -273,6 +273,32 @@ def toggle_paragraph_space_after(paragraph: Any,
     return False
 
 
+
+
+def is_blank_paragraph_mark_text(value: str) -> bool:
+    """Match the legacy VBA blank-paragraph test: remove CR and trim spaces only."""
+    return value.replace("\\r", "").strip(" ") == ""
+
+
+def collapse_multiple_blank_paragraphs(paragraphs: Any) -> tuple[list[str], int]:
+    """Collapse each consecutive run of 2+ blank paragraphs to one.
+
+    A paragraph containing tabs or NBSPs is intentionally not considered blank,
+    matching the legacy VBA Lp_IsBlankParaMark routine.
+    """
+    result: list[str] = []
+    removed = 0
+    previous_was_blank = False
+    for value in paragraphs:
+        blank = is_blank_paragraph_mark_text(value)
+        if blank and previous_was_blank:
+            removed += 1
+            continue
+        result.append(value)
+        previous_was_blank = blank
+    return result, removed
+
+
 def remove_tabs_before_after_paragraph_marks(doc: Any) -> int:
     count = _replace_all(doc, "\\t+$", "", regex=True)
     count += _replace_all(doc, "^\\t+", "", regex=True)
