@@ -895,7 +895,7 @@ _REFERENCE_PAGE_PATTERNS = (
     re.compile(r"^[A-Za-z]+[0-9]+(?:-[A-Za-z]*[0-9]+)?$"),
     re.compile(r"^[0-9]+[A-Za-z]+$"),
     re.compile(r"^[A-Za-z]+[0-9]+[A-Za-z]+$"),
-    re.compile(r"^[A-Za-z]+$"),
+    re.compile(r"^(?=[MDCLXVI]+$)M{0,4}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$", re.IGNORECASE),
 )
 
 
