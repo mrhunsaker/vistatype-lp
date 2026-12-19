@@ -25,6 +25,8 @@ from vistatype_lp.conversions import (
     toggle_paragraph_space_after,
     is_blank_paragraph_mark_text,
     collapse_multiple_blank_paragraphs,
+    normalize_legacy_hyphen_text,
+    normalize_legacy_dash_text,
 )
 
 
@@ -306,3 +308,18 @@ class BlankParagraphCollapseTests(unittest.TestCase):
         self.assertFalse(is_blank_paragraph_mark_text("\\t"))
         self.assertFalse(is_blank_paragraph_mark_text("\\u00a0"))
         self.assertTrue(is_blank_paragraph_mark_text("  \\r"))
+
+
+class LegacyDashAndHyphenTextTests(unittest.TestCase):
+    def test_hyphen_cleanup_removes_soft_hyphens_and_spacing(self):
+        self.assertEqual(normalize_legacy_hyphen_text("co\\u00adoperate"), "cooperate")
+        self.assertEqual(normalize_legacy_hyphen_text("word  -  word"), "word-word")
+        self.assertEqual(normalize_legacy_hyphen_text("a---b"), "a-b")
+
+    def test_dash_cleanup_matches_legacy_no_space_rule(self):
+        self.assertEqual(normalize_legacy_dash_text("a – – b", "–"), "a–b")
+        self.assertEqual(normalize_legacy_dash_text("a——b", "—"), "a—b")
+
+    def test_dash_cleanup_rejects_other_characters(self):
+        with self.assertRaises(ValueError):
+            normalize_legacy_dash_text("a - b", "-")
