@@ -883,3 +883,60 @@ def fill_empty_cells_in_document(doc: Any, replacement: str = "—") -> int:
     for name in tables.getElementNames():
         changed += fill_empty_table_cells(tables.getByName(name), replacement)
     return changed
+
+# Reference-page tagging -----------------------------------------------------
+# Automatic tagging in the Word macro relies on Word wildcard semantics,
+# temporary paragraph insertion around graphics/tables, and manual review.
+# These pure helpers intentionally expose candidates rather than silently
+# modifying a document: false-positive tags can corrupt reference-page layout.
+
+_REFERENCE_PAGE_PATTERNS = (
+    re.compile(r"^[0-9]+(?:-[0-9]+)?$"),
+    re.compile(r"^[A-Za-z]+[0-9]+(?:-[A-Za-z]*[0-9]+)?$"),
+    re.compile(r"^[0-9]+[A-Za-z]+$"),
+    re.compile(r"^[A-Za-z]+[0-9]+[A-Za-z]+$"),
+    re.compile(r"^[A-Za-z]+$"),
+)
+
+
+def normalize_reference_page_candidate(value: str) -> str:
+    """Return trimmed candidate text with a leading existing $pg tag removed."""
+    text = str(value).strip().rstrip("\\r\\n")
+    if text.startswith("$pg"):
+        text = text[3:].strip()
+    return text
+
+
+def is_reference_page_candidate(value: str) -> bool:
+    """Recognize conservative standalone reference-page number shapes.
+
+    This is a candidate detector, not a semantic validator. A short alphabetic
+    token may be ordinary text; callers must present candidates for review.
+    """
+    candidate = normalize_reference_page_candidate(value)
+    if not candidate or len(candidate) > 32:
+        return False
+    if candidate.startswith("$pg"):
+        return False
+    return any(pattern.fullmatch(candidate) for pattern in _REFERENCE_PAGE_PATTERNS)
+
+
+def tag_reference_page_text(value: str) -> str:
+    """Manually prefix a single reference-page token with $pg, idempotently."""
+    raw = str(value)
+    leading = raw[:len(raw) - len(raw.lstrip())]
+    trailing = raw[len(raw.rstrip()):]
+    core = raw.strip()
+    if not core:
+        raise ValueError("Reference page number cannot be empty")
+    if core.startswith("$pg"):
+        return raw
+    if not is_reference_page_candidate(core):
+        raise ValueError("Text is not a recognized reference-page number token")
+    return leading + "$pg" + core + trailing
+
+
+def count_reference_page_tags(paragraph_texts: Any) -> int:
+    """Count paragraphs containing the literal $pg reference-page marker."""
+    return sum(1 for value in paragraph_texts if "$pg" in str(value))
+
