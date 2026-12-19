@@ -974,6 +974,24 @@ def find_reference_page_candidates(paragraph_texts: Any) -> list[dict[str, Any]]
     return candidates
 
 
+def remove_empty_reference_page_tags(paragraph_texts: Any) -> tuple[list[str], int]:
+    """Remove $pg markers whose paragraph has no page-number payload.
+
+    This is a pure, paragraph-level transformation. Nonempty and nonleading
+    markers are preserved for manual review; paragraph order and text are kept.
+    """
+    cleaned = []
+    removed = 0
+    for value in paragraph_texts:
+        text = str(value)
+        if text.startswith("$pg") and not text[3:].strip():
+            cleaned.append(text[3:])
+            removed += 1
+        else:
+            cleaned.append(text)
+    return cleaned, removed
+
+
 def format_tagged_reference_page_text(value: str) -> str | None:
     """Build the legacy duplicated page-number line from one leading $pg tag."""
     raw = str(value).rstrip("\r\n")
