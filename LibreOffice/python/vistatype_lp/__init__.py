@@ -61,6 +61,8 @@ from .conversions import (
     toggle_paragraph_space_after,
     is_blank_paragraph_mark_text,
     collapse_multiple_blank_paragraphs,
+    normalize_legacy_hyphen_text,
+    normalize_legacy_dash_text,
     resize_images_to_page,
     run_large_print_conversion,
     set_images_inline,
