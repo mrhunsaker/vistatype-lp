@@ -24,6 +24,8 @@ The functions are implemented independently of Writer menus and dialogs. Braille
 ### Graphics, tables, and fill-in content
 - Insert counted fill-in lines and fixed-width multi-line response areas at a supplied Writer cursor.
 - Fill empty table cells with an em dash or `N/A` without changing populated cells.
+- Convert simple one-row tables to vertical paragraphs and rectangular tables to row-oriented text lists.
+- Mark the first table row as a repeating header for multi-page Writer tables.
 - Transpose rectangular unmerged tables while retaining cell text; formatting and embedded objects require further validation.
 - Resize graphics down to fit configured page bounds without enlarging.
 - Set graphics to inline/as-character anchoring.
