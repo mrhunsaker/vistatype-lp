@@ -940,15 +940,47 @@ def count_reference_page_tags(paragraph_texts: Any) -> int:
     """Count paragraphs containing the literal $pg reference-page marker."""
     return sum(1 for value in paragraph_texts if "$pg" in str(value))
 
+def format_tagged_reference_page_text(value: str) -> str | None:
+    """Build the legacy duplicated page-number line from one leading $pg tag."""
+    raw = str(value).rstrip("\r\n")
+    if not raw.startswith("$pg"):
+        return None
+    payload = raw[3:]
+    if not payload.strip():
+        return None
+    return "\u00a0" + payload + "\tpn" + payload + "\u00a0"
+
+
+def inspect_reference_page_tags(paragraph_texts: Any) -> dict[str, Any]:
+    """Return a non-destructive validation report for $pg marker paragraphs."""
+    tagged = []
+    malformed = []
+    empty = []
+    for index, value in enumerate(paragraph_texts):
+        text = str(value)
+        if "$pg" not in text:
+            continue
+        if text.startswith("$pg"):
+            if not text[3:].strip():
+                empty.append(index)
+            else:
+                tagged.append({"index": index, "text": text})
+        else:
+            malformed.append({"index": index, "text": text})
+    return {
+        "tag_count": len(tagged) + len(empty) + len(malformed),
+        "formatted_candidates": tagged,
+        "empty_tags": empty,
+        "nonleading_tags": malformed,
+    }
+
+
 def format_tagged_reference_page_paragraphs(
     doc: Any, style_name: str = "Print Pg Num"
 ) -> int:
-    """Apply the large-print reference-page style to paragraphs tagged with $pg.
+    """Format leading $pg paragraphs using the legacy duplicated pn layout.
 
-    The marker is removed after the paragraph style is assigned. Empty marker-only
-    paragraphs are left unchanged, matching the Word macro's safety cleanup.
-    This adapter does not reproduce Word's complex wildcard insertion of hidden
-    pn markers; that behavior remains a separate, explicitly documented gap.
+    Character colors and exact tab-stop geometry remain separate presentation work.
     """
     text = doc.getText()
     enum = text.createEnumeration()
@@ -957,20 +989,15 @@ def format_tagged_reference_page_paragraphs(
         paragraphs.append(enum.nextElement())
     changed = 0
     for paragraph in paragraphs:
-        value = paragraph.getString()
-        if not value.startswith("$pg"):
-            continue
-        payload = value[3:].rstrip("\\r\\n")
-        if not payload.strip():
+        formatted = format_tagged_reference_page_text(paragraph.getString())
+        if formatted is None:
             continue
         try:
             paragraph.setPropertyValue("ParaStyleName", style_name)
             cursor = text.createTextCursorByRange(paragraph.getStart())
-            cursor.goRight(3, False)
-            cursor.goRight(len(payload), True)
-            cursor.setString(payload)
+            cursor.gotoEnd(True)
+            cursor.setString(formatted)
             changed += 1
         except Exception:
             continue
     return changed
-
