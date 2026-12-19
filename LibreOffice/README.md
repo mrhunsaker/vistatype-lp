@@ -27,6 +27,7 @@ The functions are implemented independently of Writer menus and dialogs. Braille
 - Convert simple one-row tables to vertical paragraphs and rectangular tables to row-oriented text lists.
 - Mark the first table row as a repeating header for multi-page Writer tables.
 - Normalize TOC text markers, spacing, dashes, ligatures, bullets, and nonbreaking spaces while preserving the `Print Pg Num` paragraph style.
+- Detect trailing TOC page-number tokens and apply tab alignment plus the `TOC 1` paragraph style.
 - Transpose rectangular unmerged tables while retaining cell text; formatting and embedded objects require further validation.
 - Resize graphics down to fit configured page bounds without enlarging.
 - Set graphics to inline/as-character anchoring.
