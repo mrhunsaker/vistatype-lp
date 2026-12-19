@@ -567,3 +567,106 @@ def run_large_print_conversion(doc: Any, base_font_size: float = 18,
     if inline_graphics:
         result["graphics_inlined"] = set_images_inline(doc)
     return result
+
+
+def insert_fill_in_line(doc: Any, cursor: Any, character_count: int = 40,
+                        line_count: int = 1, separator: str = "\n") -> dict[str, int]:
+    """Insert accessible, literal fill-in lines at a Writer cursor.
+
+    Lines use underscore characters rather than underline formatting, matching
+    the legacy VistaType output while avoiding dependence on inherited run style.
+    The cursor must be a writable XTextCursor belonging to doc.
+    """
+    if int(character_count) < 1 or int(character_count) > 500:
+        raise ValueError("character_count must be between 1 and 500.")
+    if int(line_count) < 1 or int(line_count) > 100:
+        raise ValueError("line_count must be between 1 and 100.")
+    if separator not in ("\n", "\u000b"):
+        raise ValueError("separator must be a paragraph or manual line break.")
+    text = separator.join("_" * int(character_count) for _ in range(int(line_count)))
+    cursor.setString(text)
+    return {"lines_inserted": int(line_count), "characters_inserted": len(text)}
+
+
+def insert_fill_in_to_margin(doc: Any, cursor: Any, line_count: int = 1,
+                             character_count: int = 60) -> dict[str, int]:
+    """Insert one or more fixed-width fill-in lines at the current cursor."""
+    return insert_fill_in_line(doc, cursor, character_count, line_count, "\n")
+
+
+def insert_counted_fill_in_line(doc: Any, cursor: Any,
+                                character_count: int) -> dict[str, int]:
+    """Insert a fill-in line containing exactly the requested underscore count."""
+    return insert_fill_in_line(doc, cursor, character_count, 1, "\n")
+
+
+def _cell_text(cell: Any) -> str:
+    value = cell.getString()
+    return value.rstrip("\r\n")
+
+
+def fill_empty_table_cells(table: Any, replacement: str = "—") -> int:
+    """Fill empty cells in a Writer table, preserving all nonempty cell content."""
+    if replacement not in ("—", "N/A"):
+        raise ValueError("replacement must be an em dash or 'N/A'.")
+    changed = 0
+    rows = int(table.Rows.getCount())
+    cols = int(table.Columns.getCount())
+    for row in range(rows):
+        for col in range(cols):
+            cell = table.getCellByPosition(col, row)
+            if not _cell_text(cell).strip():
+                cell.setString(replacement)
+                changed += 1
+    return changed
+
+
+def transpose_writer_table(doc: Any, table: Any) -> Any:
+    """Transpose a rectangular, unmerged Writer table into a new table.
+
+    Cell text is preserved. Complex formatting, embedded objects, and nested
+    tables are not guaranteed to survive; callers should operate on a copy.
+    The source table is removed only after the destination is populated.
+    """
+    rows = int(table.Rows.getCount())
+    cols = int(table.Columns.getCount())
+    if rows < 1 or cols < 1:
+        raise ValueError("Cannot transpose an empty table.")
+    expected = rows * cols
+    cells = table.getCellNames()
+    if len(cells) != expected:
+        raise ValueError("Merged or irregular tables cannot be transposed.")
+    values = [[_cell_text(table.getCellByPosition(c, r))
+               for c in range(cols)] for r in range(rows)]
+    text = doc.getText()
+    anchor = table.getAnchor()
+    cursor = text.createTextCursorByRange(anchor.getEnd())
+    cursor.collapseToEnd()
+    text.insertControlCharacter(cursor, 0, False)  # PARAGRAPH_BREAK
+    dest = doc.createInstance("com.sun.star.text.TextTable")
+    dest.initialize(cols, rows)
+    text.insertTextContent(cursor, dest, False)
+    for r in range(rows):
+        for c in range(cols):
+            dest.getCellByPosition(r, c).setString(values[r][c])
+    table.dispose()
+    return dest
+
+
+def transpose_first_table(doc: Any) -> int:
+    """Transpose the first table in the document; return 0 when none exists."""
+    tables = doc.getTextTables()
+    names = list(tables.getElementNames())
+    if not names:
+        return 0
+    transpose_writer_table(doc, tables.getByName(names[0]))
+    return 1
+
+
+def fill_empty_cells_in_document(doc: Any, replacement: str = "—") -> int:
+    """Fill empty cells in every Writer table."""
+    tables = doc.getTextTables()
+    changed = 0
+    for name in tables.getElementNames():
+        changed += fill_empty_table_cells(tables.getByName(name), replacement)
+    return changed
