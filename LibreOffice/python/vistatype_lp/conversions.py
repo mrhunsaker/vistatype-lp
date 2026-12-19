@@ -786,6 +786,23 @@ def remove_spaces_before_punctuation(doc: Any) -> int:
     return count
 
 
+
+
+def normalize_legacy_hyphen_text(value: str) -> str:
+    """Apply the legacy hyphen cleanup to text without changing paragraph breaks."""
+    value = value.replace("\\u00ad", "")
+    value = re.sub(r" *-{2,} *", "-", value)
+    return re.sub(r" *- *", "-", value)
+
+
+def normalize_legacy_dash_text(value: str, dash: str) -> str:
+    """Collapse repeated legacy dash glyphs and remove surrounding ASCII spaces."""
+    if dash not in ("–", "—"):
+        raise ValueError("dash must be an en dash or em dash")
+    value = re.sub(r" *" + re.escape(dash) + r"{2,} *", dash, value)
+    return re.sub(r" *" + re.escape(dash) + r" *", dash, value)
+
+
 def normalize_dash_spacing(doc: Any) -> int:
     """Normalize spaces around en/em dashes while retaining the dash character."""
     count = 0
