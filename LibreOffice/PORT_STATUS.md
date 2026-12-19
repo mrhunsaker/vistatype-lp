@@ -99,3 +99,12 @@ functions until fixture-based validation establishes safe defaults.
 - Added pure helpers `is_blank_paragraph_mark_text` and `collapse_multiple_blank_paragraphs` to reproduce the legacy VBA rule: collapse adjacent blank paragraphs to one, while tabs and nonbreaking spaces remain nonblank.
 - Added unit-test coverage for consecutive blank runs and the intentional whitespace distinction.
 - A Writer document adapter and live UNO validation are still outstanding.
+
+
+### Legacy hyphen and dash cleanup
+
+- Added pure text transforms for legacy hyphen and dash cleanup.
+- Hyphen cleanup removes soft hyphens, collapses repeated hyphens, and removes adjacent ASCII spaces.
+- En-dash and em-dash cleanup each collapse repeated glyphs and remove adjacent ASCII spaces, matching the original VBA routines rather than the separate accessibility-oriented spacing normalizer.
+- Added unit tests for the transformations and invalid dash arguments.
+- These are pure helpers; Writer adapters and live UNO verification remain outstanding. Existing document-wide normalizers were not changed.
