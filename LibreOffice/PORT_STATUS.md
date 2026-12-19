@@ -51,7 +51,7 @@ documents before the port can claim broad functional parity:
 - Template attachment, template detection, and VistaType style-definition
   import/export.
 - Reference print-page-number creation, automatic document tagging, and pagination-aware formatting; current manual tagging, publisher-marker normalization, conservative candidate review, non-destructive validation reporting, and basic duplicated marker layout are initial implementations.
-- Exact italic-to-dashed-underline behavior and text-color normalization.
+- Exact italic-to-dashed-underline behavior and text-color normalization. The ABBYY cleanup that replaces tabs only in underlined text portions with underscores now has an initial Writer adapter; underline enum semantics and run mutation require live UNO verification.
 - OCR/ABBYY-specific header and paragraph repairs, including nuanced punctuation
   and dash rules beyond the initial general cleanup functions. ABBYY paragraph-style
   normalization now maps Heading #1–#9, Body text (1)–(9), and Other to standard
