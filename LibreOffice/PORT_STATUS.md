@@ -92,3 +92,10 @@ sizes graphics down, and adjusts table borders. It does not automatically
 delete headers/footers, flatten tables or lists, remove custom styles, or
 rewrite hyperlinks. Those potentially destructive operations remain explicit
 functions until fixture-based validation establishes safe defaults.
+
+
+### Multiple blank paragraph cleanup
+
+- Added pure helpers `is_blank_paragraph_mark_text` and `collapse_multiple_blank_paragraphs` to reproduce the legacy VBA rule: collapse adjacent blank paragraphs to one, while tabs and nonbreaking spaces remain nonblank.
+- Added unit-test coverage for consecutive blank runs and the intentional whitespace distinction.
+- A Writer document adapter and live UNO validation are still outstanding.
