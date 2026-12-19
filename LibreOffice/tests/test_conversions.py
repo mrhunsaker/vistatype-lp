@@ -15,6 +15,8 @@ from vistatype_lp.conversions import (
     count_reference_page_tags,
     format_tagged_reference_page_text,
     inspect_reference_page_tags,
+    find_reference_page_candidates,
+    normalize_publisher_page_markers,
 )
 
 
@@ -161,3 +163,22 @@ class ReferencePageFormattingTests(unittest.TestCase):
         self.assertEqual(report["formatted_candidates"], [{"index": 0, "text": "$pg12"}])
         self.assertEqual(report["empty_tags"], [2])
         self.assertEqual(report["nonleading_tags"], [{"index": 3, "text": "note $pg12"}])
+
+class ReferencePageCandidateReviewTests(unittest.TestCase):
+    def test_publisher_markers_are_normalized(self):
+        self.assertEqual(
+            normalize_publisher_page_markers("$pn 12 $ppn 13 ppn14"),
+            "$pg 12 $pg 13 $pg14",
+        )
+
+    def test_candidate_review_is_non_destructive_and_reports_indexes(self):
+        source = ["Intro", "12", "iv", "Chapter 2", "$pn 14", "A12-B14"]
+        report = find_reference_page_candidates(source)
+        self.assertEqual([item["index"] for item in report], [1, 2, 4, 5])
+        self.assertFalse(report[0]["already_tagged"])
+        self.assertTrue(report[2]["already_tagged"])
+        self.assertEqual(source[4], "$pn 14")
+
+    def test_long_or_prose_paragraphs_are_not_candidates(self):
+        source = ["This paragraph mentions page 12", "12345678901", "A very long heading"]
+        self.assertEqual(find_reference_page_candidates(source), [])
