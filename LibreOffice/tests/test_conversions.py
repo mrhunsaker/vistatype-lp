@@ -20,6 +20,9 @@ from vistatype_lp.conversions import (
     remove_empty_reference_page_tags,
     abbyy_style_replacement,
     replace_underlined_tabs_with_underscores,
+    set_paragraph_keep_with_next,
+    toggle_paragraph_keep_with_next,
+    toggle_paragraph_space_after,
 )
 
 
@@ -262,3 +265,28 @@ class UnderlinedTabReplacementTests(unittest.TestCase):
         self.assertEqual(replace_underlined_tabs_with_underscores(doc), 1)
         self.assertEqual(underlined.value, "Name_")
         self.assertEqual(ordinary.value, "Column\t")
+
+
+class ParagraphPaginationHelpersTests(unittest.TestCase):
+    class Paragraph:
+        def __init__(self, after=200, keep=False):
+            self.props = {"ParaBottomMargin": after, "ParaKeepWithNext": keep}
+        def getPropertyValue(self, name):
+            return self.props[name]
+        def setPropertyValue(self, name, value):
+            self.props[name] = value
+
+    def test_keep_with_next_can_be_set_and_toggled(self):
+        para = self.Paragraph(keep=False)
+        self.assertTrue(set_paragraph_keep_with_next(para, True))
+        self.assertFalse(toggle_paragraph_keep_with_next(para))
+        self.assertFalse(para.props["ParaKeepWithNext"])
+
+    def test_space_after_toggle_matches_legacy_glue_behavior(self):
+        para = self.Paragraph(after=240, keep=False)
+        self.assertTrue(toggle_paragraph_space_after(para, 120))
+        self.assertEqual(para.props["ParaBottomMargin"], 0)
+        self.assertTrue(para.props["ParaKeepWithNext"])
+        self.assertFalse(toggle_paragraph_space_after(para, 120))
+        self.assertEqual(para.props["ParaBottomMargin"], 120)
+        self.assertFalse(para.props["ParaKeepWithNext"])
