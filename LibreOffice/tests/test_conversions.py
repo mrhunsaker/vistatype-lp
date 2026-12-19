@@ -5,6 +5,8 @@ from vistatype_lp.conversions import (
     fill_empty_table_cells,
     insert_fill_in_line,
     insert_counted_fill_in_line,
+    convert_table_to_accessible_list,
+    set_table_header_row,
 )
 
 
