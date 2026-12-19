@@ -19,7 +19,7 @@ and a non-destructive validation report separates leading tags, empty tags, and
 non-leading occurrences. Publisher spellings `$pn`, `$ppn`, and `ppn` can be
 normalized, and a conservative paragraph-level candidate review helper reports
 standalone number-shaped paragraphs without rewriting them. The Writer adapter
-applies `Print Pg Num` and replaces a leading tag paragraph with that layout. Character-color treatment, exact
+applies `Print Pg Num` and replaces a leading tag paragraph with that layout. A pure cleanup helper removes only empty leading `$pg` markers and preserves nonempty or misplaced markers for review. Character-color treatment, exact
 tab-stop geometry, paragraph-boundary behavior, graphics/table adjacency, and
 live UNO cursor semantics remain unverified. The interactive validation dialog
 is not ported; the report helper is its current non-UI foundation.
