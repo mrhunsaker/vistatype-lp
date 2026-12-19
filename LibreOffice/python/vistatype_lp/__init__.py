@@ -39,6 +39,7 @@ from .conversions import (
     is_reference_page_candidate,
     tag_reference_page_text,
     count_reference_page_tags,
+    format_tagged_reference_page_paragraphs,
     remove_multiple_spaces,
     remove_spaces_before_punctuation,
     remove_tab_space_combinations,
