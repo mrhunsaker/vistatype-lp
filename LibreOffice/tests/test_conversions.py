@@ -13,6 +13,8 @@ from vistatype_lp.conversions import (
     is_reference_page_candidate,
     tag_reference_page_text,
     count_reference_page_tags,
+    format_tagged_reference_page_text,
+    inspect_reference_page_tags,
 )
 
 
@@ -133,3 +135,29 @@ class ReferencePageTaggingTests(unittest.TestCase):
     def test_normalize_and_count_tags(self):
         self.assertEqual(normalize_reference_page_candidate("  $pg iv\\n"), "iv")
         self.assertEqual(count_reference_page_tags(["$pg12", "ordinary", "x $pg y"]), 2)
+
+class ReferencePageFormattingTests(unittest.TestCase):
+    def test_legacy_reference_page_layout_duplicates_payload(self):
+        self.assertEqual(
+            format_tagged_reference_page_text("$pg12-14"),
+            "\u00a012-14\tpn12-14\u00a0",
+        )
+
+    def test_layout_preserves_payload_spacing_and_unicode(self):
+        self.assertEqual(
+            format_tagged_reference_page_text("$pg  A12 "),
+            "\u00a0  A12 \tpn  A12 \u00a0",
+        )
+
+    def test_empty_or_untagged_paragraph_is_not_formatted(self):
+        self.assertIsNone(format_tagged_reference_page_text("$pg   "))
+        self.assertIsNone(format_tagged_reference_page_text("A12"))
+
+    def test_validation_report_separates_leading_empty_and_misplaced_tags(self):
+        report = inspect_reference_page_tags(
+            ["$pg12", "plain", "$pg  ", "note $pg12"]
+        )
+        self.assertEqual(report["tag_count"], 3)
+        self.assertEqual(report["formatted_candidates"], [{"index": 0, "text": "$pg12"}])
+        self.assertEqual(report["empty_tags"], [2])
+        self.assertEqual(report["nonleading_tags"], [{"index": 3, "text": "note $pg12"}])
