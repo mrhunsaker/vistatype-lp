@@ -459,10 +459,10 @@ def set_table_header_row(table: Any, row_index: int = 0,
     rows = int(table.Rows.getCount())
     if row_index < 0 or row_index >= rows:
         raise ValueError("row_index is outside the table.")
-    table.RepeatHeadline = bool(repeat_header)
-    table.HeaderRowCount = 1 if repeat_header and row_index == 0 else 0
     if row_index != 0 and repeat_header:
         raise ValueError("Writer repeating headers must begin at the first row.")
+    table.RepeatHeadline = bool(repeat_header)
+    table.HeaderRowCount = 1 if repeat_header else 0
     return True
 
 
