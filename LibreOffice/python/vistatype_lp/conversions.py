@@ -454,7 +454,7 @@ def remove_spaces_before_punctuation(doc: Any) -> int:
     """Remove whitespace immediately before common punctuation marks."""
     count = 0
     for mark in (",", ".", ";", ":", "!", "?", ")", "]", "}"):
-        count += _replace_all(doc, r" +" + mark, mark, regex=True)
+        count += _replace_all(doc, r" +" + re.escape(mark), mark, regex=True)
     return count
 
 
