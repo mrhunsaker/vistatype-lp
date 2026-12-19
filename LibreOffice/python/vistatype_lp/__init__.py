@@ -55,6 +55,7 @@ from .conversions import (
     replace_manual_line_breaks,
     replace_nonbreaking_spaces,
     replace_tabs_with_single_space,
+    replace_underlined_tabs_with_underscores,
     resize_images_to_page,
     run_large_print_conversion,
     set_images_inline,
