@@ -101,6 +101,56 @@ def clean_toc_text(doc: Any) -> dict[str, int]:
     return counts
 
 
+_TOC_TRAILING_NUMBER = re.compile(
+    r" (?P<number>(?:[A-Za-z]?\d+|"
+    r"M{0,4}(?:CM|CD|D?C{0,3})(?:XC|XL|L?X{0,3})"
+    r"(?:IX|IV|V?I{0,3})))[\r\n]{1,2}$",
+    re.IGNORECASE,
+)
+
+
+def format_toc_page_numbers(doc: Any, toc_style: str = "TOC 1") -> int:
+    """Tab-align trailing page numbers and apply the TOC paragraph style.
+
+    Only paragraphs with a recognized trailing page-number token are changed.
+    Paragraphs beginning with $pg and Print Pg Num paragraphs are skipped.
+    """
+    text = doc.getText()
+    enum = text.createEnumeration()
+    paragraphs = []
+    while enum.hasMoreElements():
+        paragraphs.append(enum.nextElement())
+    changed = 0
+    for paragraph in paragraphs:
+        value = paragraph.getString()
+        try:
+            if value.startswith("$pg") or paragraph.getPropertyValue("ParaStyleName") == "Print Pg Num":
+                continue
+        except Exception:
+            if value.startswith("$pg"):
+                continue
+        match = _TOC_TRAILING_NUMBER.search(value)
+        if match is None:
+            continue
+        start = match.start()
+        number_start = match.start("number")
+        number_end = match.end("number")
+        try:
+            tab_cursor = text.createTextCursorByRange(paragraph.getStart())
+            tab_cursor.goRight(start, False)
+            tab_cursor.goRight(1, True)
+            tab_cursor.setString("\t")
+            number_cursor = text.createTextCursorByRange(paragraph.getStart())
+            number_cursor.goRight(number_start, False)
+            number_cursor.goRight(number_end - number_start, True)
+            number_cursor.setPropertyValue("CharWeight", 100.0)
+            paragraph.setPropertyValue("ParaStyleName", toc_style)
+            changed += 1
+        except Exception:
+            continue
+    return changed
+
+
 def remove_multiple_spaces(doc: Any) -> int:
     """Collapse runs of ordinary spaces, preserving tabs and paragraph boundaries."""
     return _replace_all(doc, " {2,}", " ", regex=True)
