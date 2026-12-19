@@ -79,7 +79,7 @@ def apply_large_print(doc: Any, font_size: float = 18, page_preset: str = "lette
             _set_if_supported(style, "CharHeight", size)
             _set_if_supported(style, "ParaLineSpacing", _line_spacing(int(line_spacing_percent)))
             if paragraph_spacing_pt is not None:
-                _set_if_supported(style, "ParaBottomMargin", round(float(paragraph_spacing_pt) * 100))
+                _set_if_supported(style, "ParaBottomMargin", round(float(paragraph_spacing_pt) * 35.2777778))
     for style_name, multiplier in (("Heading 1", 1.45), ("Heading 2", 1.25), ("Heading 3", 1.12)):
         if styles.hasByName(style_name):
             style = styles.getByName(style_name)
