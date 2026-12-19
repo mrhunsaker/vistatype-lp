@@ -115,6 +115,46 @@ def find_toc_page_number(text: str) -> tuple[int, int] | None:
     return (match.start("number"), match.end("number")) if match else None
 
 
+def normalize_print_page_number_text(value: str) -> str:
+    """Return legacy-compatible reference-page text with a leading NBSP and tabbed pn."""
+    if "pn" not in value:
+        return "\u00a0" + value
+    index = value.find("pn")
+    return "\u00a0" + value[:index] + "\tpn" + value[index + 2:]
+
+
+def format_print_page_number_paragraphs(doc: Any,
+                                        style_name: str = "Print Pg Num") -> int:
+    """Apply the legacy reference-page marker layout to styled paragraphs.
+
+    Inserts a leading NBSP and replaces the first ``pn`` marker with a tab
+    followed by ``pn``. Other paragraph content is retained.
+    """
+    text = doc.getText()
+    enum = text.createEnumeration()
+    paragraphs = []
+    while enum.hasMoreElements():
+        paragraphs.append(enum.nextElement())
+    changed = 0
+    for paragraph in paragraphs:
+        try:
+            if paragraph.getPropertyValue("ParaStyleName") != style_name:
+                continue
+            value = paragraph.getString()
+            start_cursor = text.createTextCursorByRange(paragraph.getStart())
+            start_cursor.collapseToStart()
+            text.insertString(start_cursor, "\u00a0", False)
+            marker_index = value.find("pn")
+            if marker_index >= 0:
+                marker_cursor = text.createTextCursorByRange(paragraph.getStart())
+                marker_cursor.goRight(marker_index + 1, False)
+                marker_cursor.goRight(2, True)
+                marker_cursor.setString("\tpn")
+            changed += 1
+        except Exception:
+            continue
+    return changed
+
 def format_toc_page_numbers(doc: Any, toc_style: str = "TOC 1") -> int:
     """Tab-align trailing page numbers and apply the TOC paragraph style.
 
