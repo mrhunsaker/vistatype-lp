@@ -109,6 +109,12 @@ _TOC_TRAILING_NUMBER = re.compile(
 )
 
 
+def find_toc_page_number(text: str) -> tuple[int, int] | None:
+    """Return the start/end offsets of a trailing TOC page-number token."""
+    match = _TOC_TRAILING_NUMBER.search(text)
+    return (match.start("number"), match.end("number")) if match else None
+
+
 def format_toc_page_numbers(doc: Any, toc_style: str = "TOC 1") -> int:
     """Tab-align trailing page numbers and apply the TOC paragraph style.
 
@@ -129,12 +135,11 @@ def format_toc_page_numbers(doc: Any, toc_style: str = "TOC 1") -> int:
         except Exception:
             if value.startswith("$pg"):
                 continue
-        match = _TOC_TRAILING_NUMBER.search(value)
-        if match is None:
+        number_span = find_toc_page_number(value)
+        if number_span is None:
             continue
-        start = match.start()
-        number_start = match.start("number")
-        number_end = match.end("number")
+        number_start, number_end = number_span
+        start = number_start - 1
         try:
             tab_cursor = text.createTextCursorByRange(paragraph.getStart())
             tab_cursor.goRight(start, False)
