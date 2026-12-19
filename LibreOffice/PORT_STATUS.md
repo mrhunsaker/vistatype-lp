@@ -18,7 +18,8 @@ production-validated until the Windows/Linux test matrix is completed.
 | Hyperlinks | `convert_hyperlinks_to_text`, `convert_hyperlinks_to_addresses`, `remove_hyperlink_formatting` | Initial implementation |
 | Small caps / ordinals | `convert_small_caps_to_uppercase`, `convert_superscript_ordinals_to_text` | Initial implementation |
 | Graphics | `resize_images_to_page`, `set_images_inline` | Initial implementation |
-| Tables | `set_table_border_weights`, `convert_horizontal_lists_to_vertical` | Limited initial implementation |
+| Tables | `set_table_border_weights`, `convert_horizontal_lists_to_vertical`, `fill_empty_table_cells`, `fill_empty_cells_in_document`, `transpose_writer_table`, `transpose_first_table` | Initial implementation; text-only transpose, UNO validation pending |
+| Fill-in content | `insert_fill_in_line`, `insert_fill_in_to_margin`, `insert_counted_fill_in_line` | Initial fixed-width underscore implementation; pagination fidelity pending |
 | Headers and footers | `remove_headers_and_footers` | Initial implementation |
 | Blank paragraphs | `remove_empty_paragraphs` | Initial implementation |
 | Full conversion orchestration | `run_large_print_conversion` | Initial implementation |
