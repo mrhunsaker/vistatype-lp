@@ -82,8 +82,11 @@ def convert_hyperlinks_to_text(doc: Any) -> int:
     fields = []
     while enum.hasMoreElements():
         field = enum.nextElement()
-        if getattr(field, "ImplementationName", "").endswith("URL"):
-            fields.append(field)
+        try:
+            if field.supportsService("com.sun.star.text.TextField.URL"):
+                fields.append(field)
+        except Exception:
+            continue
     for field in fields:
         try:
             anchor = field.getAnchor()
@@ -447,9 +450,92 @@ def remove_empty_paragraphs(doc: Any, preserve_multiple: bool = False) -> int:
     return removed
 
 
+def remove_spaces_before_punctuation(doc: Any) -> int:
+    """Remove whitespace immediately before common punctuation marks."""
+    count = 0
+    for mark in (",", ".", ";", ":", "!", "?", ")", "]", "}"):
+        count += _replace_all(doc, r" +" + mark, mark, regex=True)
+    return count
+
+
+def normalize_dash_spacing(doc: Any) -> int:
+    """Normalize spaces around en/em dashes while retaining the dash character."""
+    count = 0
+    for dash in ("–", "—"):
+        count += _replace_all(doc, r" *" + dash + r" *", " " + dash + " ", regex=True)
+    return count
+
+
+def normalize_hyphen_spacing(doc: Any) -> int:
+    """Remove spaces around intra-word hyphens and collapse repeated hyphens."""
+    count = _replace_all(doc, r" *- *", "-", regex=True)
+    count += _replace_all(doc, r"-{2,}", "-", regex=True)
+    return count
+
+
+def remove_tab_space_combinations(doc: Any) -> int:
+    count = _replace_all(doc, r"\t +", " ", regex=True)
+    count += _replace_all(doc, r" +\t", " ", regex=True)
+    return count
+
+
+def delete_square_bullet_characters(doc: Any) -> int:
+    count = 0
+    for char in ("▪", "▫", "■", "□", "◾", "◽"):
+        count += _replace_all(doc, char, "", regex=False)
+    return count
+
+
+def replace_compact_fractions(doc: Any) -> int:
+    """Expand common Unicode fraction glyphs into readable numerator/denominator text."""
+    fractions = {
+        "½": "1/2", "⅓": "1/3", "⅔": "2/3", "¼": "1/4", "¾": "3/4",
+        "⅕": "1/5", "⅖": "2/5", "⅗": "3/5", "⅘": "4/5",
+        "⅙": "1/6", "⅚": "5/6", "⅛": "1/8", "⅜": "3/8",
+        "⅝": "5/8", "⅞": "7/8",
+    }
+    count = 0
+    for glyph, value in fractions.items():
+        count += _replace_all(doc, glyph, value, regex=False)
+    return count
+
+
+def convert_superscript_ordinals_to_text(doc: Any) -> int:
+    """Normalize common ordinal suffix runs while preserving their text."""
+    changed = 0
+    enum = doc.getText().createEnumeration()
+    while enum.hasMoreElements():
+        para = enum.nextElement()
+        try:
+            portions = para.createEnumeration()
+        except Exception:
+            continue
+        runs = []
+        while portions.hasMoreElements():
+            run = portions.nextElement()
+            try:
+                if int(run.CharEscapement) > 0 and run.getString().lower() in ("st", "nd", "rd", "th"):
+                    runs.append(run)
+            except Exception:
+                continue
+        for run in runs:
+            try:
+                run.CharEscapement = 0
+                changed += 1
+            except Exception:
+                continue
+    return changed
+
+
 def cleanup_text_artifacts(doc: Any) -> dict[str, int]:
     """Run safe, common OCR/import cleanup operations."""
     return {
+        "square_bullets": delete_square_bullet_characters(doc),
+        "punctuation_spacing": remove_spaces_before_punctuation(doc),
+        "hyphen_spacing": normalize_hyphen_spacing(doc),
+        "dash_spacing": normalize_dash_spacing(doc),
+        "tab_space_combinations": remove_tab_space_combinations(doc),
+        "fractions_expanded": replace_compact_fractions(doc),
         "tabs_trimmed": remove_tabs_before_after_paragraph_marks(doc),
         "tabs_replaced": replace_tabs_with_single_space(doc),
         "multiple_spaces": remove_multiple_spaces(doc),
