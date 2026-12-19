@@ -208,3 +208,56 @@ class ReferencePageCandidateReviewTests(unittest.TestCase):
     def test_long_or_prose_paragraphs_are_not_candidates(self):
         source = ["This paragraph mentions page 12", "12345678901", "A very long heading"]
         self.assertEqual(find_reference_page_candidates(source), [])
+
+
+def iter_enum(items):
+    class Enumeration:
+        def __init__(self, values):
+            self.values = list(values)
+            self.index = 0
+        def hasMoreElements(self):
+            return self.index < len(self.values)
+        def nextElement(self):
+            value = self.values[self.index]
+            self.index += 1
+            return value
+    return Enumeration(items)
+
+
+class UnderlinedTabReplacementTests(unittest.TestCase):
+    def test_underlined_tab_replacement_is_only_applied_to_underlined_runs(self):
+        class Run:
+            def __init__(self, value, underline):
+                self.value = value
+                self.underline = underline
+            def getString(self):
+                return self.value
+            def getPropertyValue(self, name):
+                return self.underline
+            def setString(self, value):
+                self.value = value
+
+        class Paragraph:
+            def __init__(self, runs):
+                self.runs = runs
+            def createEnumeration(self):
+                return iter_enum(self.runs)
+
+        class Text:
+            def __init__(self, paragraphs):
+                self.paragraphs = paragraphs
+            def createEnumeration(self):
+                return iter_enum(self.paragraphs)
+
+        class Doc:
+            def __init__(self, paragraphs):
+                self.text = Text(paragraphs)
+            def getText(self):
+                return self.text
+
+        underlined = Run("Name\\t", 1)
+        ordinary = Run("Column\\t", 0)
+        doc = Doc([Paragraph([underlined, ordinary])])
+        self.assertEqual(replace_underlined_tabs_with_underscores(doc), 1)
+        self.assertEqual(underlined.value, "Name_")
+        self.assertEqual(ordinary.value, "Column\\t")
