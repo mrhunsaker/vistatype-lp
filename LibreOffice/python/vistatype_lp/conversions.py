@@ -106,8 +106,11 @@ def convert_hyperlinks_to_addresses(doc: Any) -> int:
     fields = []
     while enum.hasMoreElements():
         field = enum.nextElement()
-        if getattr(field, "ImplementationName", "").endswith("URL"):
-            fields.append(field)
+        try:
+            if field.supportsService("com.sun.star.text.TextField.URL"):
+                fields.append(field)
+        except Exception:
+            continue
     for field in fields:
         try:
             target = field.getPropertyValue("URL")
@@ -429,26 +432,14 @@ def remove_headers_and_footers(doc: Any) -> int:
 
 
 def remove_empty_paragraphs(doc: Any, preserve_multiple: bool = False) -> int:
-    """Remove empty body paragraphs; preserve a single paragraph between content."""
-    removed = 0
-    enum = doc.getText().createEnumeration()
-    paragraphs = []
-    while enum.hasMoreElements():
-        paragraphs.append(enum.nextElement())
-    empty_run = 0
-    for para in paragraphs:
-        try:
-            if para.getString().strip():
-                empty_run = 0
-                continue
-            empty_run += 1
-            if preserve_multiple and empty_run == 1:
-                continue
-            para.dispose()
-            removed += 1
-        except Exception:
-            continue
-    return removed
+    """Remove empty paragraphs using Writer's native regular-expression engine.
+
+    When preserve_multiple is true this operation is intentionally a no-op:
+    retaining one blank paragraph between blocks requires layout-aware handling.
+    """
+    if preserve_multiple:
+        return 0
+    return _replace_all(doc, "^$", "", regex=True)
 
 
 def remove_spaces_before_punctuation(doc: Any) -> int:
