@@ -53,7 +53,9 @@ documents before the port can claim broad functional parity:
 - Reference print-page-number creation, automatic document tagging, and pagination-aware formatting; current manual tagging, publisher-marker normalization, conservative candidate review, non-destructive validation reporting, and basic duplicated marker layout are initial implementations.
 - Exact italic-to-dashed-underline behavior and text-color normalization.
 - OCR/ABBYY-specific header and paragraph repairs, including nuanced punctuation
-  and dash rules beyond the initial general cleanup functions.
+  and dash rules beyond the initial general cleanup functions. ABBYY paragraph-style
+  normalization now maps Heading #1–#9, Body text (1)–(9), and Other to standard
+  Writer styles; the live UNO adapter remains unverified.
 - Automatic-list-to-text conversion and list-specific indentation repair.
 - Exercise-specific fill-in placement, exact right-margin matching, and legacy
   document formatting behavior beyond the initial fixed-width underscore helpers.
