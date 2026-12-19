@@ -940,3 +940,37 @@ def count_reference_page_tags(paragraph_texts: Any) -> int:
     """Count paragraphs containing the literal $pg reference-page marker."""
     return sum(1 for value in paragraph_texts if "$pg" in str(value))
 
+def format_tagged_reference_page_paragraphs(
+    doc: Any, style_name: str = "Print Pg Num"
+) -> int:
+    """Apply the large-print reference-page style to paragraphs tagged with $pg.
+
+    The marker is removed after the paragraph style is assigned. Empty marker-only
+    paragraphs are left unchanged, matching the Word macro's safety cleanup.
+    This adapter does not reproduce Word's complex wildcard insertion of hidden
+    pn markers; that behavior remains a separate, explicitly documented gap.
+    """
+    text = doc.getText()
+    enum = text.createEnumeration()
+    paragraphs = []
+    while enum.hasMoreElements():
+        paragraphs.append(enum.nextElement())
+    changed = 0
+    for paragraph in paragraphs:
+        value = paragraph.getString()
+        if not value.startswith("$pg"):
+            continue
+        payload = value[3:].rstrip("\\r\\n")
+        if not payload.strip():
+            continue
+        try:
+            paragraph.setPropertyValue("ParaStyleName", style_name)
+            cursor = text.createTextCursorByRange(paragraph.getStart())
+            cursor.goRight(3, False)
+            cursor.goRight(len(payload), True)
+            cursor.setString(payload)
+            changed += 1
+        except Exception:
+            continue
+    return changed
+
