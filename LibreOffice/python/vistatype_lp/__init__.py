@@ -33,6 +33,8 @@ from .conversions import (
     remove_hyperlink_formatting,
     clean_toc_text,
     format_toc_page_numbers,
+    format_print_page_number_paragraphs,
+    normalize_print_page_number_text,
     remove_multiple_spaces,
     remove_spaces_before_punctuation,
     remove_tab_space_combinations,
