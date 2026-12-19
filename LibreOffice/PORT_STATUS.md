@@ -18,7 +18,7 @@ production-validated until the Windows/Linux test matrix is completed.
 | Hyperlinks | `convert_hyperlinks_to_text`, `convert_hyperlinks_to_addresses`, `remove_hyperlink_formatting` | Initial implementation |
 | Small caps / ordinals | `convert_small_caps_to_uppercase`, `convert_superscript_ordinals_to_text` | Initial implementation |
 | Graphics | `resize_images_to_page`, `set_images_inline` | Initial implementation |
-| Tables | `set_table_border_weights`, `convert_horizontal_lists_to_vertical`, `fill_empty_table_cells`, `fill_empty_cells_in_document`, `transpose_writer_table`, `transpose_first_table` | Initial implementation; text-only transpose, UNO validation pending |
+| Tables | `set_table_border_weights`, `convert_horizontal_lists_to_vertical`, `convert_table_to_accessible_list`, `set_table_header_row`, `fill_empty_table_cells`, `fill_empty_cells_in_table`, `fill_empty_cells_in_document`, `transpose_writer_table`, `transpose_first_table` | Initial implementation; text-only transformations, UNO validation pending |
 | Fill-in content | `insert_fill_in_line`, `insert_fill_in_to_margin`, `insert_counted_fill_in_line` | Initial fixed-width underscore implementation; pagination fidelity pending |
 | Headers and footers | `remove_headers_and_footers` | Initial implementation |
 | Blank paragraphs | `remove_empty_paragraphs` | Initial implementation |
@@ -39,9 +39,10 @@ documents before the port can claim broad functional parity:
 - Automatic-list-to-text conversion and list-specific indentation repair.
 - Exercise-specific fill-in placement, exact right-margin matching, and legacy
   document formatting behavior beyond the initial fixed-width underscore helpers.
-- Full table tools: row/column header tagging, transcriber notes, rotation,
-  transpose, fill-empty-cells, conversion to accessible lists, pseudo-columns,
-  real columns, and integrity validation.
+- Full table tools: row/column header tagging beyond repeating first-row
+  headers, transcriber notes, rotation, pseudo-columns, real columns, and
+  integrity validation. Transpose, fill-empty-cells, and basic accessible-list
+  conversion have initial implementations.
 - Text-box/frame removal and image-adjacent paragraph insertion.
 - Table-contained image handling and cell-specific image sizing.
 - TOC cleanup, tab-stop rules, and print-page-number tab-stop configuration.
