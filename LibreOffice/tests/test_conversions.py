@@ -8,6 +8,7 @@ from vistatype_lp.conversions import (
     convert_table_to_accessible_list,
     set_table_header_row,
     find_toc_page_number,
+    normalize_print_page_number_text,
 )
 
 
@@ -83,6 +84,11 @@ _____", False, True)])
         self.assertEqual(find_toc_page_number("Appendix IV\\r"), (9, 11))
         self.assertEqual(find_toc_page_number("Heading without number\\n"), None)
         self.assertEqual(find_toc_page_number("$pg 12\\n"), (4, 6))
+
+    def test_reference_page_number_text_normalization(self):
+        self.assertEqual(normalize_print_page_number_text("pn 14"), "\u00a0\tpn 14")
+        self.assertEqual(normalize_print_page_number_text("Reference 14"), "\u00a0Reference 14")
+        self.assertEqual(normalize_print_page_number_text("page pn 2 pn 3"), "\u00a0page \tpn 2 pn 3")
 
     def test_fill_in_rejects_out_of_range(self):
         with self.assertRaises(ValueError):
