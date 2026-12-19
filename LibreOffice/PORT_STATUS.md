@@ -45,7 +45,7 @@ documents before the port can claim broad functional parity:
   conversion have initial implementations.
 - Text-box/frame removal and image-adjacent paragraph insertion.
 - Table-contained image handling and cell-specific image sizing.
-- TOC cleanup, tab-stop rules, and print-page-number tab-stop configuration.
+- TOC bold-run preservation and exact tab-stop configuration; reference print-page-number paragraph layout and pagination behavior.
 - Page color/display configuration and Writer UI preferences.
 - Document setup metadata, compatibility checks, and template path metadata.
 - DAISY/NIMAS-specific features are excluded from the large-print-only scope
