@@ -7,6 +7,7 @@ from .large_print import apply_large_print, inspect_document, set_selected_text_
 from .conversions import (
     cleanup_text_artifacts, normalize_paragraph_styles, resize_images_to_page,
     run_large_print_conversion, set_large_print_styles,
+    fill_empty_cells_in_document, transpose_first_table, insert_counted_fill_in_line,
 )
 
 
@@ -48,6 +49,21 @@ def SetLargePrintStyles18pt(*args):
     return str(set_large_print_styles(_document(), base_font_size=18))
 
 
+def FillEmptyLargePrintTableCells(*args):
+    return str(fill_empty_cells_in_document(_document(), "—"))
+
+
+def TransposeFirstLargePrintTable(*args):
+    return str(transpose_first_table(_document()))
+
+
+def InsertCountedFillInLine(*args):
+    doc = _document()
+    cursor = doc.getCurrentController().getViewCursor()
+    cursor.collapseToEnd()
+    return str(insert_counted_fill_in_line(doc, cursor, 40))
+
+
 def InspectLargePrintSettings(*args):
     return str(inspect_document(_document()))
 
@@ -63,4 +79,6 @@ g_exportedScripts = (
     CleanupLargePrintText, NormalizeLargePrintStyles,
     ResizeLargePrintGraphics, SetLargePrintStyles18pt,
     InspectLargePrintSettings, SetSelectedText18pt,
+    FillEmptyLargePrintTableCells, TransposeFirstLargePrintTable,
+    InsertCountedFillInLine,
 )
