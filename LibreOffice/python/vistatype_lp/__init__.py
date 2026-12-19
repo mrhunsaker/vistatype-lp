@@ -32,6 +32,7 @@ from .conversions import (
     remove_headers_and_footers,
     remove_hyperlink_formatting,
     clean_toc_text,
+    format_toc_page_numbers,
     remove_multiple_spaces,
     remove_spaces_before_punctuation,
     remove_tab_space_combinations,
