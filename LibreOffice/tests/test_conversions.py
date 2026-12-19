@@ -17,6 +17,7 @@ from vistatype_lp.conversions import (
     inspect_reference_page_tags,
     find_reference_page_candidates,
     normalize_publisher_page_markers,
+    remove_empty_reference_page_tags,
 )
 
 
@@ -178,6 +179,14 @@ class ReferencePageCandidateReviewTests(unittest.TestCase):
         self.assertFalse(report[0]["already_tagged"])
         self.assertTrue(report[2]["already_tagged"])
         self.assertEqual(source[4], "$pn 14")
+
+
+    def test_empty_reference_page_tags_are_removed_without_touching_other_markers(self):
+        source = ["$pg", "$pg   ", "$pg12", "Text $pg", "ordinary"]
+        cleaned, count = remove_empty_reference_page_tags(source)
+        self.assertEqual(cleaned, ["", "   ", "$pg12", "Text $pg", "ordinary"])
+        self.assertEqual(count, 2)
+        self.assertEqual(source, ["$pg", "$pg   ", "$pg12", "Text $pg", "ordinary"])
 
     def test_long_or_prose_paragraphs_are_not_candidates(self):
         source = ["This paragraph mentions page 12", "12345678901", "A very long heading"]
