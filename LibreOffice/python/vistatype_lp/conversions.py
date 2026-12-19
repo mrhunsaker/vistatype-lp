@@ -46,6 +46,61 @@ def _replace_all(doc: Any, pattern: str, replacement: str,
     return int(doc.replaceAll(descriptor))
 
 
+def clean_toc_text(doc: Any) -> dict[str, int]:
+    """Apply the text-normalization stage of the large-print TOC cleanup.
+
+    This ports the content cleanup rules, not Word's temporary-document,
+    selection, bold-map, or style-transfer workflow. Page-number paragraphs
+    are intentionally excluded from global NBSP replacement when their
+    paragraph style can be identified.
+    """
+    counts: dict[str, int] = {}
+    literal_rules = (
+        ("\\u2666", ""),       # diamond marker
+        ("*", ""),
+        ("\\u2026", ""),       # ellipsis
+        ("\\u00ad", ""),       # soft hyphen
+        ("\\u200b", ""),       # zero-width space
+        ("\\u200c", ""),       # zero-width non-joiner
+        ("\\u200d", ""),       # zero-width joiner
+        ("\\u2013", "-"),      # en dash
+        ("\\u2014", "-"),      # em dash
+        ("\\u00b7", ""),       # middle dot
+        ("\\ufb01", "fi"),     # fi ligature
+        ("\\ufb02", "fl"),     # fl ligature
+    )
+    total = 0
+    for source, target in literal_rules:
+        total += _replace_all(doc, source, target, regex=False)
+    counts["special_characters"] = total
+    counts["tabs"] = _replace_all(doc, "\\t+", " ", regex=True)
+    counts["multiple_spaces"] = _replace_all(doc, " {2,}", " ", regex=True)
+    counts["space_after_paragraph"] = _replace_all(doc, "^ +", "", regex=True)
+    counts["space_before_paragraph"] = _replace_all(doc, " +$", "", regex=True)
+    counts["bullet_markers"] = _replace_all(
+        doc, "[\\u2022\\u2023\\u25aa\\u25e6\\u25cf\\u25cb\\uf0b7]", "",
+        regex=True)
+    # NBSP is replaced paragraph-by-paragraph to preserve page-number styling.
+    nb_count = 0
+    enum = doc.getText().createEnumeration()
+    paragraphs = []
+    while enum.hasMoreElements():
+        paragraphs.append(enum.nextElement())
+    for paragraph in paragraphs:
+        try:
+            if paragraph.getPropertyValue("ParaStyleName") == "Print Pg Num":
+                continue
+            value = paragraph.getString()
+            occurrences = value.count("\\u00a0")
+            if occurrences:
+                paragraph.setString(value.replace("\\u00a0", " "))
+                nb_count += occurrences
+        except Exception:
+            continue
+    counts["nonbreaking_spaces"] = nb_count
+    return counts
+
+
 def remove_multiple_spaces(doc: Any) -> int:
     """Collapse runs of ordinary spaces, preserving tabs and paragraph boundaries."""
     return _replace_all(doc, " {2,}", " ", regex=True)
