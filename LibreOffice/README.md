@@ -28,6 +28,7 @@ The functions are implemented independently of Writer menus and dialogs. Braille
 - Mark the first table row as a repeating header for multi-page Writer tables.
 - Normalize TOC text markers, spacing, dashes, ligatures, bullets, and nonbreaking spaces while preserving the `Print Pg Num` paragraph style.
 - Detect trailing TOC page-number tokens and apply tab alignment plus the `TOC 1` paragraph style.
+- Format `Print Pg Num` reference paragraphs with a leading nonbreaking space and a tab before the first `pn` marker.
 - Transpose rectangular unmerged tables while retaining cell text; formatting and embedded objects require further validation.
 - Resize graphics down to fit configured page bounds without enlarging.
 - Set graphics to inline/as-character anchoring.
