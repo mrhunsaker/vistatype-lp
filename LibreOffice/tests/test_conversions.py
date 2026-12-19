@@ -1,0 +1,98 @@
+"""Unit tests for conversion helpers that do not require a live UNO runtime."""
+import unittest
+
+from vistatype_lp.conversions import (
+    fill_empty_table_cells,
+    insert_fill_in_line,
+    insert_counted_fill_in_line,
+)
+
+
+class FakeCursor:
+    def __init__(self):
+        self.collapsed = False
+
+    def collapseToEnd(self):
+        self.collapsed = True
+
+
+class FakeText:
+    def __init__(self):
+        self.inserted = []
+
+    def insertString(self, cursor, value, absorb):
+        self.inserted.append((value, absorb, cursor.collapsed))
+
+
+class FakeDocument:
+    def __init__(self):
+        self.text = FakeText()
+
+    def getText(self):
+        return self.text
+
+
+class FakeCell:
+    def __init__(self, value=""):
+        self.value = value
+
+    def getString(self):
+        return self.value
+
+    def setString(self, value):
+        self.value = value
+
+
+class FakeCount:
+    def __init__(self, count):
+        self.count = count
+
+    def getCount(self):
+        return self.count
+
+
+class FakeTable:
+    def __init__(self, values):
+        self.values = values
+        self.Rows = FakeCount(len(values))
+        self.Columns = FakeCount(len(values[0]) if values else 0)
+
+    def getCellByPosition(self, col, row):
+        return self.values[row][col]
+
+
+class ConversionHelperTests(unittest.TestCase):
+    def test_fill_in_inserts_without_absorbing_selection(self):
+        doc = FakeDocument()
+        cursor = FakeCursor()
+        result = insert_fill_in_line(doc, cursor, 5, 2)
+        self.assertEqual(result, {"lines_inserted": 2, "characters_inserted": 11})
+        self.assertEqual(doc.text.inserted, [("_____
+_____", False, True)])
+
+    def test_counted_fill_in_exact_length(self):
+        doc = FakeDocument()
+        insert_counted_fill_in_line(doc, FakeCursor(), 17)
+        self.assertEqual(doc.text.inserted[0][0], "_" * 17)
+
+    def test_fill_in_rejects_out_of_range(self):
+        with self.assertRaises(ValueError):
+            insert_fill_in_line(FakeDocument(), FakeCursor(), 0)
+
+    def test_fill_empty_cells_preserves_existing_content(self):
+        cells = [[FakeCell("Heading"), FakeCell("")],
+                 [FakeCell("  "), FakeCell("Value")]]
+        changed = fill_empty_table_cells(FakeTable(cells), "—")
+        self.assertEqual(changed, 2)
+        self.assertEqual(cells[0][0].value, "Heading")
+        self.assertEqual(cells[0][1].value, "—")
+        self.assertEqual(cells[1][0].value, "—")
+        self.assertEqual(cells[1][1].value, "Value")
+
+    def test_fill_empty_cells_rejects_unsupported_replacement(self):
+        with self.assertRaises(ValueError):
+            fill_empty_table_cells(FakeTable([[FakeCell()]]), "blank")
+
+
+if __name__ == "__main__":
+    unittest.main()
