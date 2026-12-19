@@ -40,6 +40,8 @@ from .conversions import (
     tag_reference_page_text,
     count_reference_page_tags,
     format_tagged_reference_page_paragraphs,
+    format_tagged_reference_page_text,
+    inspect_reference_page_tags,
     remove_multiple_spaces,
     remove_spaces_before_punctuation,
     remove_tab_space_combinations,
