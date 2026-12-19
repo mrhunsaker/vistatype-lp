@@ -1,0 +1,68 @@
+# LibreOffice Large-Print Port Status
+
+This inventory tracks functional parity against the Word/VBA large-print macros.
+"Implemented" means a Python/UNO function exists; it does not mean live Writer
+integration has been verified. No item in this file should be treated as
+production-validated until the Windows/Linux test matrix is completed.
+
+## Implemented function groups
+
+| Capability | LibreOffice function(s) | Status |
+|---|---|---|
+| Base page/font setup | `apply_large_print`, `set_large_print_styles` | Initial implementation |
+| Common paragraph style normalization | `normalize_paragraph_styles` | Initial implementation |
+| Text cleanup pipeline | `cleanup_text_artifacts` | Initial implementation |
+| Repeated spaces/tabs | `remove_multiple_spaces`, `remove_tabs_before_after_paragraph_marks`, `replace_tabs_with_single_space`, `remove_tab_space_combinations` | Initial implementation |
+| Punctuation and dash cleanup | `remove_spaces_before_punctuation`, `normalize_hyphen_spacing`, `normalize_dash_spacing` | Initial implementation |
+| Unicode cleanup | `delete_zero_width_spaces`, `replace_nonbreaking_spaces`, `replace_compact_fractions`, `delete_square_bullet_characters` | Initial implementation |
+| Hyperlinks | `convert_hyperlinks_to_text`, `convert_hyperlinks_to_addresses`, `remove_hyperlink_formatting` | Initial implementation |
+| Small caps / ordinals | `convert_small_caps_to_uppercase`, `convert_superscript_ordinals_to_text` | Initial implementation |
+| Graphics | `resize_images_to_page`, `set_images_inline` | Initial implementation |
+| Tables | `set_table_border_weights`, `convert_horizontal_lists_to_vertical` | Limited initial implementation |
+| Headers and footers | `remove_headers_and_footers` | Initial implementation |
+| Blank paragraphs | `remove_empty_paragraphs` | Initial implementation |
+| Full conversion orchestration | `run_large_print_conversion` | Initial implementation |
+
+## Not yet ported from the Word implementation
+
+The following areas still require dedicated UNO implementations and fixture
+documents before the port can claim broad functional parity:
+
+- Template attachment, template detection, and VistaType style-definition
+  import/export.
+- Reference print-page-number creation, automatic tagging, manual tagging,
+  validation, and pagination-aware formatting.
+- Exact italic-to-dashed-underline behavior and text-color normalization.
+- OCR/ABBYY-specific header and paragraph repairs, including nuanced punctuation
+  and dash rules beyond the initial general cleanup functions.
+- Automatic-list-to-text conversion and list-specific indentation repair.
+- Fill-in line generation, counted fill-in lines, and exercise formatting.
+- Full table tools: row/column header tagging, transcriber notes, rotation,
+  transpose, fill-empty-cells, conversion to accessible lists, pseudo-columns,
+  real columns, and integrity validation.
+- Text-box/frame removal and image-adjacent paragraph insertion.
+- Table-contained image handling and cell-specific image sizing.
+- TOC cleanup, tab-stop rules, and print-page-number tab-stop configuration.
+- Page color/display configuration and Writer UI preferences.
+- Document setup metadata, compatibility checks, and template path metadata.
+- DAISY/NIMAS-specific features are excluded from the large-print-only scope
+  unless later requested.
+
+## Validation blockers
+
+- No LibreOffice headless or GUI runtime was available in this development
+  session, so the Python test suite and UNO calls have not been executed.
+- The initial helper tests cover only pure conversion helpers.
+- UNO API property names, enum values, search behavior, and object enumeration
+  must be verified against current LibreOffice builds on Windows and Linux.
+- Representative ODT and DOCX fixtures are required, especially documents
+  containing tables, anchored graphics, mixed direct formatting, and multiple
+  page styles.
+
+## Safety policy
+
+The automatic pipeline applies page/style defaults and common text cleanup,
+sizes graphics down, and adjusts table borders. It does not automatically
+delete headers/footers, flatten tables or lists, remove custom styles, or
+rewrite hyperlinks. Those potentially destructive operations remain explicit
+functions until fixture-based validation establishes safe defaults.
