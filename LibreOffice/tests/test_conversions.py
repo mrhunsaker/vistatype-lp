@@ -9,6 +9,10 @@ from vistatype_lp.conversions import (
     set_table_header_row,
     find_toc_page_number,
     normalize_print_page_number_text,
+    normalize_reference_page_candidate,
+    is_reference_page_candidate,
+    tag_reference_page_text,
+    count_reference_page_tags,
 )
 
 
@@ -111,3 +115,21 @@ _____", False, True)])
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ReferencePageTaggingTests(unittest.TestCase):
+    def test_candidate_shapes(self):
+        for value in ("12", "12-14", "A12", "A12-B14", "iv", "XII"):
+            self.assertTrue(is_reference_page_candidate(value), value)
+        for value in ("", "Chapter 2", "12 Main Street", "a rather long paragraph"):
+            self.assertFalse(is_reference_page_candidate(value), value)
+
+    def test_manual_tag_is_idempotent_and_preserves_whitespace(self):
+        self.assertEqual(tag_reference_page_text("  A12  "), "  $pgA12  ")
+        self.assertEqual(tag_reference_page_text("$pgA12"), "$pgA12")
+        with self.assertRaises(ValueError):
+            tag_reference_page_text("References")
+
+    def test_normalize_and_count_tags(self):
+        self.assertEqual(normalize_reference_page_candidate("  $pg iv\\n"), "iv")
+        self.assertEqual(count_reference_page_tags(["$pg12", "ordinary", "x $pg y"]), 2)
