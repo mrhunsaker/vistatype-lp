@@ -18,6 +18,7 @@ from vistatype_lp.conversions import (
     find_reference_page_candidates,
     normalize_publisher_page_markers,
     remove_empty_reference_page_tags,
+    abbyy_style_replacement,
 )
 
 
@@ -72,6 +73,22 @@ class FakeTable:
 
     def getCellByPosition(self, col, row):
         return self.values[row][col]
+
+
+class AbbyyStyleMappingTests(unittest.TestCase):
+    def test_heading_levels_are_mapped_and_clamped(self):
+        for level in range(1, 6):
+            self.assertEqual(abbyy_style_replacement(f"Heading #{level}"), f"Heading {level}")
+        for level in range(6, 10):
+            self.assertEqual(abbyy_style_replacement(f"Heading #{level}"), "Heading 5")
+
+    def test_body_and_other_styles_map_to_normal(self):
+        for name in [f"Body text ({level})" for level in range(1, 10)] + ["Other"]:
+            self.assertEqual(abbyy_style_replacement(name), "Normal")
+
+    def test_unrecognized_styles_are_untouched(self):
+        for name in ["Heading 1", "Body Text", "Heading #10", "Normal"]:
+            self.assertIsNone(abbyy_style_replacement(name))
 
 
 class ConversionHelperTests(unittest.TestCase):
