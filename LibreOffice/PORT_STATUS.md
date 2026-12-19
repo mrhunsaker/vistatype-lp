@@ -37,7 +37,8 @@ documents before the port can claim broad functional parity:
 - OCR/ABBYY-specific header and paragraph repairs, including nuanced punctuation
   and dash rules beyond the initial general cleanup functions.
 - Automatic-list-to-text conversion and list-specific indentation repair.
-- Fill-in line generation, counted fill-in lines, and exercise formatting.
+- Exercise-specific fill-in placement, exact right-margin matching, and legacy
+  document formatting behavior beyond the initial fixed-width underscore helpers.
 - Full table tools: row/column header tagging, transcriber notes, rotation,
   transpose, fill-empty-cells, conversion to accessible lists, pseudo-columns,
   real columns, and integrity validation.
@@ -53,7 +54,9 @@ documents before the port can claim broad functional parity:
 
 - No LibreOffice headless or GUI runtime was available in this development
   session, so the Python test suite and UNO calls have not been executed.
-- The initial helper tests cover only pure conversion helpers.
+- The initial helper tests cover fill-in insertion semantics and empty-cell
+  replacement using fakes; table transposition still needs dedicated mocked and
+  live UNO tests.
 - UNO API property names, enum values, search behavior, and object enumeration
   must be verified against current LibreOffice builds on Windows and Linux.
 - Representative ODT and DOCX fixtures are required, especially documents
