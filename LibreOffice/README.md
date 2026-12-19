@@ -56,4 +56,4 @@ These tests validate pure helpers only. Actual Writer behavior must also be test
 - The code has not yet been validated inside LibreOffice on Windows or Linux.
 - Menus, toolbar commands and the `.oxt` installer are not included yet.
 
-See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) for the staged plan and [PORT_STATUS.md](PORT_STATUS.md) for the detailed function-by-function coverage and remaining work.
+See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) for the staged plan, [ARCHITECTURE.md](ARCHITECTURE.md) for the shared conversion/command-line design, and [PORT_STATUS.md](PORT_STATUS.md) for function coverage and remaining work.
