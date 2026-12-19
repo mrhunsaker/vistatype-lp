@@ -388,31 +388,84 @@ def set_images_inline(doc: Any) -> int:
 
 
 def convert_horizontal_lists_to_vertical(doc: Any) -> int:
-    """Convert simple one-row tables into paragraph-separated text.
+    """Convert one-row, unmerged tables to paragraphs in-place.
 
-    Multi-row or merged-cell tables are deliberately left unchanged.
+    Cell contents are retained as plain text. Tables with more than one row,
+    merged cells, or nested/complex content are skipped.
     """
     changed = 0
     tables = doc.getTextTables()
     for name in list(tables.getElementNames()):
-        table = tables.getByName(name)
         try:
+            table = tables.getByName(name)
             rows = int(table.Rows.getCount())
             cols = int(table.Columns.getCount())
-            if rows != 1 or cols < 2:
+            if rows != 1 or cols < 2 or len(table.getCellNames()) != cols:
                 continue
-            values = [table.getCellByPosition(i, 0).getString().strip() for i in range(cols)]
-            if not any(values):
+            values = [_cell_text(table.getCellByPosition(i, 0)).strip()
+                      for i in range(cols)]
+            values = [value for value in values if value]
+            if not values:
                 continue
             anchor = table.getAnchor()
             text = anchor.getText()
             cursor = text.createTextCursorByRange(anchor.getStart())
             cursor.gotoRange(anchor.getEnd(), True)
-            cursor.setString("\\n".join(v for v in values if v))
+            cursor.setString("\\n".join(values))
             changed += 1
         except Exception:
             continue
     return changed
+
+
+def fill_empty_cells_in_table(doc: Any, table: Any, replacement: str = "—") -> int:
+    """Fill empty cells in one selected Writer table."""
+    return fill_empty_table_cells(table, replacement)
+
+
+def convert_table_to_accessible_list(doc: Any, table: Any,
+                                     separator: str = " — ") -> int:
+    """Flatten a simple unmerged table into row-oriented paragraphs.
+
+    Each nonempty row becomes one paragraph; cells are separated by a long dash.
+    This is intentionally text-only and refuses merged/irregular tables.
+    """
+    if separator not in (" — ", "; ", " | "):
+        raise ValueError("Unsupported cell separator.")
+    rows = int(table.Rows.getCount())
+    cols = int(table.Columns.getCount())
+    if rows < 1 or cols < 1 or len(table.getCellNames()) != rows * cols:
+        raise ValueError("Merged or irregular tables cannot be converted.")
+    values = []
+    for row in range(rows):
+        parts = [_cell_text(table.getCellByPosition(col, row)).strip()
+                 for col in range(cols)]
+        parts = [part for part in parts if part]
+        if parts:
+            values.append(separator.join(parts))
+    if not values:
+        return 0
+    anchor = table.getAnchor()
+    text = anchor.getText()
+    cursor = text.createTextCursorByRange(anchor.getStart())
+    cursor.gotoRange(anchor.getEnd(), True)
+    cursor.setString("\\n".join(values))
+    return len(values)
+
+
+def set_table_header_row(table: Any, row_index: int = 0,
+                         repeat_header: bool = True) -> bool:
+    """Mark the first or specified row as a repeating table header."""
+    rows = int(table.Rows.getCount())
+    if row_index < 0 or row_index >= rows:
+        raise ValueError("row_index is outside the table.")
+    table.RepeatHeadline = bool(repeat_header)
+    table.HeaderRowCount = 1 if repeat_header and row_index == 0 else 0
+    if row_index != 0 and repeat_header:
+        raise ValueError("Writer repeating headers must begin at the first row.")
+    return True
+
+
 
 
 def remove_headers_and_footers(doc: Any) -> int:
