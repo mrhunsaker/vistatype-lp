@@ -240,6 +240,39 @@ def replace_underlined_tabs_with_underscores(doc: Any) -> int:
     return changed
 
 
+
+
+def set_paragraph_keep_with_next(paragraph: Any, enabled: bool) -> bool:
+    """Set Writer's KeepWithNext flag on one paragraph."""
+    paragraph.setPropertyValue("ParaKeepWithNext", bool(enabled))
+    return bool(paragraph.getPropertyValue("ParaKeepWithNext"))
+
+
+def toggle_paragraph_keep_with_next(paragraph: Any) -> bool:
+    """Toggle KeepWithNext and return its new value."""
+    current = bool(paragraph.getPropertyValue("ParaKeepWithNext"))
+    return set_paragraph_keep_with_next(paragraph, not current)
+
+
+def toggle_paragraph_space_after(paragraph: Any,
+                                 normal_space_after: int) -> bool:
+    """Toggle paragraph glue behavior used by the legacy Remove Space After command.
+
+    Writer spacing values are in 1/100 mm. When current spacing is positive,
+    set it to zero and keep the paragraph with the next one. Otherwise restore
+    the supplied Normal-style spacing and clear KeepWithNext. Returns True
+    when spacing was removed, False when it was restored.
+    """
+    current = int(paragraph.getPropertyValue("ParaBottomMargin"))
+    if current > 0:
+        paragraph.setPropertyValue("ParaBottomMargin", 0)
+        paragraph.setPropertyValue("ParaKeepWithNext", True)
+        return True
+    paragraph.setPropertyValue("ParaBottomMargin", int(normal_space_after))
+    paragraph.setPropertyValue("ParaKeepWithNext", False)
+    return False
+
+
 def remove_tabs_before_after_paragraph_marks(doc: Any) -> int:
     count = _replace_all(doc, "\\t+$", "", regex=True)
     count += _replace_all(doc, "^\\t+", "", regex=True)
