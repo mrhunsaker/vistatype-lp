@@ -41,6 +41,8 @@ from .conversions import (
     count_reference_page_tags,
     format_tagged_reference_page_paragraphs,
     format_tagged_reference_page_text,
+    find_reference_page_candidates,
+    normalize_publisher_page_markers,
     inspect_reference_page_tags,
     remove_multiple_spaces,
     remove_spaces_before_punctuation,
