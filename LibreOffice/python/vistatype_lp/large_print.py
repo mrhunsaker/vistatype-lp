@@ -58,7 +58,7 @@ def _line_spacing(percent: int) -> Any:
     try:
         import uno
         spacing = uno.createUnoStruct("com.sun.star.style.LineSpacing")
-        spacing.Mode =  Proportional = 0
+        spacing.Mode = uno.Enum("com.sun.star.style.LineSpacingMode", "PROP")
         spacing.Height = percent
         return spacing
     except Exception as exc:
