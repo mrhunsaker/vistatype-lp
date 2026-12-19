@@ -31,6 +31,7 @@ from .conversions import (
     remove_empty_paragraphs,
     remove_headers_and_footers,
     remove_hyperlink_formatting,
+    clean_toc_text,
     remove_multiple_spaces,
     remove_spaces_before_punctuation,
     remove_tab_space_combinations,
