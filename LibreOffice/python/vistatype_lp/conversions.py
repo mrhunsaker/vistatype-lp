@@ -584,7 +584,9 @@ def insert_fill_in_line(doc: Any, cursor: Any, character_count: int = 40,
     if separator not in ("\n", "\u000b"):
         raise ValueError("separator must be a paragraph or manual line break.")
     text = separator.join("_" * int(character_count) for _ in range(int(line_count)))
-    cursor.setString(text)
+    # Collapse any selection rather than replacing selected document content.
+    cursor.collapseToEnd()
+    _text(doc).insertString(cursor, text, False)
     return {"lines_inserted": int(line_count), "characters_inserted": len(text)}
 
 
@@ -640,15 +642,23 @@ def transpose_writer_table(doc: Any, table: Any) -> Any:
                for c in range(cols)] for r in range(rows)]
     text = doc.getText()
     anchor = table.getAnchor()
-    cursor = text.createTextCursorByRange(anchor.getEnd())
-    cursor.collapseToEnd()
-    text.insertControlCharacter(cursor, 0, False)  # PARAGRAPH_BREAK
+    # Keep the source intact until the replacement is fully populated.
+    cursor = text.createTextCursorByRange(anchor.getStart())
+    cursor.collapseToStart()
     dest = doc.createInstance("com.sun.star.text.TextTable")
     dest.initialize(cols, rows)
-    text.insertTextContent(cursor, dest, False)
-    for r in range(rows):
-        for c in range(cols):
-            dest.getCellByPosition(r, c).setString(values[r][c])
+    try:
+        text.insertTextContent(cursor, dest, False)
+        for r in range(rows):
+            for c in range(cols):
+                dest.getCellByPosition(r, c).setString(values[r][c])
+    except Exception:
+        try:
+            dest.dispose()
+        except Exception:
+            pass
+        raise
+    # The destination is present and populated; only now remove the source.
     table.dispose()
     return dest
 
