@@ -8,6 +8,13 @@ __version__ = "0.2.0"
 
 from .large_print import apply_large_print, inspect_document, set_selected_text_size
 from .conversions import (
+    fill_empty_cells_in_document,
+    fill_empty_table_cells,
+    insert_fill_in_line,
+    insert_fill_in_to_margin,
+    insert_counted_fill_in_line,
+    transpose_first_table,
+    transpose_writer_table,
     cleanup_text_artifacts,
     convert_horizontal_lists_to_vertical,
     convert_hyperlinks_to_addresses,
@@ -17,6 +24,8 @@ from .conversions import (
     delete_zero_width_spaces,
     delete_square_bullet_characters,
     fix_paragraph_spacing,
+    fill_empty_cells_in_document,
+    fill_empty_table_cells,
     normalize_paragraph_styles,
     normalize_dash_spacing,
     normalize_hyphen_spacing,
@@ -36,6 +45,10 @@ from .conversions import (
     set_images_inline,
     set_large_print_styles,
     set_table_border_weights,
+    insert_fill_in_line,
+    insert_fill_in_to_margin,
+    transpose_first_table,
+    transpose_writer_table,
 )
 
 __all__ = [name for name in globals() if not name.startswith("_")]
