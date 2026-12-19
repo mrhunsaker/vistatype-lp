@@ -15,7 +15,11 @@ on Word wildcard matching, temporary paragraph insertion around graphics and
 tables, and review of false-positive candidates. The pure detector must be used
 as a review aid, not as an authoritative classifier. Writer cursor insertion,
 paragraph boundaries, graphics/table adjacency, and the interactive validation
-workflow still require design and live UNO verification.
+workflow still require design and live UNO verification. A Writer adapter now
+applies the `Print Pg Num` paragraph style to nonempty `$pg`-tagged paragraphs
+and removes the marker. It does not yet recreate the Word macro's hidden `pn`
+marker construction, color/font treatment, tab-stop calculations, or validation
+interface; these need dedicated implementation and live UNO tests.
 
 ## Implemented function groups
 
