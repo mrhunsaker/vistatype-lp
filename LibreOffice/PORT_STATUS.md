@@ -5,6 +5,18 @@ This inventory tracks functional parity against the Word/VBA large-print macros.
 integration has been verified. No item in this file should be treated as
 production-validated until the Windows/Linux test matrix is completed.
 
+## Reference-page tagging (partial)
+
+The port now includes pure helpers to normalize a candidate token, conservatively
+recognize common standalone Arabic/alphanumeric/Roman-number shapes, manually
+prefix a recognized token with $pg, and count existing tags. Automatic tagging
+is deliberately not implemented as a bulk Writer rewrite: the Word macro depends
+on Word wildcard matching, temporary paragraph insertion around graphics and
+tables, and review of false-positive candidates. The pure detector must be used
+as a review aid, not as an authoritative classifier. Writer cursor insertion,
+paragraph boundaries, graphics/table adjacency, and the interactive validation
+workflow still require design and live UNO verification.
+
 ## Implemented function groups
 
 | Capability | LibreOffice function(s) | Status |
