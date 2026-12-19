@@ -225,16 +225,16 @@ def replace_underlined_tabs_with_underscores(doc: Any) -> int:
             try:
                 value = run.getString()
                 underline = run.getPropertyValue("CharUnderline")
-                if "\\t" in value and underline not in (0, None):
+                if "\t" in value and underline not in (0, None):
                     runs.append((run, value))
             except Exception:
                 continue
         for run, value in runs:
             try:
-                replacement = value.replace("\\t", "_")
+                replacement = value.replace("\t", "_")
                 if replacement != value:
                     run.setString(replacement)
-                    changed += value.count("\\t")
+                    changed += value.count("\t")
             except Exception:
                 continue
     return changed
