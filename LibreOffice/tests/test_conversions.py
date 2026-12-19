@@ -23,6 +23,8 @@ from vistatype_lp.conversions import (
     set_paragraph_keep_with_next,
     toggle_paragraph_keep_with_next,
     toggle_paragraph_space_after,
+    is_blank_paragraph_mark_text,
+    collapse_multiple_blank_paragraphs,
 )
 
 
@@ -290,3 +292,17 @@ class ParagraphPaginationHelpersTests(unittest.TestCase):
         self.assertFalse(toggle_paragraph_space_after(para, 120))
         self.assertEqual(para.props["ParaBottomMargin"], 120)
         self.assertFalse(para.props["ParaKeepWithNext"])
+
+
+class BlankParagraphCollapseTests(unittest.TestCase):
+    def test_collapse_runs_of_blank_paragraphs_to_one(self):
+        source = ["First", "", " ", "\\r", "Second", "", "Third"]
+        cleaned, removed = collapse_multiple_blank_paragraphs(source)
+        self.assertEqual(cleaned, ["First", "", "Second", "", "Third"])
+        self.assertEqual(removed, 2)
+        self.assertEqual(source, ["First", "", " ", "\\r", "Second", "", "Third"])
+
+    def test_tabs_and_nbsp_are_not_blank_like_legacy_vba(self):
+        self.assertFalse(is_blank_paragraph_mark_text("\\t"))
+        self.assertFalse(is_blank_paragraph_mark_text("\\u00a0"))
+        self.assertTrue(is_blank_paragraph_mark_text("  \\r"))
