@@ -236,9 +236,9 @@ def remove_unused_custom_styles(doc: Any, keep: set[str] | None = None) -> int:
                 continue
             try:
                 style = family.getByName(name)
-                if getattr(style, "IsPhysical", True) is False:
+                # Never delete built-in or document-used styles.
+                if not bool(getattr(style, "IsUserDefined", False)):
                     continue
-                # Keep built-in styles and any style referenced by a document object.
                 if name in _used_style_names(doc):
                     continue
                 family.removeByName(name)
@@ -255,6 +255,16 @@ def _used_style_names(doc: Any) -> set[str]:
         obj = enum.nextElement()
         try:
             used.add(obj.ParaStyleName)
+        except Exception:
+            pass
+        try:
+            portions = obj.createEnumeration()
+            while portions.hasMoreElements():
+                portion = portions.nextElement()
+                try:
+                    used.add(portion.CharStyleName)
+                except Exception:
+                    pass
         except Exception:
             pass
     return used
