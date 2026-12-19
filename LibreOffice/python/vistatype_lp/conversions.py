@@ -164,9 +164,9 @@ def convert_small_caps_to_uppercase(doc: Any) -> int:
     return changed
 
 
-def small_caps_case_map() -> int:
-    # com.sun.star.style.CaseMap.SMALLCAPS has stable UNO enum integer value 3.
-    return 3
+def small_caps_case_map() -> Any:
+    import uno
+    return uno.Enum("com.sun.star.style.CaseMap", "SMALLCAPS")
 
 
 def fix_paragraph_spacing(doc: Any, space_after_pt: float | None = None,
@@ -375,7 +375,8 @@ def set_images_inline(doc: Any) -> int:
         obj = enum.nextElement()
         try:
             if obj.supportsService("com.sun.star.text.TextGraphicObject"):
-                obj.AnchorType = 0  # AS_CHARACTER
+                import uno
+                obj.AnchorType = uno.Enum("com.sun.star.text.TextContentAnchorType", "AS_CHARACTER")
                 obj.SizeProtect = True
                 changed += 1
         except Exception:
