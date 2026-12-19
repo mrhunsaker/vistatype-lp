@@ -32,7 +32,7 @@ documents before the port can claim broad functional parity:
 - Template attachment, template detection, and VistaType style-definition
   import/export.
 - Reference print-page-number creation, automatic tagging, manual tagging,
-  validation, and pagination-aware formatting.
+  validation, and pagination-aware formatting beyond the initial paragraph marker layout.
 - Exact italic-to-dashed-underline behavior and text-color normalization.
 - OCR/ABBYY-specific header and paragraph repairs, including nuanced punctuation
   and dash rules beyond the initial general cleanup functions.
