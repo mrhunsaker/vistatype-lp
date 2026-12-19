@@ -16,8 +16,10 @@ tables, and review of false-positive candidates. The pure detector must be used
 as a review aid, not as an authoritative classifier. A pure formatter now builds
 the legacy duplicated reference layout (NBSP + payload + tab/pn + payload + NBSP),
 and a non-destructive validation report separates leading tags, empty tags, and
-non-leading occurrences. The Writer adapter applies `Print Pg Num` and replaces
-a leading tag paragraph with that layout. Character-color treatment, exact
+non-leading occurrences. Publisher spellings `$pn`, `$ppn`, and `ppn` can be
+normalized, and a conservative paragraph-level candidate review helper reports
+standalone number-shaped paragraphs without rewriting them. The Writer adapter
+applies `Print Pg Num` and replaces a leading tag paragraph with that layout. Character-color treatment, exact
 tab-stop geometry, paragraph-boundary behavior, graphics/table adjacency, and
 live UNO cursor semantics remain unverified. The interactive validation dialog
 is not ported; the report helper is its current non-UI foundation.
@@ -48,7 +50,7 @@ documents before the port can claim broad functional parity:
 
 - Template attachment, template detection, and VistaType style-definition
   import/export.
-- Reference print-page-number creation, automatic tagging, and pagination-aware formatting; current manual tagging, non-destructive validation reporting, and basic duplicated marker layout are initial implementations.
+- Reference print-page-number creation, automatic document tagging, and pagination-aware formatting; current manual tagging, publisher-marker normalization, conservative candidate review, non-destructive validation reporting, and basic duplicated marker layout are initial implementations.
 - Exact italic-to-dashed-underline behavior and text-color normalization.
 - OCR/ABBYY-specific header and paragraph repairs, including nuanced punctuation
   and dash rules beyond the initial general cleanup functions.
