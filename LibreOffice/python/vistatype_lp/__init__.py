@@ -9,6 +9,8 @@ __version__ = "0.3.0"
 from .large_print import apply_large_print, inspect_document, set_selected_text_size
 from .conversions import (
     cleanup_text_artifacts,
+    abbyy_style_replacement,
+    fix_abbyy_text_and_headers,
     convert_horizontal_lists_to_vertical,
     convert_hyperlinks_to_addresses,
     convert_hyperlinks_to_text,
