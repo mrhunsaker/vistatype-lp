@@ -103,7 +103,7 @@ def clean_toc_text(doc: Any) -> dict[str, int]:
 
 _TOC_TRAILING_NUMBER = re.compile(
     r" (?P<number>(?:[A-Za-z]?\d+|"
-    r"M{0,4}(?:CM|CD|D?C{0,3})(?:XC|XL|L?X{0,3})"
+    r"(?=[MDCLXVI])M{0,4}(?:CM|CD|D?C{0,3})(?:XC|XL|L?X{0,3})"
     r"(?:IX|IV|V?I{0,3})))[\r\n]{1,2}$",
     re.IGNORECASE,
 )
