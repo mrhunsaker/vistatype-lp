@@ -618,6 +618,41 @@ def set_table_header_row(table: Any, row_index: int = 0,
 
 
 
+def abbyy_style_replacement(style_name: str) -> str | None:
+    """Map known ABBYY FineReader paragraph styles to standard Writer styles."""
+    name = str(style_name).strip()
+    heading = re.fullmatch(r"Heading #(\d+)", name, flags=re.IGNORECASE)
+    if heading:
+        level = int(heading.group(1))
+        if 1 <= level <= 9:
+            return "Heading " + str(min(level, 5))
+    body = re.fullmatch(r"Body text \(([1-9])\)", name, flags=re.IGNORECASE)
+    if body or name.casefold() == "other":
+        return "Normal"
+    return None
+
+
+def fix_abbyy_text_and_headers(doc: Any) -> int:
+    """Normalize ABBYY paragraph styles using the legacy VistaType mapping.
+
+    Only paragraph styles are changed. Direct character formatting is retained;
+    this matches the legacy macro's active behavior, which does not reset fonts.
+    """
+    enum = doc.getText().createEnumeration()
+    changed = 0
+    while enum.hasMoreElements():
+        paragraph = enum.nextElement()
+        try:
+            current = paragraph.getPropertyValue("ParaStyleName")
+            replacement = abbyy_style_replacement(current)
+            if replacement and replacement != current:
+                paragraph.setPropertyValue("ParaStyleName", replacement)
+                changed += 1
+        except Exception:
+            continue
+    return changed
+
+
 def remove_headers_and_footers(doc: Any) -> int:
     """Disable headers and footers on all page styles."""
     changed = 0
