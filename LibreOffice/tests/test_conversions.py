@@ -7,6 +7,7 @@ from vistatype_lp.conversions import (
     insert_counted_fill_in_line,
     convert_table_to_accessible_list,
     set_table_header_row,
+    find_toc_page_number,
 )
 
 
@@ -76,6 +77,12 @@ _____", False, True)])
         doc = FakeDocument()
         insert_counted_fill_in_line(doc, FakeCursor(), 17)
         self.assertEqual(doc.text.inserted[0][0], "_" * 17)
+
+    def test_toc_page_number_detection(self):
+        self.assertEqual(find_toc_page_number("Chapter One 12\\n"), (12, 14))
+        self.assertEqual(find_toc_page_number("Appendix IV\\r"), (9, 11))
+        self.assertEqual(find_toc_page_number("Heading without number\\n"), None)
+        self.assertEqual(find_toc_page_number("$pg 12\\n"), (4, 6))
 
     def test_fill_in_rejects_out_of_range(self):
         with self.assertRaises(ValueError):
