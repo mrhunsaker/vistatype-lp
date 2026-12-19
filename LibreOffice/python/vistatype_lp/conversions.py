@@ -1,0 +1,481 @@
+# VistaType Large Print for LibreOffice
+# Copyright (C) 2015-2026 Jerry Whittaker
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""Large-print document conversion and cleanup operations for Writer.
+
+All public functions accept a Writer document (or, where stated, a selection).
+They are intentionally independent of menus and dialogs so they can be tested
+and wired to UI entry points later. Destructive transformations are explicit.
+"""
+from __future__ import annotations
+
+import re
+from typing import Any, Callable
+
+
+LP_STYLE_NAMES = {
+    "Box Black", "Box Blue", "Box Orange", "Box Red", "Box Violet", "Box White",
+    "Words Aqua", "Words Black", "Words Blue", "Words Green", "Words Pink",
+    "Words Tan", "Words Yellow", "Para Aqua", "Para Black", "Para Blue",
+    "Para Green", "Para Tan", "Para Yellow", "Print Pg Num",
+    "Words Black Inverted", "Para Black Inverted", "Prodnote",
+}
+
+
+def _text(doc: Any) -> Any:
+    return doc.getText()
+
+
+def _cursor(doc: Any) -> Any:
+    c = _text(doc).createTextCursor()
+    c.gotoStart(False)
+    c.gotoEnd(True)
+    return c
+
+
+def _replace_all(doc: Any, pattern: str, replacement: str,
+                 regex: bool = False, case_sensitive: bool = True) -> int:
+    """Replace text through Writer's find/replace service; return replacement count."""
+    descriptor = doc.createReplaceDescriptor()
+    descriptor.setSearchString(pattern)
+    descriptor.setReplaceString(replacement)
+    descriptor.SearchRegularExpression = bool(regex)
+    descriptor.SearchCaseSensitive = bool(case_sensitive)
+    descriptor.SearchWords = False
+    return int(doc.replaceAll(descriptor))
+
+
+def remove_multiple_spaces(doc: Any) -> int:
+    """Collapse runs of ordinary spaces, preserving tabs and paragraph boundaries."""
+    return _replace_all(doc, " {2,}", " ", regex=True)
+
+
+def remove_tabs_before_after_paragraph_marks(doc: Any) -> int:
+    count = _replace_all(doc, "\\t+$", "", regex=True)
+    count += _replace_all(doc, "^\\t+", "", regex=True)
+    return count
+
+
+def replace_tabs_with_single_space(doc: Any) -> int:
+    return _replace_all(doc, "\\t+", " ", regex=True)
+
+
+def replace_manual_line_breaks(doc: Any, replacement: str = " ") -> int:
+    """Replace soft line breaks with a space (or caller-supplied separator)."""
+    return _replace_all(doc, "\\n", replacement, regex=True)
+
+
+def delete_zero_width_spaces(doc: Any) -> int:
+    return _replace_all(doc, "\\u200b", "", regex=False)
+
+
+def replace_nonbreaking_spaces(doc: Any) -> int:
+    """Replace NBSPs with ordinary spaces; does not alter table structure."""
+    return _replace_all(doc, "\\u00a0", " ", regex=False)
+
+
+def convert_hyperlinks_to_text(doc: Any) -> int:
+    """Remove hyperlink behavior while preserving the visible label."""
+    changed = 0
+    enum = doc.getTextFields().createEnumeration()
+    fields = []
+    while enum.hasMoreElements():
+        field = enum.nextElement()
+        if getattr(field, "ImplementationName", "").endswith("URL"):
+            fields.append(field)
+    for field in fields:
+        try:
+            anchor = field.getAnchor()
+            visible = anchor.getString()
+            anchor.setString(visible)
+            changed += 1
+        except Exception:
+            # Some imported URL fields expose no writable anchor; leave untouched.
+            continue
+    return changed
+
+
+def convert_hyperlinks_to_addresses(doc: Any) -> int:
+    """Replace URL field labels with their target address when the target is exposed."""
+    changed = 0
+    enum = doc.getTextFields().createEnumeration()
+    fields = []
+    while enum.hasMoreElements():
+        field = enum.nextElement()
+        if getattr(field, "ImplementationName", "").endswith("URL"):
+            fields.append(field)
+    for field in fields:
+        try:
+            target = field.getPropertyValue("URL")
+            anchor = field.getAnchor()
+            anchor.setString(target)
+            changed += 1
+        except Exception:
+            continue
+    return changed
+
+
+def remove_hyperlink_formatting(doc: Any) -> int:
+    """Remove underline and hyperlink color from hyperlink character styles."""
+    styles = doc.getStyleFamilies().getByName("CharacterStyles")
+    changed = 0
+    for name in ("Internet link", "Visited Internet Link"):
+        if styles.hasByName(name):
+            style = styles.getByName(name)
+            try:
+                style.setPropertyValue("CharUnderline", 0)
+                style.setPropertyValue("CharColor", -1)
+                changed += 1
+            except Exception:
+                pass
+    return changed
+
+
+def convert_small_caps_to_uppercase(doc: Any) -> int:
+    """Convert text explicitly formatted as small caps to uppercase, retaining run styling."""
+    changed = 0
+    enum = doc.getText().createEnumeration()
+    paragraphs = []
+    while enum.hasMoreElements():
+        paragraphs.append(enum.nextElement())
+    for para in paragraphs:
+        try:
+            portions = para.createEnumeration()
+        except Exception:
+            continue
+        runs = []
+        while portions.hasMoreElements():
+            run = portions.nextElement()
+            try:
+                if run.CharCaseMap ==  small_caps_case_map():
+                    runs.append(run)
+            except Exception:
+                continue
+        for run in runs:
+            old = run.getString()
+            new = old.upper()
+            if old != new:
+                run.setString(new)
+                changed += 1
+    return changed
+
+
+def small_caps_case_map() -> int:
+    # com.sun.star.style.CaseMap.SMALLCAPS has stable UNO enum integer value 3.
+    return 3
+
+
+def fix_paragraph_spacing(doc: Any, space_after_pt: float | None = None,
+                          space_before_pt: float | None = None) -> int:
+    """Set paragraph spacing across the body, excluding empty paragraphs."""
+    changed = 0
+    enum = doc.getText().createEnumeration()
+    while enum.hasMoreElements():
+        para = enum.nextElement()
+        if not hasattr(para, "ParaBottomMargin"):
+            continue
+        if not para.getString().strip():
+            continue
+        if space_after_pt is not None:
+            para.ParaBottomMargin = round(float(space_after_pt) * 100)
+        if space_before_pt is not None:
+            para.ParaTopMargin = round(float(space_before_pt) * 100)
+        changed += 1
+    return changed
+
+
+def normalize_paragraph_styles(doc: Any, base_font_size: float = 18,
+                               font_name: str = "Liberation Sans") -> dict[str, int]:
+    """Normalize common imported body styles to Writer's default paragraph style.
+
+    Only paragraph styles with the listed legacy names are reassigned. Headings,
+    lists, tables, character styles and custom VistaType styles are preserved.
+    """
+    styles = doc.getStyleFamilies().getByName("ParagraphStyles")
+    aliases = ("Body Text", "Body Text 2", "Normal (Web)", "Plain Text",
+               "HTML Address", "Normal Indent", "Normal Indent 2")
+    reassigned = 0
+    for name in aliases:
+        if not styles.hasByName(name):
+            continue
+        source = styles.getByName(name)
+        try:
+            source_name = source.Name
+            search = doc.createSearchDescriptor()
+            search.SearchString = ""
+            search.SearchStyles = True
+            search.SearchStyleFamily = "ParagraphStyles"
+            search.SearchStyle = source
+            found = doc.findFirst(search)
+            while found:
+                found.ParaStyleName = "Default Paragraph Style"
+                reassigned += 1
+                found = doc.findNext(found.End, search)
+        except Exception:
+            # Preserve a style if Writer cannot safely enumerate its usage.
+            continue
+    default = styles.getByName("Default Paragraph Style")
+    default.CharHeight = float(base_font_size)
+    default.CharFontName = font_name
+    return {"paragraphs_reassigned": reassigned}
+
+
+def remove_unused_custom_styles(doc: Any, keep: set[str] | None = None) -> int:
+    """Delete unused non-built-in paragraph/character styles; never delete used styles."""
+    keep_names = set(LP_STYLE_NAMES)
+    if keep:
+        keep_names.update(keep)
+    families = doc.getStyleFamilies()
+    deleted = 0
+    for family_name in ("ParagraphStyles", "CharacterStyles"):
+        family = families.getByName(family_name)
+        names = list(family.getElementNames())
+        for name in names:
+            if name in keep_names or name == "Default Paragraph Style":
+                continue
+            try:
+                style = family.getByName(name)
+                if getattr(style, "IsPhysical", True) is False:
+                    continue
+                # Keep built-in styles and any style referenced by a document object.
+                if name in _used_style_names(doc):
+                    continue
+                family.removeByName(name)
+                deleted += 1
+            except Exception:
+                continue
+    return deleted
+
+
+def _used_style_names(doc: Any) -> set[str]:
+    used: set[str] = set()
+    enum = doc.getText().createEnumeration()
+    while enum.hasMoreElements():
+        obj = enum.nextElement()
+        try:
+            used.add(obj.ParaStyleName)
+        except Exception:
+            pass
+    return used
+
+
+def set_large_print_styles(doc: Any, base_font_size: float = 18,
+                           font_name: str = "Liberation Sans",
+                           line_spacing_percent: int = 120,
+                           paragraph_spacing_pt: float | None = None) -> dict[str, int]:
+    """Set core paragraph and heading styles for a large-print document."""
+    if not 12 <= float(base_font_size) <= 72:
+        raise ValueError("Base font size must be between 12 and 72 points.")
+    if not 100 <= int(line_spacing_percent) <= 200:
+        raise ValueError("Line spacing must be between 100 and 200 percent.")
+    styles = doc.getStyleFamilies().getByName("ParagraphStyles")
+    changed = 0
+    names = ("Default Paragraph Style", "Text Body", "List", "List 1")
+    for name in names:
+        if not styles.hasByName(name):
+            continue
+        style = styles.getByName(name)
+        style.CharFontName = font_name
+        style.CharHeight = float(base_font_size)
+        if paragraph_spacing_pt is not None:
+            style.ParaBottomMargin = round(float(paragraph_spacing_pt) * 100)
+        changed += 1
+    for name, factor in (("Heading 1", 1.45), ("Heading 2", 1.25), ("Heading 3", 1.12),
+                         ("Heading 4", 1.05), ("Heading 5", 1.0)):
+        if styles.hasByName(name):
+            style = styles.getByName(name)
+            style.CharFontName = font_name
+            style.CharHeight = min(72, round(float(base_font_size) * factor, 1))
+            changed += 1
+    return {"styles_updated": changed}
+
+
+def set_table_border_weights(doc: Any, base_font_size: float = 18) -> int:
+    """Set accessible table border widths using a base-font-size tier."""
+    width = 35 if base_font_size < 22 else 53 if base_font_size < 30 else 71 if base_font_size < 38 else 106
+    changed = 0
+    tables = doc.getTextTables()
+    for name in tables.getElementNames():
+        table = tables.getByName(name)
+        try:
+            borders = table.TableBorder
+            line = _border_line(width)
+            borders.TopLine = line
+            borders.BottomLine = line
+            borders.LeftLine = line
+            borders.RightLine = line
+            borders.HorizontalLine = line
+            borders.VerticalLine = line
+            borders.IsTopLineValid = True
+            borders.IsBottomLineValid = True
+            borders.IsLeftLineValid = True
+            borders.IsRightLineValid = True
+            borders.IsHorizontalLineValid = True
+            borders.IsVerticalLineValid = True
+            table.TableBorder = borders
+            changed += 1
+        except Exception:
+            continue
+    return changed
+
+
+def _border_line(width: int) -> Any:
+    import uno
+    line = uno.createUnoStruct("com.sun.star.table.BorderLine2")
+    line.LineWidth = width
+    line.Color = 0x000000
+    line.LineStyle = 0
+    return line
+
+
+def resize_images_to_page(doc: Any, max_width_in: float = 6.9,
+                          max_height_in: float = 9.5) -> int:
+    """Scale graphic objects down to fit the supplied bounds; never enlarge them."""
+    max_w = round(float(max_width_in) * 2540)
+    max_h = round(float(max_height_in) * 2540)
+    changed = 0
+    enum = doc.getText().createEnumeration()
+    while enum.hasMoreElements():
+        obj = enum.nextElement()
+        try:
+            if not obj.supportsService("com.sun.star.text.TextGraphicObject"):
+                continue
+            width, height = obj.Width, obj.Height
+            if width <= 0 or height <= 0:
+                continue
+            scale = min(1.0, max_w / width, max_h / height)
+            if scale < 1:
+                obj.Width = round(width * scale)
+                obj.Height = round(height * scale)
+                changed += 1
+        except Exception:
+            continue
+    return changed
+
+
+def set_images_inline(doc: Any) -> int:
+    """Set anchored Writer graphics to as-character anchoring."""
+    changed = 0
+    enum = doc.getText().createEnumeration()
+    while enum.hasMoreElements():
+        obj = enum.nextElement()
+        try:
+            if obj.supportsService("com.sun.star.text.TextGraphicObject"):
+                obj.AnchorType = 0  # AS_CHARACTER
+                obj.SizeProtect = True
+                changed += 1
+        except Exception:
+            continue
+    return changed
+
+
+def convert_horizontal_lists_to_vertical(doc: Any) -> int:
+    """Convert simple one-row tables into paragraph-separated text.
+
+    Multi-row or merged-cell tables are deliberately left unchanged.
+    """
+    changed = 0
+    tables = doc.getTextTables()
+    for name in list(tables.getElementNames()):
+        table = tables.getByName(name)
+        try:
+            rows = int(table.Rows.getCount())
+            cols = int(table.Columns.getCount())
+            if rows != 1 or cols < 2:
+                continue
+            values = [table.getCellByPosition(i, 0).getString().strip() for i in range(cols)]
+            if not any(values):
+                continue
+            anchor = table.getAnchor()
+            text = anchor.getText()
+            cursor = text.createTextCursorByRange(anchor.getStart())
+            cursor.gotoRange(anchor.getEnd(), True)
+            cursor.setString("\\n".join(v for v in values if v))
+            changed += 1
+        except Exception:
+            continue
+    return changed
+
+
+def remove_headers_and_footers(doc: Any) -> int:
+    """Disable headers and footers on all page styles."""
+    changed = 0
+    pages = doc.getStyleFamilies().getByName("PageStyles")
+    for name in pages.getElementNames():
+        style = pages.getByName(name)
+        for prop in ("HeaderIsOn", "FooterIsOn"):
+            try:
+                if style.getPropertyValue(prop):
+                    style.setPropertyValue(prop, False)
+                    changed += 1
+            except Exception:
+                pass
+    return changed
+
+
+def remove_empty_paragraphs(doc: Any, preserve_multiple: bool = False) -> int:
+    """Remove empty body paragraphs; preserve a single paragraph between content."""
+    removed = 0
+    enum = doc.getText().createEnumeration()
+    paragraphs = []
+    while enum.hasMoreElements():
+        paragraphs.append(enum.nextElement())
+    empty_run = 0
+    for para in paragraphs:
+        try:
+            if para.getString().strip():
+                empty_run = 0
+                continue
+            empty_run += 1
+            if preserve_multiple and empty_run == 1:
+                continue
+            para.dispose()
+            removed += 1
+        except Exception:
+            continue
+    return removed
+
+
+def cleanup_text_artifacts(doc: Any) -> dict[str, int]:
+    """Run safe, common OCR/import cleanup operations."""
+    return {
+        "tabs_trimmed": remove_tabs_before_after_paragraph_marks(doc),
+        "tabs_replaced": replace_tabs_with_single_space(doc),
+        "multiple_spaces": remove_multiple_spaces(doc),
+        "zero_width_spaces": delete_zero_width_spaces(doc),
+        "nonbreaking_spaces": replace_nonbreaking_spaces(doc),
+    }
+
+
+def run_large_print_conversion(doc: Any, base_font_size: float = 18,
+                               page_preset: str = "letter",
+                               font_name: str = "Liberation Sans",
+                               line_spacing_percent: int = 120,
+                               paragraph_spacing_pt: float | None = None,
+                               clean_text: bool = True,
+                               resize_graphics: bool = True,
+                               inline_graphics: bool = False,
+                               adjust_table_borders: bool = True) -> dict[str, Any]:
+    """Apply the supported large-print conversion pipeline.
+
+    The pipeline does not delete headers/footers, convert tables, flatten lists,
+    remove styles, or rewrite hyperlinks automatically. Those operations can
+    destroy semantic structure and remain individually callable.
+    """
+    from .large_print import apply_large_print
+    result: dict[str, Any] = {"layout": apply_large_print(
+        doc, font_size=base_font_size, page_preset=page_preset,
+        font_name=font_name, line_spacing_percent=line_spacing_percent,
+        paragraph_spacing_pt=paragraph_spacing_pt)}
+    result["styles"] = set_large_print_styles(doc, base_font_size, font_name,
+                                               line_spacing_percent, paragraph_spacing_pt)
+    if clean_text:
+        result["cleanup"] = cleanup_text_artifacts(doc)
+    if adjust_table_borders:
+        result["tables_bordered"] = set_table_border_weights(doc, base_font_size)
+    if resize_graphics:
+        result["graphics_resized"] = resize_images_to_page(doc)
+    if inline_graphics:
+        result["graphics_inlined"] = set_images_inline(doc)
+    return result
