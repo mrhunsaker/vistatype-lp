@@ -940,6 +940,40 @@ def count_reference_page_tags(paragraph_texts: Any) -> int:
     """Count paragraphs containing the literal $pg reference-page marker."""
     return sum(1 for value in paragraph_texts if "$pg" in str(value))
 
+def normalize_publisher_page_markers(value: str) -> str:
+    """Normalize known publisher page-number spellings to the $pg marker."""
+    text = str(value)
+    for marker in ("$ppn", "$pn", "ppn"):
+        text = text.replace(marker, "$pg")
+    return text
+
+
+def find_reference_page_candidates(paragraph_texts: Any) -> list[dict[str, Any]]:
+    """Find conservative paragraph-level reference-page candidates for review.
+
+    This deliberately does not tag or rewrite document content. The Word macro
+    uses boundary-aware wildcard patterns and special graphics/table handling;
+    a false-positive-safe review list is preferable to an unsafe bulk rewrite.
+    """
+    candidates = []
+    for index, raw in enumerate(paragraph_texts):
+        original = str(raw).rstrip("\r\n")
+        normalized = normalize_publisher_page_markers(original)
+        if normalized.startswith("$pg"):
+            candidates.append({
+                "index": index, "text": original, "candidate": normalized[3:].strip(),
+                "reason": "existing-or-publisher-marker", "already_tagged": True,
+            })
+            continue
+        candidate = normalized.strip()
+        if len(candidate) <= 10 and is_reference_page_candidate(candidate):
+            candidates.append({
+                "index": index, "text": original, "candidate": candidate,
+                "reason": "standalone-token", "already_tagged": False,
+            })
+    return candidates
+
+
 def format_tagged_reference_page_text(value: str) -> str | None:
     """Build the legacy duplicated page-number line from one leading $pg tag."""
     raw = str(value).rstrip("\r\n")
