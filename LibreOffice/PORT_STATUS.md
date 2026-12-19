@@ -13,13 +13,14 @@ prefix a recognized token with $pg, and count existing tags. Automatic tagging
 is deliberately not implemented as a bulk Writer rewrite: the Word macro depends
 on Word wildcard matching, temporary paragraph insertion around graphics and
 tables, and review of false-positive candidates. The pure detector must be used
-as a review aid, not as an authoritative classifier. Writer cursor insertion,
-paragraph boundaries, graphics/table adjacency, and the interactive validation
-workflow still require design and live UNO verification. A Writer adapter now
-applies the `Print Pg Num` paragraph style to nonempty `$pg`-tagged paragraphs
-and removes the marker. It does not yet recreate the Word macro's hidden `pn`
-marker construction, color/font treatment, tab-stop calculations, or validation
-interface; these need dedicated implementation and live UNO tests.
+as a review aid, not as an authoritative classifier. A pure formatter now builds
+the legacy duplicated reference layout (NBSP + payload + tab/pn + payload + NBSP),
+and a non-destructive validation report separates leading tags, empty tags, and
+non-leading occurrences. The Writer adapter applies `Print Pg Num` and replaces
+a leading tag paragraph with that layout. Character-color treatment, exact
+tab-stop geometry, paragraph-boundary behavior, graphics/table adjacency, and
+live UNO cursor semantics remain unverified. The interactive validation dialog
+is not ported; the report helper is its current non-UI foundation.
 
 ## Implemented function groups
 
@@ -47,8 +48,7 @@ documents before the port can claim broad functional parity:
 
 - Template attachment, template detection, and VistaType style-definition
   import/export.
-- Reference print-page-number creation, automatic tagging, manual tagging,
-  validation, and pagination-aware formatting beyond the initial paragraph marker layout.
+- Reference print-page-number creation, automatic tagging, and pagination-aware formatting; current manual tagging, non-destructive validation reporting, and basic duplicated marker layout are initial implementations.
 - Exact italic-to-dashed-underline behavior and text-color normalization.
 - OCR/ABBYY-specific header and paragraph repairs, including nuanced punctuation
   and dash rules beyond the initial general cleanup functions.
