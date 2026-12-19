@@ -4,4 +4,31 @@
 
 """Native LibreOffice Writer large-print tools."""
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
+
+from .large_print import apply_large_print, inspect_document, set_selected_text_size
+from .conversions import (
+    cleanup_text_artifacts,
+    convert_horizontal_lists_to_vertical,
+    convert_hyperlinks_to_addresses,
+    convert_hyperlinks_to_text,
+    convert_small_caps_to_uppercase,
+    delete_zero_width_spaces,
+    fix_paragraph_spacing,
+    normalize_paragraph_styles,
+    remove_empty_paragraphs,
+    remove_headers_and_footers,
+    remove_hyperlink_formatting,
+    remove_multiple_spaces,
+    remove_tabs_before_after_paragraph_marks,
+    replace_manual_line_breaks,
+    replace_nonbreaking_spaces,
+    replace_tabs_with_single_space,
+    resize_images_to_page,
+    run_large_print_conversion,
+    set_images_inline,
+    set_large_print_styles,
+    set_table_border_weights,
+)
+
+__all__ = [name for name in globals() if not name.startswith("_")]
