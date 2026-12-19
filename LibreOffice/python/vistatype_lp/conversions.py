@@ -201,6 +201,45 @@ def remove_multiple_spaces(doc: Any) -> int:
     return _replace_all(doc, " {2,}", " ", regex=True)
 
 
+
+def replace_underlined_tabs_with_underscores(doc: Any) -> int:
+    """Replace tab characters in underlined text portions with underlined underscores.
+
+    This ports the ABBYY cleanup operation without changing ordinary tabs or
+    paragraph-level tab stops. Runs are collected before mutation because
+    replacing a run can invalidate its enumeration cursor.
+    """
+    changed = 0
+    paragraphs = []
+    enum = doc.getText().createEnumeration()
+    while enum.hasMoreElements():
+        paragraphs.append(enum.nextElement())
+    for paragraph in paragraphs:
+        try:
+            portions = paragraph.createEnumeration()
+        except Exception:
+            continue
+        runs = []
+        while portions.hasMoreElements():
+            run = portions.nextElement()
+            try:
+                value = run.getString()
+                underline = run.getPropertyValue("CharUnderline")
+                if "\\t" in value and underline not in (0, None):
+                    runs.append((run, value))
+            except Exception:
+                continue
+        for run, value in runs:
+            try:
+                replacement = value.replace("\\t", "_")
+                if replacement != value:
+                    run.setString(replacement)
+                    changed += value.count("\\t")
+            except Exception:
+                continue
+    return changed
+
+
 def remove_tabs_before_after_paragraph_marks(doc: Any) -> int:
     count = _replace_all(doc, "\\t+$", "", regex=True)
     count += _replace_all(doc, "^\\t+", "", regex=True)
