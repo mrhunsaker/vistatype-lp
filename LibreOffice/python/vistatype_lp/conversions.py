@@ -1439,6 +1439,57 @@ def _writer_rendered_list_label(paragraph: Any) -> str:
     )
 
 
+_LEGACY_LIST_FIRST_LINE_INCHES = {
+    14: -0.26, 16: -0.30, 18: -0.34, 20: -0.38,
+    22: -0.41, 24: -0.44, 26: -0.47, 28: -0.50,
+    30: -0.53, 32: -0.57, 34: -0.61, 36: -0.64,
+    38: -0.68, 40: -0.72, 42: -0.77,
+}
+
+
+def legacy_list_first_line_indent_hmm(base_font_size: Any) -> int:
+    """Return the legacy List Paragraph first-line indent in Writer 1/100 mm.
+
+    Values are exact conversions of the discrete inch values in
+    Lp_Normalize_Styles. Unsupported base sizes are rejected rather than
+    interpolated.
+    """
+    try:
+        size = int(base_font_size)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Base font size must be one of 14, 16, ..., 42.") from exc
+    if str(base_font_size).strip() not in (str(size), f"{size}.0") or size not in _LEGACY_LIST_FIRST_LINE_INCHES:
+        raise ValueError("Base font size must be one of 14, 16, ..., 42.")
+    return round(_LEGACY_LIST_FIRST_LINE_INCHES[size] * 2540)
+
+
+def set_legacy_list_paragraph_indents(doc: Any, base_font_size: Any) -> dict[str, int]:
+    """Apply the legacy first-line indent to paragraphs styled List Paragraph.
+
+    Writer stores ParaFirstLineIndent in 1/100 mm. Paragraphs are collected
+    before mutation; a missing property on any target aborts before writes.
+    """
+    indent = legacy_list_first_line_indent_hmm(base_font_size)
+    enum = _text(doc).createEnumeration()
+    targets = []
+    while enum.hasMoreElements():
+        paragraph = enum.nextElement()
+        try:
+            if (paragraph.supportsService("com.sun.star.text.Paragraph")
+                    and paragraph.getPropertyValue("ParaStyleName") == "List Paragraph"):
+                info = paragraph.getPropertySetInfo()
+                if not info.hasPropertyByName("ParaFirstLineIndent"):
+                    raise RuntimeError("ParaFirstLineIndent is unavailable on a List Paragraph.")
+                targets.append(paragraph)
+        except RuntimeError:
+            raise
+        except Exception:
+            continue
+    for paragraph in targets:
+        paragraph.setPropertyValue("ParaFirstLineIndent", indent)
+    return {"list_paragraphs_updated": len(targets), "first_line_indent_hmm": indent}
+
+
 def convert_writer_lists_to_text(doc: Any) -> dict[str, int]:
     """Convert Writer list paragraphs to literal labels, then remove numbering.
 
