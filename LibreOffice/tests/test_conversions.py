@@ -143,8 +143,6 @@ _____", False, True)])
             fill_empty_table_cells(FakeTable([[FakeCell()]]), "blank")
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class ReferencePageTaggingTests(unittest.TestCase):
@@ -347,3 +345,7 @@ class MailtoPrefixTests(unittest.TestCase):
         self.assertEqual(strip_mailto_prefix("MAILTO:editor@example.org"), "editor@example.org")
         self.assertEqual(strip_mailto_prefix("https://example.org/mailto:test"), "https://example.org/mailto:test")
         self.assertEqual(strip_mailto_prefix("editor@example.org"), "editor@example.org")
+
+
+if __name__ == "__main__":
+    unittest.main()
