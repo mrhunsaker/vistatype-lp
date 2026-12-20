@@ -1178,6 +1178,38 @@ def fill_empty_table_cells(table: Any, replacement: str = "—") -> int:
     return changed
 
 
+def table_cells_to_column_text(values: Sequence[Any]) -> str:
+    """Flatten row-major table cell values into one paragraph per cell.
+
+    Empty cells are retained as empty paragraphs to preserve cell positions.
+    The caller is responsible for applying page-column layout.
+    """
+    return "\\n".join("" if value is None else str(value).rstrip("\\r\\n")
+                      for value in values)
+
+
+def writer_table_to_column_text(doc: Any, table: Any) -> int:
+    """Replace a simple unmerged table with one paragraph per cell.
+
+    This performs the content conversion only. It deliberately does not insert
+    section breaks or set page columns; those operations require a validated
+    Writer TextSection/TextColumns implementation and page-style policy.
+    """
+    rows = int(table.Rows.getCount())
+    cols = int(table.Columns.getCount())
+    if rows < 1 or cols < 1 or len(table.getCellNames()) != rows * cols:
+        raise ValueError("Merged or irregular tables cannot be converted to columns.")
+    values = [_cell_text(table.getCellByPosition(col, row))
+              for row in range(rows) for col in range(cols)]
+    converted = table_cells_to_column_text(values)
+    anchor = table.getAnchor()
+    text = anchor.getText()
+    cursor = text.createTextCursorByRange(anchor.getStart())
+    cursor.gotoRange(anchor.getEnd(), True)
+    cursor.setString(converted)
+    return len(values)
+
+
 def reflow_writer_table(doc: Any, table: Any, requested_columns: int) -> Any:
     """Replace a simple unmerged Writer table with a row-major reflowed table.
 
