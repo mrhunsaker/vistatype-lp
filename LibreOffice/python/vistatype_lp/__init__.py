@@ -96,6 +96,7 @@ from .conversions import (
     table_cells_to_column_text,
     prepare_header_prefixed_table_list,
     build_table_transcriber_note,
+    prepare_final_column_group_paragraphs,
     clean_table_cell_text,
     clean_writer_table_text,
     writer_table_to_column_text,
