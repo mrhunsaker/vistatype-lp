@@ -1,0 +1,115 @@
+# Conversion API
+
+The implementation lives in `python/vistatype_lp/conversions.py`. All functions below are exported from the package unless noted otherwise. UNO-facing operations accept Writer objects; pure helpers accept Python values.
+
+## Text cleanup
+
+| Function | Purpose |
+|---|---|
+| `cleanup_text_artifacts(doc)` | Run the standard text-artifact cleanup sequence. |
+| `remove_multiple_spaces(doc)` | Collapse repeated spaces. |
+| `remove_tab_space_combinations(doc)` | Remove adjacent space/tab combinations. |
+| `remove_tabs_before_after_paragraph_marks(doc)` | Remove tabs at paragraph boundaries. |
+| `replace_tabs_with_single_space(doc)` | Replace tabs with spaces. |
+| `replace_manual_line_breaks(doc)` | Normalize manual line breaks. |
+| `delete_zero_width_spaces(doc)` | Remove zero-width formatting characters. |
+| `replace_nonbreaking_spaces(doc)` | Replace nonbreaking spaces where allowed. |
+| `remove_spaces_before_punctuation(doc)` | Remove spaces before configured punctuation. |
+| `normalize_hyphen_spacing(doc)` | Normalize hyphen spacing. |
+| `normalize_dash_spacing(doc)` | Normalize dash spacing. |
+| `normalize_legacy_hyphens(doc)` | Apply legacy hyphen cleanup rules. |
+| `normalize_legacy_dashes(doc, dash)` | Apply legacy en/em dash cleanup rules. |
+| `collapse_repeated_underscores(doc)` | Collapse repeated underscore runs. |
+| `delete_square_bullet_characters(doc)` | Remove legacy square bullet glyphs. |
+| `replace_compact_fractions(doc)` | Expand compact Unicode fraction glyphs. |
+
+## Hyperlinks and character formatting
+
+| Function | Purpose |
+|---|---|
+| `convert_hyperlinks_to_text(doc)` | Retain internal link labels and replace external link labels with their target address. |
+| `convert_hyperlinks_to_addresses(doc)` | Replace hyperlink labels with target addresses. |
+| `remove_hyperlink_formatting(doc)` | Remove hyperlink visual formatting. |
+| `convert_small_caps_to_uppercase(doc)` | Materialize small-caps text as uppercase characters. |
+| `convert_superscript_ordinals_to_text(doc)` | Convert superscript ordinal suffixes to ordinary text. |
+| `replace_underlined_tabs_with_underscores(doc)` | Replace tabs in underlined text portions with underscores. |
+
+## Paragraphs and pagination
+
+| Function | Purpose |
+|---|---|
+| `normalize_paragraph_styles(doc)` | Map legacy body styles to the Writer default paragraph style. |
+| `remove_empty_paragraphs(doc)` | Delete empty paragraphs. |
+| `is_blank_paragraph_mark_text(value)` | Pure test for a blank paragraph mark using legacy whitespace semantics. |
+| `collapse_multiple_blank_paragraphs(paragraphs)` | Purely collapse adjacent blank-paragraph runs to one. |
+| `set_paragraph_keep_with_next(paragraph, enabled)` | Set Keep With Next on one paragraph. |
+| `toggle_paragraph_keep_with_next(paragraph)` | Toggle Keep With Next. |
+| `toggle_paragraph_space_after(paragraph, normal_space_after)` | Toggle paragraph-after spacing and Keep With Next. |
+| `fix_paragraph_spacing(doc)` | Apply configured paragraph-spacing corrections. |
+
+## Fill-in content
+
+| Function | Purpose |
+|---|---|
+| `insert_fill_in_line(doc, cursor, character_count=40, line_count=1, separator="\\n")` | Insert fixed-width underscore response lines. |
+| `insert_fill_in_to_margin(doc, cursor, ...)` | Insert fill-in content intended to reach the right margin. |
+| `insert_counted_fill_in_line(doc, cursor, ...)` | Insert a counted set of fill-in lines. |
+
+## Tables and lists
+
+| Function | Purpose |
+|---|---|
+| `fill_empty_table_cells(table, replacement="—")` | Pure/table-level empty-cell filling helper. |
+| `fill_empty_cells_in_table(doc, table, replacement="—")` | Fill empty cells in one Writer table. |
+| `fill_empty_cells_in_document(doc, replacement="—")` | Apply empty-cell filling to document tables. |
+| `set_table_header_row(table, row_index=0, repeat_header=True)` | Mark a table header row for repeating. |
+| `set_table_border_weights(doc, base_font_size)` | Set table border weights for the selected large-print size. |
+| `transpose_writer_table(doc, table)` | Transpose a rectangular unmerged Writer table; text-only. |
+| `transpose_first_table(doc)` | Apply transpose to the first table. |
+| `convert_table_to_accessible_list(doc, table, separator=" — ")` | Flatten a simple table into row-oriented paragraphs. |
+| `convert_horizontal_lists_to_vertical(doc)` | Convert one-row unmerged tables to vertical text. |
+| `reflow_table_cells(values, requested_columns, empty_value="")` | Pure row-major pseudo-column reflow. |
+| `reflow_writer_table(doc, table, requested_columns)` | Replace a Writer table with a new text-only reflowed table. |
+| `table_cells_to_column_text(values)` | Pure row-major table-cell to paragraph text conversion. |
+| `writer_table_to_column_text(doc, table)` | Replace a simple table with paragraph text; does not apply page columns. |
+| `prepare_header_prefixed_table_list(rows, separator=" ")` | Pure header-prefix transformation for row/column-header table-to-list conversion. |
+| `normalize_legacy_list_item_text(value)` | Normalize materialized legacy list item text. |
+| `materialize_list_label(label, item_text, separator=" ")` | Combine a rendered list label with item text. |
+| `materialize_list_items(items, separator=" ")` | Purely materialize a sequence of rendered list labels and text. |
+| `convert_writer_lists_to_text(doc)` | Materialize Writer automatic list labels as text; experimental. |
+
+## TOC and reference-page helpers
+
+| Function | Purpose |
+|---|---|
+| `clean_toc_text(doc)` | Normalize TOC markers and spacing. |
+| `find_toc_page_number(text)` | Find a trailing TOC page-number token. |
+| `format_toc_page_numbers(doc, toc_style="TOC 1")` | Format detected TOC page numbers. |
+| `normalize_print_page_number_text(value)` | Pure print-page marker normalization. |
+| `format_print_page_number_paragraphs(doc, style_name="Print Pg Num")` | Format matching print-page paragraphs. |
+| `normalize_reference_page_candidate(value)` | Normalize a possible reference-page token. |
+| `is_reference_page_candidate(value)` | Conservative candidate predicate; not an authoritative classifier. |
+| `tag_reference_page_text(value)` | Add a manual `$pg` tag to a recognized candidate. |
+| `find_reference_page_candidates(paragraph_texts)` | Return a non-destructive candidate review list. |
+| `inspect_reference_page_tags(paragraph_texts)` | Report existing tag placement and empty tags. |
+| `remove_empty_reference_page_tags(paragraph_texts)` | Purely remove empty leading tags. |
+| `format_tagged_reference_page_text(value)` | Build duplicated print-page marker text. |
+| `format_tagged_reference_page_paragraphs(doc, style_name="Print Pg Num")` | Apply the basic Writer print-page paragraph layout. |
+
+## ABBYY/OCR cleanup and graphics
+
+| Function | Purpose |
+|---|---|
+| `abbyy_style_replacement(style_name)` | Pure style-name mapping for common ABBYY output. |
+| `fix_abbyy_text_and_headers(doc)` | Replace known ABBYY paragraph styles. |
+| `resize_images_to_page(doc, ...)` | Resize graphics down to page bounds. |
+| `resize_images_to_page_style(doc, ...)` | Resize graphics using page-style dimensions. |
+| `set_images_inline(doc)` | Set graphics to inline/as-character anchoring. |
+
+## General conversion orchestration
+
+| Function | Purpose |
+|---|---|
+| `run_large_print_conversion(doc, ...)` | Apply the non-destructive/default large-print conversion pipeline. |
+
+**Important:** This reference describes the current intended behavior. For implementation caveats and runtime validation status, see [port status](../port-status.md) and [the detailed inventory](../../PORT_STATUS.md).
