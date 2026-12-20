@@ -1213,3 +1213,30 @@ def format_tagged_reference_page_paragraphs(
         except Exception:
             continue
     return changed
+
+def normalize_legacy_list_item_text(value: str) -> str:
+    """Normalize list labels already materialized as text, without changing list structure.
+
+    Translates legacy Symbol/Wingdings bullet glyphs, removes label-to-body
+    tabs for recognized labels, and collapses repeated ASCII spaces. It does
+    not synthesize automatic numbering; callers must supply a rendered label.
+    """
+    if not isinstance(value, str):
+        raise TypeError("List item text must be a string.")
+    value = value.replace("\\uf0b7", "• ").replace("\\uf0fc", "• ")
+    value = re.sub(r"^([•])\\t+", r"\\1 ", value)
+    value = re.sub(r"^((?:[A-Za-z]+\\)|[0-9]+[.)]|[A-Za-z]\\.) )\\t+", r"\\1 ", value)
+    return re.sub(r" {2,}", " ", value)
+
+
+def normalize_materialized_list_items(values: Any) -> tuple[list[str], int]:
+    """Normalize materialized list item strings and return changed-item count."""
+    result: list[str] = []
+    changed = 0
+    for value in values:
+        normalized = normalize_legacy_list_item_text(value)
+        result.append(normalized)
+        if normalized != value:
+            changed += 1
+    return result, changed
+
