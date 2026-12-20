@@ -13,6 +13,7 @@ from .conversions import (
     fix_abbyy_text_and_headers,
     convert_horizontal_lists_to_vertical,
     convert_hyperlinks_to_addresses,
+    strip_mailto_prefix,
     convert_hyperlinks_to_text,
     convert_small_caps_to_uppercase,
     convert_superscript_ordinals_to_text,
