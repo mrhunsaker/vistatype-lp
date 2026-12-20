@@ -115,3 +115,11 @@ functions until fixture-based validation establishes safe defaults.
 - Extended square-bullet cleanup to include U+F0B7, the private-use code point used by the original VBA macro's `ChrW(61623)` search.
 - Added a regression test ensuring the legacy code point is removed while surrounding text remains.
 - Existing hyperlink conversion routines already cover both preserving visible labels and replacing labels with target addresses; Writer URL-field behavior still requires runtime validation.
+
+
+### Hyperlink email-address normalization
+
+- Added `strip_mailto_prefix` and integrated it into URL-to-visible-address conversion.
+- This matches the legacy macro's final removal of the `mailto:` scheme without removing matching text from unrelated URLs or the middle of an address.
+- Added tests for lowercase, uppercase, non-leading occurrences, and plain addresses.
+- Writer URL-field mutation remains subject to live UNO validation.
