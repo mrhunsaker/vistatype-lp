@@ -92,6 +92,7 @@ from .conversions import (
     table_border_width_hmm,
     transpose_first_table,
     transpose_writer_table,
+    reflow_writer_table,
 )
 
 __all__ = [name for name in globals() if not name.startswith("_")]
