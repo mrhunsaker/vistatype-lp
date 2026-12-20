@@ -4,6 +4,7 @@ import unittest
 from vistatype_lp.conversions import (
     fill_empty_table_cells,
     clean_table_cell_text,
+    clean_writer_table_text,
     replace_compact_fractions,
     convert_small_caps_to_uppercase,
     collapse_repeated_underscores,
@@ -1094,6 +1095,56 @@ class TableCellTextCleanupTests(unittest.TestCase):
         value = " First\t  item\nSecond "
         once = clean_table_cell_text(value)
         self.assertEqual(clean_table_cell_text(once), once)
+
+
+
+class WriterTableTextCleanupTests(unittest.TestCase):
+    class Count:
+        def __init__(self, value):
+            self.value = value
+        def getCount(self):
+            return self.value
+
+    class Table:
+        def __init__(self, values, names_count=None):
+            self.rows = len(values)
+            self.cols = len(values[0]) if values else 0
+            self.cells = {
+                (col, row): FakeCell(values[row][col])
+                for row in range(self.rows)
+                for col in range(self.cols)
+            }
+            self.Rows = WriterTableTextCleanupTests.Count(self.rows)
+            self.Columns = WriterTableTextCleanupTests.Count(self.cols)
+            self.names_count = (
+                self.rows * self.cols if names_count is None else names_count
+            )
+        def getCellNames(self):
+            return [str(i) for i in range(self.names_count)]
+        def getCellByPosition(self, col, row):
+            return self.cells[(col, row)]
+
+    def test_normalizes_each_plain_text_cell_and_returns_change_count(self):
+        table = self.Table([["  A\t B  ", "Already clean"], ["C\nD", ""]])
+        self.assertEqual(clean_writer_table_text(table), 2)
+        self.assertEqual(table.cells[(0, 0)].getString(), "A B")
+        self.assertEqual(table.cells[(1, 0)].getString(), "Already clean")
+        self.assertEqual(table.cells[(0, 1)].getString(), "C D")
+        self.assertEqual(table.cells[(1, 1)].getString(), "")
+
+    def test_second_run_is_idempotent(self):
+        table = self.Table([["A\tB", "C  D"]])
+        self.assertEqual(clean_writer_table_text(table), 2)
+        self.assertEqual(clean_writer_table_text(table), 0)
+
+    def test_rejects_merged_or_irregular_shape_before_writing(self):
+        table = self.Table([["A", "B"], ["C", "D"]], names_count=3)
+        with self.assertRaises(ValueError):
+            clean_writer_table_text(table)
+        self.assertEqual(
+            [cell.getString() for cell in table.cells.values()],
+            ["A", "B", "C", "D"],
+        )
 
 
 if __name__ == "__main__":
