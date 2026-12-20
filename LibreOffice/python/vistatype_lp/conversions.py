@@ -321,7 +321,7 @@ def replace_tabs_with_single_space(doc: Any) -> int:
 
 def replace_manual_line_breaks(doc: Any, replacement: str = " ") -> int:
     """Replace soft line breaks with a space (or caller-supplied separator)."""
-    return _replace_all(doc, "\\n", replacement, regex=True)
+    return _replace_all(doc, "\n", replacement, regex=True)
 
 
 def delete_zero_width_spaces(doc: Any) -> int:
@@ -1184,7 +1184,7 @@ def table_cells_to_column_text(values: Sequence[Any]) -> str:
     Empty cells are retained as empty paragraphs to preserve cell positions.
     The caller is responsible for applying page-column layout.
     """
-    return "\\n".join("" if value is None else str(value).rstrip("\\r\\n")
+    return "\n".join("" if value is None else str(value).rstrip("\r\n")
                       for value in values)
 
 
