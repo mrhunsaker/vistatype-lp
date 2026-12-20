@@ -414,7 +414,12 @@ def remove_hyperlink_formatting(doc: Any) -> int:
 
 
 def convert_small_caps_to_uppercase(doc: Any) -> int:
-    """Convert text explicitly formatted as small caps to uppercase, retaining run styling."""
+    """Convert small-cap runs to literal uppercase text and clear small-cap mapping.
+
+    Word's legacy replacement disables SmallCaps and enables AllCaps. Writer
+    stores this as a character CaseMap property, so changing only the text
+    leaves the source small-caps formatting active and is not equivalent.
+    """
     changed = 0
     enum = doc.getText().createEnumeration()
     paragraphs = []
@@ -438,6 +443,14 @@ def convert_small_caps_to_uppercase(doc: Any) -> int:
             new = old.upper()
             if old != new:
                 run.setString(new)
+            try:
+                run.CharCaseMap = no_case_map()
+            except Exception:
+                try:
+                    run.setPropertyValue("CharCaseMap", no_case_map())
+                except Exception:
+                    continue
+            if old != new:
                 changed += 1
     return changed
 
@@ -445,6 +458,11 @@ def convert_small_caps_to_uppercase(doc: Any) -> int:
 def small_caps_case_map() -> Any:
     import uno
     return uno.Enum("com.sun.star.style.CaseMap", "SMALLCAPS")
+
+
+def no_case_map() -> Any:
+    import uno
+    return uno.Enum("com.sun.star.style.CaseMap", "NONE")
 
 
 def fix_paragraph_spacing(doc: Any, space_after_pt: float | None = None,
