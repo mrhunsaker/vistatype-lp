@@ -29,6 +29,8 @@ from .conversions import (
     insert_fill_in_line,
     insert_fill_in_to_margin,
     normalize_dash_spacing,
+    normalize_legacy_hyphens,
+    normalize_legacy_dashes,
     normalize_hyphen_spacing,
     normalize_paragraph_styles,
     remove_empty_paragraphs,
