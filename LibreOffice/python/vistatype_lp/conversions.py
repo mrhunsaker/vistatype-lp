@@ -1004,7 +1004,7 @@ def normalize_legacy_dash_text(value: str, dash: str) -> str:
     """Collapse repeated legacy dash glyphs and remove surrounding ASCII spaces."""
     if dash not in ("–", "—"):
         raise ValueError("dash must be an en dash or em dash")
-    value = re.sub(r" *" + re.escape(dash) + r"{2,} *", dash, value)
+    value = re.sub(r"(?: *" + re.escape(dash) + r" *){2,}", dash, value)
     return re.sub(r" *" + re.escape(dash) + r" *", dash, value)
 
 
@@ -1785,7 +1785,7 @@ def legacy_character_spacing_hmm(base_font_size: Any) -> int:
         raise ValueError("Base font size must be one of 14, 16, ..., 42.") from exc
     if str(base_font_size).strip() not in (str(size), f"{size}.0") or size not in _LEGACY_CHARACTER_SPACING_PT:
         raise ValueError("Base font size must be one of 14, 16, ..., 42.")
-    return round(_LEGACY_CHARACTER_SPACING_PT[size] * 2540 / 72)
+    return int(_LEGACY_CHARACTER_SPACING_PT[size] * 2540 / 72)
 
 
 _LEGACY_HEADING_SPACING_PT = {
