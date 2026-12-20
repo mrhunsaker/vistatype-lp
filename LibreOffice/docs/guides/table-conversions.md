@@ -20,6 +20,26 @@ The legacy path requires a header row and at least one data row. It prefixes eac
 
 The pure helper `prepare_header_prefixed_table_list(rows, separator=" ")` implements only the text-prefix transformation. It does not preserve rich header formatting, images, or cell-level paragraph styles.
 
+## Transposition
+
+The legacy transpose routine rejects merged cells, creates a destination table with the row and column counts exchanged, copies each cell's formatted content (including inline images), applies the source table style, and removes the original only after the destination is populated.
+
+The current Writer `transpose_writer_table(doc, table)` follows the destination-first safety pattern and rejects merged/irregular grids, but copies cell strings only. It does not preserve the source table style, character/paragraph formatting, inline graphics, nested tables, or embedded objects. This is a material parity gap, not a cosmetic difference.
+
+## Empty-cell filling
+
+The legacy routine considers a cell empty when its raw text length is below three characters, accounting for Word's end-of-cell and paragraph markers. It can replace blank cells with an em dash or `N/A` and records whether any replacement occurred so the transcriber note can describe the change.
+
+Writer's `fill_empty_table_cells(table, replacement)` uses trimmed cell text instead. This is more semantic for ordinary text cells but does not detect image-only or embedded-object-only cells. The current helper returns a replacement count; it does not maintain a document-level flag or generate a transcriber note.
+
+## Repeating header row
+
+The VBA table toolset has separate row/column header formatting workflows; it does not map directly to Writer's repeating-header property. The Writer helper `set_table_header_row(table, row_index=0, repeat_header=True)` sets `RepeatHeadline` and `HeaderRowCount`. Only the first row is accepted as a repeating header. The UNO property behavior still requires live integration tests.
+
+## Header case and styling options
+
+The VBA row/column header setup supports title case or uppercase transformation and configurable header color/bold behavior. For tables with both row and column headers, the first column is styled automatic and the first row receives the selected color. For column-header-only tables, the first column's color depends on the selected option. The Writer port does not yet provide a complete equivalent of this option-driven header styling workflow.
+
 ## Table cleanup before rotation/list conversion
 
 The legacy cleanup sequence:
