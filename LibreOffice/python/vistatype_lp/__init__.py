@@ -26,6 +26,7 @@ from .conversions import (
     reflow_table_cells,
     set_table_header_row,
     fill_empty_table_cells,
+    legacy_table_cell_is_empty,
     fix_paragraph_spacing,
     insert_counted_fill_in_line,
     insert_fill_in_line,
