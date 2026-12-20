@@ -1178,6 +1178,35 @@ def fill_empty_table_cells(table: Any, replacement: str = "—") -> int:
     return changed
 
 
+def prepare_header_prefixed_table_list(rows: Sequence[Sequence[Any]],
+                                            separator: str = " ") -> list[list[str]]:
+    """Build row-major list records using row 1 as field labels.
+
+    Mirrors the legacy RC-table conversion's text transformation: every data
+    cell is prefixed by its column header, and the first data-column value
+    receives a trailing colon before prefixing. Formatting and image content
+    are outside this pure text helper.
+    """
+    if not rows or len(rows) < 2:
+        raise ValueError("A header row and at least one data row are required.")
+    width = len(rows[0])
+    if width < 1 or any(len(row) != width for row in rows):
+        raise ValueError("The source table must be rectangular.")
+    headers = ["" if value is None else str(value).rstrip("\\r\\n")
+               for value in rows[0]]
+    result: list[list[str]] = []
+    for source_row in rows[1:]:
+        record: list[str] = []
+        for column, value in enumerate(source_row):
+            cell = "" if value is None else str(value).rstrip("\\r\\n")
+            if column == 0:
+                cell += ":"
+            header = headers[column]
+            record.append((header + separator if header else "") + cell)
+        result.append(record)
+    return result
+
+
 def table_cells_to_column_text(values: Sequence[Any]) -> str:
     """Flatten row-major table cell values into one paragraph per cell.
 
