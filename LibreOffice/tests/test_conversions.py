@@ -30,6 +30,12 @@ from vistatype_lp.conversions import (
     convert_writer_lists_to_text,
     normalize_legacy_hyphens,
     normalize_legacy_dashes,
+    delete_square_bullet_characters,
+    strip_mailto_prefix,
+    normalize_legacy_list_item_text,
+    normalize_materialized_list_items,
+    materialize_list_label,
+    materialize_list_items,
 )
 
 
