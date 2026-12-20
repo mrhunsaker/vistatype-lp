@@ -342,6 +342,12 @@ The border-width helper now handles the sub-14 pt case explicitly. The legacy ta
 - This implements the unified base-size assignment only. It does not implement the separately audited box borders, Print Pg Num border geometry, or list paragraph indentation (handled by a separate adapter).
 - Runtime caveats: style availability, imported DOCX style mapping, and actual UNO property writes remain unverified. No rollback is provided for a later write failure.
 
+### Real-column table conversion groundwork
+- Added pure `table_cells_to_column_text(values)` and Writer adapter `writer_table_to_column_text(doc, table)`.
+- The adapter validates a simple rectangular unmerged table, captures cell text row-major, preserves empty cells as blank paragraphs, then replaces the table range with paragraph text.
+- Tests cover ordering, blank-cell preservation, and terminal cell paragraph-break cleanup.
+- This is only the table-to-text stage of the legacy real-column macro. It does not insert continuous section breaks or configure Writer page columns. Writer `TextSection`/column APIs and page-style interactions need live UNO validation before implementing that stage. Rich cell formatting and embedded content are not retained.
+
 ### Writer pseudo-column table reflow adapter
 - Added exported `reflow_writer_table(doc, table, requested_columns)`.
 - Validates a nonempty rectangular unmerged source, captures cell text in row-major order, creates and populates a replacement Writer table, and only then disposes the source.
