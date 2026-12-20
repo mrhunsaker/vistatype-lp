@@ -188,3 +188,11 @@ functions until fixture-based validation establishes safe defaults.
 - Corrected `remove_tab_space_combinations` to delete adjacent runs of ordinary spaces and tabs in either order, matching the legacy Word wildcard macro.
 - The previous Writer implementation replaced those runs with a single space; the legacy macro deletes the combinations.
 - Added mocked find/replace descriptor coverage for both patterns. Writer regular-expression behavior and formatting preservation still require live UNO verification.
+
+
+### Additional legacy cleanup parity audit
+
+- Audited the legacy `Dx_Replace_Underscore_With_Single_Underscore` routine: it uses a wildcard run match (`_{1,}`) and replaces each run with one underscore. The Writer adapter `collapse_repeated_underscores` uses the equivalent two-or-more match and is intentionally document-wide; the original Word macro operates on the current selection. The VBA routine clears find formatting before the search, so it does not establish an underline-only restriction.
+- Confirmed `Lp_Replace_Multiple_Para_Marks_No_Warning` collapses consecutive blank paragraphs to one using a test that strips CR and trims ordinary spaces only. Existing pure helpers match this exact blank predicate. A Writer paragraph-removal adapter is still deferred because paragraph-boundary deletion and table-cell behavior need live UNO fixtures.
+- Confirmed `Lp_ReplaceNBSP_ExcludePrintPgNumbAndTables` skips paragraphs in tables. Its style exclusion compares against the misspelled `Print Pg Numb`, while the actual style is `Print Pg Num`; therefore that style is not protected by the legacy code. The existing general `replace_nonbreaking_spaces` is document-wide and must not be presented as parity for this table-excluding macro. A dedicated Writer adapter remains outstanding pending reliable table-cell paragraph detection.
+- `Lp_Remove_Tabs_Before_and_After_Para_Marks` uses Word wildcard paragraph-mark patterns. The current Writer adapter uses Writer regex patterns at paragraph boundaries; exact behavior around table cells, empty paragraphs, and trailing document paragraphs remains unverified without UNO tests.
