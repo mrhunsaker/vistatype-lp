@@ -1191,6 +1191,15 @@ def _cell_text(cell: Any) -> str:
     return value.rstrip("\r\n")
 
 
+def legacy_table_cell_is_empty(value: Any) -> bool:
+    """Apply the legacy Word raw-cell-length predicate to cell-range text.
+
+    The caller supplies the raw range string, including paragraph and
+    end-of-cell markers. VBA applies Trim (ordinary spaces only) and treats
+    lengths below three as empty. Embedded objects are not inspected.
+    """
+    return len(("" if value is None else str(value)).strip(" ")) < 3
+
 def fill_empty_table_cells(table: Any, replacement: str = "—") -> int:
     """Fill blank cells in a Writer table and return the number changed.
 
