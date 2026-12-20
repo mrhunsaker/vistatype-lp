@@ -205,3 +205,9 @@ functions until fixture-based validation establishes safe defaults.
 - Audited header/footer removal: the current Writer helper disables header/footer display on page styles, whereas the VBA macro deletes the header/footer range contents. These are not identical: disabled content remains stored and may reappear if the setting is re-enabled. The current function is therefore visibility removal, not destructive content deletion; a content-clearing adapter needs separate handling for page-style variants and linked styles.
 - Audited ordinal conversion: the Writer adapter clears positive CharEscapement values on suffix runs st, nd, rd, and th; the VBA macro finds those suffixes with Word's Superscript formatting flag and clears superscript. Property equivalence and run boundaries require live Writer validation.
 - Audited compact-fraction expansion: the Writer glyph map covers common Unicode fractions, but exact parity depends on the complete legacy macro glyph list and remains under source comparison.
+
+
+### Compact-fraction parity correction
+
+- Completed the Unicode fraction map after comparing the entire legacy VBA routine. The Writer map now includes 1/7 (U+2150), 1/9 (U+2151), and 1/10 (U+2152), which were previously omitted.
+- Added a mocked regression test asserting all 18 glyph-to-text replacements from the legacy macro. Writer replacement behavior and character-formatting preservation still need live UNO validation.
