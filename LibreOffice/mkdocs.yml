@@ -1,8 +1,8 @@
 site_name: VistaType Large Print for LibreOffice
 site_description: Native LibreOffice Writer large-print conversion library and developer reference.
-site_url: https://mrhunsaker.github.io/vistatype-lp/
-repo_url: https://github.com/mrhunsaker/vistatype-lp
-repo_name: mrhunsaker/vistatype-lp
+site_url: https://mrhunsaker.github.io/vistatype-lp-for-libreoffice/
+repo_url: https://github.com/mrhunsaker/vistatype-lp-for-libreoffice
+repo_name: mrhunsaker/vistatype-lp-for-libreoffice
 docs_dir: docs
 site_dir: site
 
