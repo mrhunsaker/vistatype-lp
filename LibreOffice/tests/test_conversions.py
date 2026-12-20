@@ -380,5 +380,25 @@ class LegacyListTextNormalizationTests(unittest.TestCase):
         self.assertEqual(changed, 1)
 
 
+
+class WriterListMaterializationTests(unittest.TestCase):
+    def test_materializes_rendered_label_without_reconstructing_numbering(self):
+        self.assertEqual(materialize_list_label("3.2.", "Nested item"), "3.2. Nested item")
+        self.assertEqual(materialize_list_label("•", "Bullet"), "• Bullet")
+
+    def test_empty_label_preserves_item_text(self):
+        self.assertEqual(materialize_list_label("", "Text"), "Text")
+
+    def test_materializes_pairs_in_order(self):
+        self.assertEqual(
+            materialize_list_items([("1.", "First"), ("a)", "Second")]),
+            ["1. First", "a) Second"],
+        )
+
+    def test_rejects_malformed_item_pair(self):
+        with self.assertRaises(ValueError):
+            materialize_list_items([("only-label",)])
+
+
 if __name__ == "__main__":
     unittest.main()
