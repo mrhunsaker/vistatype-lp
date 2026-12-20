@@ -73,7 +73,7 @@ def clean_toc_text(doc: Any) -> dict[str, int]:
     for source, target in literal_rules:
         total += _replace_all(doc, source, target, regex=False)
     counts["special_characters"] = total
-    counts["tabs"] = _replace_all(doc, "\\t+", " ", regex=True)
+    counts["tabs"] = _replace_all(doc, "\t+", " ", regex=True)
     counts["multiple_spaces"] = _replace_all(doc, " {2,}", " ", regex=True)
     counts["space_after_paragraph"] = _replace_all(doc, "^ +", "", regex=True)
     counts["space_before_paragraph"] = _replace_all(doc, " +$", "", regex=True)
@@ -310,13 +310,13 @@ def collapse_multiple_blank_paragraphs(paragraphs: Any) -> tuple[list[str], int]
 
 
 def remove_tabs_before_after_paragraph_marks(doc: Any) -> int:
-    count = _replace_all(doc, "\\t+$", "", regex=True)
-    count += _replace_all(doc, "^\\t+", "", regex=True)
+    count = _replace_all(doc, "\t+$", "", regex=True)
+    count += _replace_all(doc, "^\t+", "", regex=True)
     return count
 
 
 def replace_tabs_with_single_space(doc: Any) -> int:
-    return _replace_all(doc, "\\t+", " ", regex=True)
+    return _replace_all(doc, "\t+", " ", regex=True)
 
 
 def replace_manual_line_breaks(doc: Any, replacement: str = " ") -> int:
@@ -1233,8 +1233,8 @@ def clean_table_cell_text(value: Any) -> str:
     """
     if value is None:
         return ""
-    text = str(value).rstrip("\\r\\n")
-    text = text.replace("\\t", " ").replace("\\n", " ")
+    text = str(value).rstrip("\r\n")
+    text = text.replace("\t", " ").replace("\n", " ")
     return re.sub(r" {2,}", " ", text).strip(" ")
 
 
