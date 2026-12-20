@@ -36,6 +36,7 @@ from vistatype_lp.conversions import (
     legacy_character_spacing_hmm,
     set_legacy_style_character_spacing,
     legacy_heading_character_spacing_hmm,
+    set_legacy_unified_style_font_sizes,
     set_legacy_heading_styles,
     normalize_legacy_hyphens,
     normalize_legacy_dashes,
@@ -399,6 +400,46 @@ class LegacyListTextNormalizationTests(unittest.TestCase):
         self.assertEqual(result, ["• One", "Plain item"])
         self.assertEqual(changed, 1)
 
+
+
+class LegacyUnifiedStyleSizeTests(unittest.TestCase):
+    def test_maps_normal_and_sets_available_styles(self):
+        class Info:
+            def hasPropertyByName(self, name):
+                return name == "CharHeight"
+        class Style:
+            def __init__(self):
+                self.values = {}
+            def getPropertySetInfo(self):
+                return Info()
+            def setPropertyValue(self, name, value):
+                self.values[name] = value
+        class Styles:
+            def __init__(self):
+                self.values = {"Default Paragraph Style": Style(), "TOC 1": Style(), "List Paragraph": Style()}
+            def hasByName(self, name):
+                return name in self.values
+            def getByName(self, name):
+                return self.values[name]
+        class Families:
+            def __init__(self):
+                self.styles = Styles()
+            def getByName(self, name):
+                return self.styles
+        class Doc:
+            def __init__(self):
+                self.families = Families()
+            def getStyleFamilies(self):
+                return self.families
+        doc = Doc()
+        result = set_legacy_unified_style_font_sizes(doc, 18)
+        self.assertEqual(result, {"styles_updated": 3, "base_font_size": 18})
+        for style in doc.families.styles.values.values():
+            self.assertEqual(style.values["CharHeight"], 18.0)
+
+    def test_rejects_out_of_range_size(self):
+        with self.assertRaises(ValueError):
+            set_legacy_unified_style_font_sizes(object(), 80)
 
 
 class LegacyHeadingStyleTests(unittest.TestCase):
