@@ -1785,7 +1785,7 @@ def legacy_character_spacing_hmm(base_font_size: Any) -> int:
         raise ValueError("Base font size must be one of 14, 16, ..., 42.") from exc
     if str(base_font_size).strip() not in (str(size), f"{size}.0") or size not in _LEGACY_CHARACTER_SPACING_PT:
         raise ValueError("Base font size must be one of 14, 16, ..., 42.")
-    return int(_LEGACY_CHARACTER_SPACING_PT[size] * 2540 / 72)
+    return round(_LEGACY_CHARACTER_SPACING_PT[size] * 2540 / 72)
 
 
 _LEGACY_HEADING_SPACING_PT = {
