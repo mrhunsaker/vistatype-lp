@@ -3,6 +3,7 @@ import unittest
 
 from vistatype_lp.conversions import (
     fill_empty_table_cells,
+    convert_small_caps_to_uppercase,
     collapse_repeated_underscores,
     insert_fill_in_line,
     insert_counted_fill_in_line,
@@ -633,3 +634,39 @@ class RepeatedUnderscoreCleanupTests(unittest.TestCase):
         self.assertEqual(doc.descriptors[0].search, r"_{2,}")
         self.assertEqual(doc.descriptors[0].replacement, "_")
         self.assertTrue(doc.descriptors[0].SearchRegularExpression)
+
+
+class SmallCapsConversionTests(unittest.TestCase):
+    def test_uppercases_text_and_clears_small_caps_mapping(self):
+        import sys
+        from types import SimpleNamespace
+        fake_uno = SimpleNamespace(Enum=lambda type_name, value: value)
+        previous = sys.modules.get("uno")
+        sys.modules["uno"] = fake_uno
+        try:
+            class Run:
+                def __init__(self):
+                    self.CharCaseMap = "SMALLCAPS"
+                    self.value = "example"
+                def getString(self):
+                    return self.value
+                def setString(self, value):
+                    self.value = value
+            run = Run()
+            class Paragraph:
+                def createEnumeration(self):
+                    return iter_enum([run])
+            class Text:
+                def createEnumeration(self):
+                    return iter_enum([Paragraph()])
+            class Doc:
+                def getText(self):
+                    return Text()
+            self.assertEqual(convert_small_caps_to_uppercase(Doc()), 1)
+            self.assertEqual(run.value, "EXAMPLE")
+            self.assertEqual(run.CharCaseMap, "NONE")
+        finally:
+            if previous is None:
+                sys.modules.pop("uno", None)
+            else:
+                sys.modules["uno"] = previous
