@@ -169,3 +169,8 @@ functions until fixture-based validation establishes safe defaults.
 - Repaired a multiline fill-in assertion that was inadvertently split while converting escaped newline fixtures to actual control characters.
 - Added missing imports for helper functions exercised by existing conversion tests.
 - The test source has been reviewed, but execution is still pending a Python/LibreOffice-capable test environment.
+
+
+### TOC paragraph-string compatibility
+- Updated trailing TOC page-number detection to accept Writer paragraph strings with no paragraph terminator, while retaining newline-terminated input support.
+- Added regression coverage for the no-terminator case. Pure-Python test execution and live Writer cursor/formatting validation remain outstanding.
