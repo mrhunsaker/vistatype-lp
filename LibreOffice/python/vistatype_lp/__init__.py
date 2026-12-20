@@ -27,6 +27,7 @@ from .conversions import (
     set_table_header_row,
     fill_empty_table_cells,
     legacy_table_cell_is_empty,
+    legacy_table_header_cell_is_empty,
     fix_paragraph_spacing,
     insert_counted_fill_in_line,
     insert_fill_in_line,
