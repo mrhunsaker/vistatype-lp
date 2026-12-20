@@ -40,6 +40,7 @@ from vistatype_lp.conversions import (
     materialize_list_label,
     materialize_list_items,
     table_border_width_hmm,
+    page_style_content_area_hmm,
 )
 
 
@@ -719,3 +720,29 @@ class TableBorderWidthTierTests(unittest.TestCase):
 
     def test_accepts_numeric_font_size_inputs(self):
         self.assertEqual(table_border_width_hmm("18"), 79)
+
+
+
+class PageStyleContentAreaTests(unittest.TestCase):
+    class PageStyle:
+        def __init__(self, **values):
+            self.values = values
+        def getPropertyValue(self, name):
+            return self.values[name]
+
+    def test_subtracts_all_four_page_margins(self):
+        style = self.PageStyle(
+            Width=21590, Height=27940,
+            LeftMargin=2000, RightMargin=1500,
+            TopMargin=1800, BottomMargin=1700,
+        )
+        self.assertEqual(page_style_content_area_hmm(style), (18090, 24440))
+
+    def test_rejects_nonpositive_content_area(self):
+        style = self.PageStyle(
+            Width=1000, Height=2000,
+            LeftMargin=600, RightMargin=500,
+            TopMargin=100, BottomMargin=100,
+        )
+        with self.assertRaises(ValueError):
+            page_style_content_area_hmm(style)
