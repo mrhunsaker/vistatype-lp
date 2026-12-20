@@ -264,3 +264,19 @@ Writer conversions:
   from the automatic conversion pipeline** until fixture-based validation
   establishes safe behavior. Existing functions should be understood by their
   actual documented behavior, not inferred VBA parity.
+
+
+### Follow-up audit: text formatting, hyphens, ordinals, and image paragraphs
+
+A further comparison of the legacy cleanup macros with the Writer adapters found:
+
+- **Small caps:** Word uses a formatted find/replace to turn Small Caps off and All Caps on. The Writer adapter uppercases the run's literal text and clears `CharCaseMap`. Both can produce uppercase display, but they are not structurally identical: Writer changes stored text, whereas Word retains the underlying mixed-case text with All Caps formatting. The Writer choice is intentional for portability/accessibility, but round-trip text fidelity differs and should be documented to users.
+- **Ordinal suffixes:** the VBA routine clears superscript formatting for `st`, `nd`, `rd`, and `th` wherever those runs are superscripted; it does not require a preceding number. The Writer adapter applies the same suffix whitelist and checks positive `CharEscapement`. This is a reasonable mapping, but UNO's relationship between `CharEscapement` and Word's `Superscript` needs a fixture covering superscript, subscript, baseline, and mixed-format suffixes.
+- **Hyphens:** the VBA macro removes optional hyphens, collapses one-or-more ordinary hyphens to one, and removes spaces immediately before and after hyphens. The Writer legacy adapter removes U+00AD, collapses repeated hyphens, and strips surrounding ASCII spaces. The source intent is aligned; the regex implementation still needs tests for U+00AD, soft hyphen variants, tabs, non-ASCII spaces, and punctuation-adjacent hyphens. Do not conflate this with the separate accessibility normalizer that inserts dash spacing.
+- **En/em dashes:** the VBA routines separately collapse repeated en/em dash glyphs and remove ASCII spaces on both sides. The Writer legacy dash helper is designed for the same behavior. Runtime regex semantics and exact preservation of non-ASCII whitespace remain unverified.
+- **Underlined tabs:** Word's Find/Replace matches tabs with single underline formatting and replaces them with an underscore that remains underlined. The Writer adapter replaces tabs in runs whose `CharUnderline` is nonzero. This is broader than Word's explicit single-underline match if Writer reports other underline styles as nonzero; it may also lose run formatting when `setString` is used. A safer adapter should check the exact underline enum and verify formatting after replacement.
+- **Paragraph after image:** Word inserts a paragraph mark immediately after every inline image unless one is already present. No Writer adapter has been confirmed to provide equivalent behavior across inline images, anchored frames, and images inside tables. This remains outstanding; do not assume image resizing/inlining covers it.
+- **Multiple spaces:** Word replaces runs of two or more ordinary spaces with one, using a selection/temp-document workflow when text is selected. The Writer document-wide regex helper can implement the whole-document case, but selection-scoped behavior and preservation of mixed formatting are not part of the current conversion API.
+- **ABBYY headings/body styles:** the existing Writer mapping matches the source style-name mapping for Heading #1–#9 and Body text (1)–(9), including capping headings 6–9 at level 5. Writer's `ParaStyleName` reassignment is not necessarily equivalent to Word's paragraph range style assignment when direct formatting or linked styles are involved; preserve the existing caveat pending real-document tests.
+
+No additional destructive Writer adapter was added during this audit. The source comparisons above identify behavior that can be tested against representative ODT/DOCX fixtures before implementation is marked complete.
