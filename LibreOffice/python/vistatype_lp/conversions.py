@@ -625,6 +625,33 @@ def table_border_width_hmm(base_font_size: float) -> int:
     return round(points * 2540 / 72)
 
 
+def legacy_box_paragraph_border_spec(base_font_size: float) -> dict[str, Any]:
+    """Describe the legacy box paragraph border geometry in Writer units.
+
+    This is a pure specification, not a UNO style mutator. Distances are
+    converted from Word's point values; line width uses the shared legacy tier.
+    """
+    return {
+        "sides": ("Top", "Bottom", "Left", "Right"),
+        "line_style": "single",
+        "line_width_hmm": table_border_width_hmm(base_font_size),
+        "distance_top_hmm": round(2 * 2540 / 72),
+        "distance_bottom_hmm": round(4 * 2540 / 72),
+        "distance_left_hmm": round(4 * 2540 / 72),
+        "distance_right_hmm": round(4 * 2540 / 72),
+    }
+
+
+def legacy_print_page_border_spec(base_font_size: float) -> dict[str, Any]:
+    """Describe the legacy Print Pg Num top/bottom-only border treatment."""
+    return {
+        "enabled_sides": ("Top", "Bottom"),
+        "disabled_sides": ("Left", "Right"),
+        "line_style": "single",
+        "line_width_hmm": table_border_width_hmm(base_font_size),
+    }
+
+
 def set_table_border_weights(doc: Any, base_font_size: float = 18) -> int:
     """Set table borders using the legacy VistaType base-font-size tiers.
 
