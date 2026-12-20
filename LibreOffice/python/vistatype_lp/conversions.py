@@ -73,7 +73,7 @@ def clean_toc_text(doc: Any) -> dict[str, int]:
     for source, target in literal_rules:
         total += _replace_all(doc, source, target, regex=False)
     counts["special_characters"] = total
-    counts["tabs"] = _replace_all(doc, "\\t+", " ", regex=True)
+    counts["tabs"] = _replace_all(doc, "\t+", " ", regex=True)
     counts["multiple_spaces"] = _replace_all(doc, " {2,}", " ", regex=True)
     counts["space_after_paragraph"] = _replace_all(doc, "^ +", "", regex=True)
     counts["space_before_paragraph"] = _replace_all(doc, " +$", "", regex=True)
@@ -310,13 +310,13 @@ def collapse_multiple_blank_paragraphs(paragraphs: Any) -> tuple[list[str], int]
 
 
 def remove_tabs_before_after_paragraph_marks(doc: Any) -> int:
-    count = _replace_all(doc, "\\t+$", "", regex=True)
-    count += _replace_all(doc, "^\\t+", "", regex=True)
+    count = _replace_all(doc, "\t+$", "", regex=True)
+    count += _replace_all(doc, "^\t+", "", regex=True)
     return count
 
 
 def replace_tabs_with_single_space(doc: Any) -> int:
-    return _replace_all(doc, "\\t+", " ", regex=True)
+    return _replace_all(doc, "\t+", " ", regex=True)
 
 
 def replace_manual_line_breaks(doc: Any, replacement: str = " ") -> int:
@@ -1004,7 +1004,7 @@ def normalize_legacy_dash_text(value: str, dash: str) -> str:
     """Collapse repeated legacy dash glyphs and remove surrounding ASCII spaces."""
     if dash not in ("–", "—"):
         raise ValueError("dash must be an en dash or em dash")
-    value = re.sub(r" *" + re.escape(dash) + r"{2,} *", dash, value)
+    value = re.sub(r"(?: *" + re.escape(dash) + r" *){2,}", dash, value)
     return re.sub(r" *" + re.escape(dash) + r" *", dash, value)
 
 
@@ -1191,6 +1191,29 @@ def _cell_text(cell: Any) -> str:
     return value.rstrip("\r\n")
 
 
+def legacy_table_cell_is_empty(value: Any) -> bool:
+    """Apply the legacy Word raw-cell-length predicate to cell-range text.
+
+    The caller supplies the raw range string, including paragraph and
+    end-of-cell markers. VBA applies Trim (ordinary spaces only) and treats
+    lengths below three as empty. Embedded objects are not inspected.
+    """
+    return len(("" if value is None else str(value)).strip(" ")) < 3
+
+
+def legacy_table_header_cell_is_empty(value: Any) -> bool:
+    """Model the legacy first-cell header validation on raw Word cell text.
+
+    The VBA routine removes the end-of-cell marker, CR, LF, and NBSP, then
+    applies ordinary-space Trim and tests whether any text remains. The input
+    must be the raw Word-style range string; this helper does not inspect
+    embedded objects or Writer cell contents.
+    """
+    text = "" if value is None else str(value)
+    for character in ("\x07", "\r", "\n", "\u00a0"):
+        text = text.replace(character, "")
+    return not text.strip(" ")
+
 def fill_empty_table_cells(table: Any, replacement: str = "—") -> int:
     """Fill blank cells in a Writer table and return the number changed.
 
@@ -1221,6 +1244,99 @@ def fill_empty_table_cells(table: Any, replacement: str = "—") -> int:
                 changed += 1
     return changed
 
+
+
+def prepare_final_column_group_paragraphs(paragraphs: Any) -> list[str]:
+    """Prepare one cell's final-column paragraphs for legacy list grouping.
+
+    Trailing paragraphs are blank when their text becomes empty after CR
+    removal, NBSP-to-space conversion, and trimming ordinary spaces only.
+    At least one paragraph is retained. If the final retained paragraph has
+    content, one empty paragraph is appended as the group separator.
+
+    This pure helper models paragraph text only; it does not apply Writer
+    paragraph styles, distinguish cell-end markers, or mutate a document.
+    """
+    result = [str(value) for value in paragraphs]
+    if not result:
+        result = [""]
+    while len(result) > 1 and is_blank_paragraph_mark_text(
+        result[-1].replace("\u00a0", " ")
+    ):
+        result.pop()
+    if not is_blank_paragraph_mark_text(result[-1].replace("\u00a0", " ")):
+        result.append("")
+    return result
+
+
+def clean_table_cell_text(value: Any) -> str:
+    """Normalize plain table-cell text for legacy table-to-list workflows.
+
+    Converts tabs and manual line feeds to spaces, collapses repeated ordinary
+    spaces, and removes trailing paragraph terminators. Nonbreaking spaces and
+    other Unicode whitespace are preserved. This helper does not modify
+    character formatting, embedded objects, or nested tables.
+    """
+    if value is None:
+        return ""
+    text = str(value).rstrip("\r\n")
+    text = text.replace("\t", " ").replace("\n", " ")
+    return re.sub(r" {2,}", " ", text).strip(" ")
+
+
+
+def clean_writer_table_text(table: Any) -> int:
+    """Normalize plain text in every cell of a simple Writer table.
+
+    Applies :func:`clean_table_cell_text` to each cell's string value and
+    writes back only cells whose normalized text differs. The operation is
+    intentionally limited to rectangular, unmerged tables whose cells contain
+    ordinary text only. It does not inspect or preserve inline graphics,
+    embedded objects, nested tables, or mixed rich content.
+
+    Returns the number of cells changed. Shape validation is completed before
+    the first cell is modified; a runtime failure during a later cell write
+    may still leave earlier cells normalized.
+    """
+    rows = int(table.Rows.getCount())
+    cols = int(table.Columns.getCount())
+    if rows < 1 or cols < 1 or len(table.getCellNames()) != rows * cols:
+        raise ValueError("Merged or irregular tables cannot be cleaned.")
+    cells = [
+        table.getCellByPosition(col, row)
+        for row in range(rows)
+        for col in range(cols)
+    ]
+    changes: list[tuple[Any, str]] = []
+    for cell in cells:
+        current = _cell_text(cell)
+        normalized = clean_table_cell_text(current)
+        if normalized != current:
+            changes.append((cell, normalized))
+    for cell, normalized in changes:
+        cell.setString(normalized)
+    return len(changes)
+
+def build_table_transcriber_note(conversion: str, empty_cell_replacement: str | None = None) -> str:
+    """Build the legacy table-conversion transcriber note text.
+
+    ``conversion`` is ``'list'`` or ``'transpose'``. When empty cells were
+    actually replaced, ``empty_cell_replacement`` may be ``'—'`` or ``'N/A'``
+    and the matching legacy disclosure is appended. This pure helper returns
+    text only; it does not insert a paragraph, apply Box Blue, bold the label,
+    or set Keep With Next.
+    """
+    if conversion not in ("list", "transpose"):
+        raise ValueError("conversion must be 'list' or 'transpose'.")
+    if empty_cell_replacement not in (None, "—", "N/A"):
+        raise ValueError("empty_cell_replacement must be None, an em dash, or 'N/A'.")
+    if conversion == "list":
+        note = "Note: The original table has been changed into a list."
+    else:
+        note = "Note: The original table has been rotated (transposed)."
+    if empty_cell_replacement is not None:
+        note += f' Empty table cells are shown as "{empty_cell_replacement}".'
+    return note
 
 def prepare_header_prefixed_table_list(rows: Sequence[Sequence[Any]],
                                             separator: str = " ") -> list[list[str]]:

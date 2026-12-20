@@ -59,7 +59,9 @@ The implementation lives in `python/vistatype_lp/conversions.py`. All functions 
 
 | Function | Purpose |
 |---|---|
-| `fill_empty_table_cells(table, replacement="—")` | Pure/table-level empty-cell filling helper. |
+| `fill_empty_table_cells(table, replacement="—")` | Writer table empty-cell filling helper using trimmed cell text. |
+| `legacy_table_cell_is_empty(value)` | Purely applies the legacy Word raw-cell-length predicate (ordinary-space trim, length below three) to a supplied raw cell-range string, including its markers. |
+| `legacy_table_header_cell_is_empty(value)` | Models the legacy first-cell header check by removing Word cell/paragraph markers and NBSPs, then testing remaining text after ordinary-space trim. |
 | `fill_empty_cells_in_table(doc, table, replacement="—")` | Fill empty cells in one Writer table. |
 | `fill_empty_cells_in_document(doc, replacement="—")` | Apply empty-cell filling to document tables. |
 | `set_table_header_row(table, row_index=0, repeat_header=True)` | Mark a table header row for repeating. |
@@ -73,6 +75,8 @@ The implementation lives in `python/vistatype_lp/conversions.py`. All functions 
 | `table_cells_to_column_text(values)` | Pure row-major table-cell to paragraph text conversion. |
 | `writer_table_to_column_text(doc, table)` | Replace a simple table with paragraph text; does not apply page columns. |
 | `prepare_header_prefixed_table_list(rows, separator=" ")` | Pure header-prefix transformation for row/column-header table-to-list conversion. |
+| `build_table_transcriber_note(conversion, empty_cell_replacement=None)` | Build the exact legacy note text for list conversion or transposition, optionally disclosing em-dash or `N/A` cell replacement. Does not insert or style a Writer paragraph. |
+| `prepare_final_column_group_paragraphs(paragraphs)` | Purely apply the legacy final-column blank-line grouping rule to paragraph strings; does not apply Writer styles or handle cell-end markers. |
 | `normalize_legacy_list_item_text(value)` | Normalize materialized legacy list item text. |
 | `materialize_list_label(label, item_text, separator=" ")` | Combine a rendered list label with item text. |
 | `materialize_list_items(items, separator=" ")` | Purely materialize a sequence of rendered list labels and text. |
@@ -95,6 +99,14 @@ The implementation lives in `python/vistatype_lp/conversions.py`. All functions 
 | `remove_empty_reference_page_tags(paragraph_texts)` | Purely remove empty leading tags. |
 | `format_tagged_reference_page_text(value)` | Build duplicated print-page marker text. |
 | `format_tagged_reference_page_paragraphs(doc, style_name="Print Pg Num")` | Apply the basic Writer print-page paragraph layout. |
+
+## Table text cleanup
+
+| Function | Purpose |
+|---|---|
+| `clean_table_cell_text(value)` | Purely normalize plain cell text: tabs and manual line feeds become spaces, repeated ordinary spaces collapse, and trailing paragraph terminators are removed. NBSPs are preserved. Formatting and embedded objects are outside its scope. |
+| `clean_writer_table_text(table)` | Apply the pure cleanup helper to each cell of a simple rectangular, unmerged Writer table; return the number of changed cells. Shape is validated before writes. This is for plain-text cells only and does not guarantee rollback after a runtime write failure or preserve rich cell content. |
+
 
 ## ABBYY/OCR cleanup and graphics
 

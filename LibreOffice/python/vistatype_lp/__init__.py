@@ -26,6 +26,8 @@ from .conversions import (
     reflow_table_cells,
     set_table_header_row,
     fill_empty_table_cells,
+    legacy_table_cell_is_empty,
+    legacy_table_header_cell_is_empty,
     fix_paragraph_spacing,
     insert_counted_fill_in_line,
     insert_fill_in_line,
@@ -95,6 +97,10 @@ from .conversions import (
     reflow_writer_table,
     table_cells_to_column_text,
     prepare_header_prefixed_table_list,
+    build_table_transcriber_note,
+    prepare_final_column_group_paragraphs,
+    clean_table_cell_text,
+    clean_writer_table_text,
     writer_table_to_column_text,
 )
 

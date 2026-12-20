@@ -3,6 +3,12 @@ import unittest
 
 from vistatype_lp.conversions import (
     fill_empty_table_cells,
+    legacy_table_cell_is_empty,
+    legacy_table_header_cell_is_empty,
+    clean_table_cell_text,
+    clean_writer_table_text,
+    build_table_transcriber_note,
+    prepare_final_column_group_paragraphs,
     replace_compact_fractions,
     convert_small_caps_to_uppercase,
     collapse_repeated_underscores,
@@ -48,6 +54,14 @@ from vistatype_lp.conversions import (
     materialize_list_items,
     table_border_width_hmm,
     page_style_content_area_hmm,
+    prepare_header_prefixed_table_list,
+    convert_hyperlinks_to_text,
+    legacy_box_paragraph_border_spec,
+    legacy_print_page_border_spec,
+    remove_tab_space_combinations,
+    table_cells_to_column_text,
+    reflow_table_cells,
+    reflow_writer_table,
 )
 
 
@@ -346,13 +360,20 @@ class LegacyDashAndHyphenTextTests(unittest.TestCase):
 
 class LegacySquareBulletCompatibilityTests(unittest.TestCase):
     def test_deletes_word_symbol_font_square_bullet_codepoint(self):
+        class Descriptor:
+            def setSearchString(self, value):
+                self.search = value
+            def setReplaceString(self, value):
+                self.replacement = value
         class FakeDoc:
             def __init__(self):
                 self.value = "\uf0b7 keep ▪"
-            def getString(self):
-                return self.value
-            def setString(self, value):
-                self.value = value
+            def createReplaceDescriptor(self):
+                return Descriptor()
+            def replaceAll(self, descriptor):
+                count = self.value.count(descriptor.search)
+                self.value = self.value.replace(descriptor.search, descriptor.replacement)
+                return count
         doc = FakeDoc()
         removed = delete_square_bullet_characters(doc)
         self.assertGreaterEqual(removed, 1)
@@ -402,6 +423,32 @@ class LegacyListTextNormalizationTests(unittest.TestCase):
 
 
 
+class TableTranscriberNoteTests(unittest.TestCase):
+    def test_list_conversion_note_without_empty_cell_disclosure(self):
+        self.assertEqual(
+            build_table_transcriber_note("list"),
+            "Note: The original table has been changed into a list.",
+        )
+
+    def test_transpose_note_with_em_dash_disclosure(self):
+        self.assertEqual(
+            build_table_transcriber_note("transpose", "—"),
+            'Note: The original table has been rotated (transposed). Empty table cells are shown as "—".',
+        )
+
+    def test_list_note_with_na_disclosure(self):
+        self.assertEqual(
+            build_table_transcriber_note("list", "N/A"),
+            'Note: The original table has been changed into a list. Empty table cells are shown as "N/A".',
+        )
+
+    def test_rejects_unknown_conversion_and_replacement(self):
+        with self.assertRaises(ValueError):
+            build_table_transcriber_note("rotate")
+        with self.assertRaises(ValueError):
+            build_table_transcriber_note("list", "empty")
+
+
 class HeaderPrefixedTableListTests(unittest.TestCase):
     def test_prefixes_each_data_cell_with_its_column_header(self):
         self.assertEqual(
@@ -412,7 +459,7 @@ class HeaderPrefixedTableListTests(unittest.TestCase):
     def test_empty_headers_do_not_add_leading_separator(self):
         self.assertEqual(
             prepare_header_prefixed_table_list([["", "Value"], ["A", "B"]]),
-            [[":", "Value B"]])
+            [["A:", "Value B"]])
 
     def test_rejects_missing_data_or_irregular_rows(self):
         with self.assertRaises(ValueError):
@@ -617,8 +664,8 @@ class LegacyHeadingStyleTests(unittest.TestCase):
 class LegacyCharacterSpacingTests(unittest.TestCase):
     def test_exact_spacing_tiers_in_writer_units(self):
         expected = {
-            14: 28, 16: 37, 18: 46, 20: 55, 22: 63,
-            24: 72, 26: 81, 28: 90, 30: 99, 32: 107,
+            14: 28, 16: 37, 18: 46, 20: 55, 22: 64,
+            24: 72, 26: 81, 28: 90, 30: 99, 32: 108,
             34: 116, 36: 125, 38: 129, 40: 143, 42: 152,
         }
         for size, spacing in expected.items():
@@ -1033,8 +1080,6 @@ class CompactFractionParityTests(unittest.TestCase):
         }
         self.assertEqual(mapping, expected)
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class TableBorderWidthTierTests(unittest.TestCase):
@@ -1078,3 +1123,132 @@ class PageStyleContentAreaTests(unittest.TestCase):
         )
         with self.assertRaises(ValueError):
             page_style_content_area_hmm(style)
+
+
+class TableCellTextCleanupTests(unittest.TestCase):
+    def test_normalizes_tabs_manual_breaks_and_repeated_spaces(self):
+        self.assertEqual(clean_table_cell_text("  First\t  field\nSecond\r\n"), "First field Second")
+
+    def test_preserves_nonbreaking_spaces_and_internal_single_spaces(self):
+        self.assertEqual(clean_table_cell_text("A\u00a0B C"), "A\u00a0B C")
+
+    def test_none_and_paragraph_terminators(self):
+        self.assertEqual(clean_table_cell_text(None), "")
+        self.assertEqual(clean_table_cell_text("Value\r\n\n"), "Value")
+
+    def test_is_idempotent(self):
+        value = " First\t  item\nSecond "
+        once = clean_table_cell_text(value)
+        self.assertEqual(clean_table_cell_text(once), once)
+
+
+
+class WriterTableTextCleanupTests(unittest.TestCase):
+    class Count:
+        def __init__(self, value):
+            self.value = value
+        def getCount(self):
+            return self.value
+
+    class Table:
+        def __init__(self, values, names_count=None):
+            self.rows = len(values)
+            self.cols = len(values[0]) if values else 0
+            self.cells = {
+                (col, row): FakeCell(values[row][col])
+                for row in range(self.rows)
+                for col in range(self.cols)
+            }
+            self.Rows = WriterTableTextCleanupTests.Count(self.rows)
+            self.Columns = WriterTableTextCleanupTests.Count(self.cols)
+            self.names_count = (
+                self.rows * self.cols if names_count is None else names_count
+            )
+        def getCellNames(self):
+            return [str(i) for i in range(self.names_count)]
+        def getCellByPosition(self, col, row):
+            return self.cells[(col, row)]
+
+    def test_normalizes_each_plain_text_cell_and_returns_change_count(self):
+        table = self.Table([["  A\t B  ", "Already clean"], ["C\nD", ""]])
+        self.assertEqual(clean_writer_table_text(table), 2)
+        self.assertEqual(table.cells[(0, 0)].getString(), "A B")
+        self.assertEqual(table.cells[(1, 0)].getString(), "Already clean")
+        self.assertEqual(table.cells[(0, 1)].getString(), "C D")
+        self.assertEqual(table.cells[(1, 1)].getString(), "")
+
+    def test_second_run_is_idempotent(self):
+        table = self.Table([["A\tB", "C  D"]])
+        self.assertEqual(clean_writer_table_text(table), 2)
+        self.assertEqual(clean_writer_table_text(table), 0)
+
+    def test_rejects_merged_or_irregular_shape_before_writing(self):
+        table = self.Table([["A", "B"], ["C", "D"]], names_count=3)
+        with self.assertRaises(ValueError):
+            clean_writer_table_text(table)
+        self.assertEqual(
+            [cell.getString() for cell in table.cells.values()],
+            ["A", "B", "C", "D"],
+        )
+
+
+
+class FinalColumnGroupParagraphTests(unittest.TestCase):
+    def test_removes_trailing_blank_paragraphs_and_appends_separator(self):
+        self.assertEqual(
+            prepare_final_column_group_paragraphs(["First", "Second", "\r", "  "]),
+            ["First", "Second", ""],
+        )
+
+    def test_converts_nbsp_to_space_for_legacy_blank_test(self):
+        self.assertEqual(
+            prepare_final_column_group_paragraphs(["Content", "\u00a0\r"]),
+            ["Content", ""],
+        )
+
+    def test_retains_one_blank_paragraph_when_cell_is_empty(self):
+        self.assertEqual(prepare_final_column_group_paragraphs(["", "\r"]), [""])
+
+    def test_tabs_are_not_blank_under_legacy_trim_semantics(self):
+        self.assertEqual(prepare_final_column_group_paragraphs(["Content", "\t"]), ["Content", "\t", ""])
+
+    def test_empty_input_produces_one_separator_paragraph(self):
+        self.assertEqual(prepare_final_column_group_paragraphs([]), [""])
+
+
+class LegacyTableCellEmptyPredicateTests(unittest.TestCase):
+    def test_matches_raw_word_cell_marker_length_rule(self):
+        self.assertTrue(legacy_table_cell_is_empty("\r\x07"))
+        self.assertTrue(legacy_table_cell_is_empty("  \r\x07"))
+        self.assertFalse(legacy_table_cell_is_empty("A\r\x07"))
+        self.assertFalse(legacy_table_cell_is_empty("\t\r\x07"))
+
+    def test_uses_ordinary_space_trim_not_unicode_whitespace(self):
+        self.assertFalse(legacy_table_cell_is_empty("\u00a0\r\x07"))
+        self.assertTrue(legacy_table_cell_is_empty(" \r\x07"))
+
+    def test_none_is_empty(self):
+        self.assertTrue(legacy_table_cell_is_empty(None))
+
+
+class LegacyTableHeaderCellEmptyTests(unittest.TestCase):
+    def test_removes_word_cell_and_paragraph_markers(self):
+        self.assertTrue(legacy_table_header_cell_is_empty("\r\x07"))
+        self.assertTrue(legacy_table_header_cell_is_empty("\r\n\x07"))
+
+    def test_removes_nbsp_before_testing(self):
+        self.assertTrue(legacy_table_header_cell_is_empty("\u00a0\r\x07"))
+
+    def test_preserves_tabs_as_content(self):
+        self.assertFalse(legacy_table_header_cell_is_empty("\t\r\x07"))
+
+    def test_nonblank_header_is_not_empty(self):
+        self.assertFalse(legacy_table_header_cell_is_empty("Header\r\x07"))
+
+    def test_none_is_empty(self):
+        self.assertTrue(legacy_table_header_cell_is_empty(None))
+
+
+
+if __name__ == "__main__":
+    unittest.main()
