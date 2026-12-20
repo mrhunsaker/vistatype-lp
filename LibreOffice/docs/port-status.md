@@ -21,3 +21,9 @@ GitHub Actions now builds the Zensical site on documentation changes and deploys
 ## Validation rule
 
 “Implemented” means source code exists. It does not mean production-ready. A function should only be marked runtime-validated after it has been exercised in LibreOffice with representative ODT and DOCX fixtures on supported operating systems.
+
+
+### Writer table text cleanup adapter
+- Added exported `clean_writer_table_text(table)` to apply the pure plain-text cell normalization to simple rectangular, unmerged Writer tables.
+- Preflights table shape before writing and returns the number of changed cells; mocked tests cover cell normalization, idempotency, and rejection without partial writes on shape errors.
+- This is deliberately plain-text only. It does not inspect or preserve graphics, embedded objects, nested tables, or mixed formatting. A UNO write failure after earlier cells have been updated is not transactional. Live LibreOffice validation remains outstanding.
