@@ -100,7 +100,9 @@ The implementation lives in `python/vistatype_lp/conversions.py`. All functions 
 
 | Function | Purpose |
 |---|---|
-| `clean_table_cell_text(value)` | Purely normalize plain cell text: tabs and manual line feeds become spaces, repeated ordinary spaces collapse, and trailing paragraph terminators are removed. NBSPs are preserved. Formatting and embedded objects are outside its scope. |
+| `clean_writer_table_text(table)` applies the pure cleanup helper to each cell of a simple rectangular, unmerged Writer table and returns the number of changed cells. It validates shape before writes but does not preserve rich cell content or guarantee rollback after a runtime write failure. It is intended for plain-text cells only.
+
+`clean_table_cell_text(value)` | Purely normalize plain cell text: tabs and manual line feeds become spaces, repeated ordinary spaces collapse, and trailing paragraph terminators are removed. NBSPs are preserved. Formatting and embedded objects are outside its scope. |
 
 ## ABBYY/OCR cleanup and graphics
 
