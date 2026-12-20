@@ -313,3 +313,12 @@ This is a scoped improvement, not full parity with the Word picture/shape macro.
 ### Table-border tier boundary correction
 
 The border-width helper now handles the sub-14 pt case explicitly. The legacy table macro assigns the 2.25 pt tier to the enumerated 14, 16, 18, and 20 pt sizes; the broader legacy style-normalization routine independently specifies a 0.5 pt fallback below 14 pt. The Writer helper now returns 18 hundredth-mm (0.5 pt) below 14, then 79, 106, 159, and 212 hundredth-mm for the 14–21.99, 22–29.99, 30–37.99, and 38+ bands. This is aligned with the combined source behavior, while preserving support for numeric sizes between the legacy UI's even-numbered choices. Regression assertions cover 12, 13, and 14 pt. Tests have not been executed in a live UNO runtime.
+
+
+### Style-level border and list-layout audit
+
+A closer comparison of `Lp_Normalize_Styles` confirms additional work outside table borders. The Word routine applies the selected border tier to six named box paragraph styles ("Box Black", "Box Blue", "Box Orange", "Box Red", "Box Violet", and "Box White") when in use, with distinct paragraph-border distances; it also removes left/right borders and applies top/bottom borders to the "Print Pg Num" paragraph style. It separately adjusts the first-line indent of "List Paragraph" across the 14–42 pt base-size choices and applies paragraph space-after at document-story level.
+
+The current Writer helpers do not implement those style-family operations. `set_large_print_styles` updates core text/list styles and heading sizes but does not set box-style borders, Print Pg Num borders, or the legacy list hanging-indent tier. `normalize_paragraph_styles` only reassigns named body-style aliases and sets the default style's font. No new style-border adapter was added in this pass: the exact Writer paragraph-border properties, border distances, line structs, and behavior on imported DOCX styles need UNO fixture verification before a destructive style update is safe. This remains a conversion-layer parity gap, not a UI task.
+
+The table border width helper now includes the legacy 0.5 pt fallback below 14 pt. This is sourced from the broader normalization macro; the table-specific macro itself only enumerates the supported 14–42 pt sizes. No change was made to diagonal borders or shadows because their UNO property mapping has not been verified.
