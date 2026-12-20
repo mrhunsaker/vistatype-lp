@@ -861,8 +861,13 @@ def normalize_hyphen_spacing(doc: Any) -> int:
 
 
 def remove_tab_space_combinations(doc: Any) -> int:
-    count = _replace_all(doc, r"\t +", " ", regex=True)
-    count += _replace_all(doc, r" +\t", " ", regex=True)
+    """Remove adjacent runs of tabs and ordinary spaces in either order.
+
+    The legacy Word wildcard macro deletes both space+tab and tab+space
+    combinations rather than replacing them with a space.
+    """
+    count = _replace_all(doc, r" +\t+", "", regex=True)
+    count += _replace_all(doc, r"\t+ +", "", regex=True)
     return count
 
 
