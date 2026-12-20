@@ -402,6 +402,24 @@ class LegacyListTextNormalizationTests(unittest.TestCase):
 
 
 
+class TableReflowTests(unittest.TestCase):
+    def test_reflows_row_major_into_requested_columns(self):
+        self.assertEqual(reflow_table_cells(["A", "B", "C", "D", "E"], 3),
+                         [["A", "B", "C"], ["D", "E", ""]])
+
+    def test_exact_division_needs_no_padding(self):
+        self.assertEqual(reflow_table_cells([1, 2, 3, 4], 2), [[1, 2], [3, 4]])
+
+    def test_empty_input_returns_no_rows(self):
+        self.assertEqual(reflow_table_cells([], 3), [])
+
+    def test_rejects_invalid_column_count(self):
+        for columns in (0, -1, 1.5, True):
+            with self.subTest(columns=columns):
+                with self.assertRaises(ValueError):
+                    reflow_table_cells([1, 2], columns)
+
+
 class LegacyParagraphBorderSpecTests(unittest.TestCase):
     def test_box_border_spec_matches_legacy_distances(self):
         spec = legacy_box_paragraph_border_spec(18)
