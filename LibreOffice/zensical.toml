@@ -1,0 +1,32 @@
+[project]
+site_name = "VistaType Large Print for LibreOffice"
+site_description = "Native LibreOffice Writer large-print conversion library and developer reference."
+site_url = "https://mrhunsaker.github.io/vistatype-lp/"
+repo_url = "https://github.com/mrhunsaker/vistatype-lp"
+repo_name = "mrhunsaker/vistatype-lp"
+docs_dir = "docs"
+site_dir = "site"
+
+[project.theme]
+name = "catppuccin"
+
+[[project.theme.palette]]
+scheme = "catppuccin-latte"
+primary = "custom"
+accent = "custom"
+
+[project.extra]
+generator = true
+
+[project.extra.catppuccin]
+signature = false
+
+[project.markdown_extensions]
+admonition = {}
+attr_list = {}
+def_list = {}
+footnotes = {}
+tables = {}
+toc = { permalink = true }
+
+[project.plugins.search]
