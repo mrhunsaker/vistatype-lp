@@ -813,6 +813,26 @@ def normalize_legacy_dash_text(value: str, dash: str) -> str:
     return re.sub(r" *" + re.escape(dash) + r" *", dash, value)
 
 
+def normalize_legacy_hyphens(doc: Any) -> int:
+    """Apply the original Word macro's no-space hyphen cleanup in Writer.
+
+    Soft hyphens are removed first, then repeated hyphens and ASCII spaces
+    around hyphens are normalized. This is distinct from the accessibility
+    spacing normalizer below.
+    """
+    count = _replace_all(doc, "\\u00ad", "", regex=False)
+    count += _replace_all(doc, r" *-{2,} *", "-", regex=True)
+    return count + _replace_all(doc, r" *- *", "-", regex=True)
+
+
+def normalize_legacy_dashes(doc: Any, dash: str) -> int:
+    """Apply the legacy no-space rule to en or em dashes in Writer."""
+    if dash not in ("–", "—"):
+        raise ValueError("dash must be an en dash or em dash")
+    count = _replace_all(doc, r" *" + dash + r"{2,} *", dash, regex=True)
+    return count + _replace_all(doc, r" *" + dash + r" *", dash, regex=True)
+
+
 def normalize_dash_spacing(doc: Any) -> int:
     """Normalize spaces around en/em dashes while retaining the dash character."""
     count = 0
