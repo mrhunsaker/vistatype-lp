@@ -315,6 +315,13 @@ This is a scoped improvement, not full parity with the Word picture/shape macro.
 The border-width helper now handles the sub-14 pt case explicitly. The legacy table macro assigns the 2.25 pt tier to the enumerated 14, 16, 18, and 20 pt sizes; the broader legacy style-normalization routine independently specifies a 0.5 pt fallback below 14 pt. The Writer helper now returns 18 hundredth-mm (0.5 pt) below 14, then 79, 106, 159, and 212 hundredth-mm for the 14–21.99, 22–29.99, 30–37.99, and 38+ bands. This is aligned with the combined source behavior, while preserving support for numeric sizes between the legacy UI's even-numbered choices. Regression assertions cover 12, 13, and 14 pt. Tests have not been executed in a live UNO runtime.
 
 
+### Legacy list paragraph indentation
+- Added `legacy_list_first_line_indent_hmm(base_font_size)` with exact conversions of all 15 discrete Word `Lp_Normalize_Styles` tiers (14–42 pt, even increments) into Writer 1/100 mm.
+- Added `set_legacy_list_paragraph_indents(doc, base_font_size)`, which targets paragraphs whose `ParaStyleName` is exactly `List Paragraph` and sets `ParaFirstLineIndent`.
+- Unsupported sizes are rejected; no interpolation is performed. The adapter checks the property before writing each target.
+- Added regression tests for all tier values, unsupported inputs, and filtering to List Paragraph.
+- Runtime caveats: no LibreOffice UNO runtime is available here. Property availability, imported DOCX paragraph style behavior, and write/readback semantics remain unverified. The adapter currently does not provide rollback if a later paragraph write fails.
+
 ### Style-level border and list-layout audit
 
 A closer comparison of `Lp_Normalize_Styles` confirms additional work outside table borders. The Word routine applies the selected border tier to six named box paragraph styles ("Box Black", "Box Blue", "Box Orange", "Box Red", "Box Violet", and "Box White") when in use, with distinct paragraph-border distances; it also removes left/right borders and applies top/bottom borders to the "Print Pg Num" paragraph style. It separately adjusts the first-line indent of "List Paragraph" across the 14–42 pt base-size choices and applies paragraph space-after at document-story level.
