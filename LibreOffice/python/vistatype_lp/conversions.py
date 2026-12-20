@@ -826,7 +826,7 @@ def remove_tab_space_combinations(doc: Any) -> int:
 
 def delete_square_bullet_characters(doc: Any) -> int:
     count = 0
-    for char in ("▪", "▫", "■", "□", "◾", "◽"):
+    for char in ("▪", "▫", "■", "□", "◾", "◽", "\\uf0b7"):
         count += _replace_all(doc, char, "", regex=False)
     return count
 
