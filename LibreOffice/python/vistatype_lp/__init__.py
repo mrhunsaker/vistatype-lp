@@ -77,6 +77,7 @@ from .conversions import (
     legacy_character_spacing_hmm,
     set_legacy_style_character_spacing,
     legacy_heading_character_spacing_hmm,
+    set_legacy_unified_style_font_sizes,
     set_legacy_heading_styles,
     resize_images_to_page,
     page_style_content_area_hmm,
