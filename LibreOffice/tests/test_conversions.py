@@ -358,13 +358,20 @@ class LegacyDashAndHyphenTextTests(unittest.TestCase):
 
 class LegacySquareBulletCompatibilityTests(unittest.TestCase):
     def test_deletes_word_symbol_font_square_bullet_codepoint(self):
+        class Descriptor:
+            def setSearchString(self, value):
+                self.search = value
+            def setReplaceString(self, value):
+                self.replacement = value
         class FakeDoc:
             def __init__(self):
                 self.value = "\uf0b7 keep ▪"
-            def getString(self):
-                return self.value
-            def setString(self, value):
-                self.value = value
+            def createReplaceDescriptor(self):
+                return Descriptor()
+            def replaceAll(self, descriptor):
+                count = self.value.count(descriptor.search)
+                self.value = self.value.replace(descriptor.search, descriptor.replacement)
+                return count
         doc = FakeDoc()
         removed = delete_square_bullet_characters(doc)
         self.assertGreaterEqual(removed, 1)
@@ -450,7 +457,7 @@ class HeaderPrefixedTableListTests(unittest.TestCase):
     def test_empty_headers_do_not_add_leading_separator(self):
         self.assertEqual(
             prepare_header_prefixed_table_list([["", "Value"], ["A", "B"]]),
-            [[":", "Value B"]])
+            [["A:", "Value B"]])
 
     def test_rejects_missing_data_or_irregular_rows(self):
         with self.assertRaises(ValueError):
