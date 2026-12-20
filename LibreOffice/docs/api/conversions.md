@@ -59,7 +59,8 @@ The implementation lives in `python/vistatype_lp/conversions.py`. All functions 
 
 | Function | Purpose |
 |---|---|
-| `fill_empty_table_cells(table, replacement="—")` | Pure/table-level empty-cell filling helper. |
+| `fill_empty_table_cells(table, replacement="—")` | Writer table empty-cell filling helper using trimmed cell text. |
+| `legacy_table_cell_is_empty(value)` | Purely applies the legacy Word raw-cell-length predicate (ordinary-space trim, length below three) to a supplied raw cell-range string, including its markers. |
 | `fill_empty_cells_in_table(doc, table, replacement="—")` | Fill empty cells in one Writer table. |
 | `fill_empty_cells_in_document(doc, replacement="—")` | Apply empty-cell filling to document tables. |
 | `set_table_header_row(table, row_index=0, repeat_header=True)` | Mark a table header row for repeating. |
