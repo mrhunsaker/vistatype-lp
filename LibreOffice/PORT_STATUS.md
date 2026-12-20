@@ -144,3 +144,12 @@ functions until fixture-based validation establishes safe defaults.
 - Translates legacy Symbol U+F0B7 and Wingdings U+F0FC bullets to a standard bullet, normalizes label-to-body tabs for recognized bullet/number/letter labels, and collapses repeated spaces.
 - Added a sequence helper and regression tests.
 - This is not full automatic-list conversion. Obtaining Writer's rendered hierarchical numbering labels and safely removing numbering metadata still requires UNO integration tests. Nested outline numbering, restart rules, and label formatting remain open.
+
+
+### Writer automatic-list materialization adapter
+
+- Added a fail-closed Writer adapter that snapshots candidate list paragraphs and their rendered labels before mutation.
+- If any rendered label is unavailable, the adapter raises before modifying the document.
+- On successful capture it prefixes the rendered label to the item text and then attempts to clear the automatic numbering style.
+- Added pure materialization helpers and tests for nested labels, bullets, ordering, and malformed inputs.
+- UNO property availability and the exact numbering-clear behavior are not yet verified in a live LibreOffice runtime. The adapter is experimental and must be exercised on nested, restarted, multilevel, and mixed bullet/numbered fixtures before production use.
