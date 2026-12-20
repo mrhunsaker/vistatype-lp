@@ -402,6 +402,25 @@ class LegacyListTextNormalizationTests(unittest.TestCase):
 
 
 
+class HeaderPrefixedTableListTests(unittest.TestCase):
+    def test_prefixes_each_data_cell_with_its_column_header(self):
+        self.assertEqual(
+            prepare_header_prefixed_table_list(
+                [["Name", "Age"], ["Ada", "36"], ["Lin", "42"]]),
+            [["Name Ada:", "Age 36"], ["Name Lin:", "Age 42"]])
+
+    def test_empty_headers_do_not_add_leading_separator(self):
+        self.assertEqual(
+            prepare_header_prefixed_table_list([["", "Value"], ["A", "B"]]),
+            [[":", "Value B"]])
+
+    def test_rejects_missing_data_or_irregular_rows(self):
+        with self.assertRaises(ValueError):
+            prepare_header_prefixed_table_list([["Header"]])
+        with self.assertRaises(ValueError):
+            prepare_header_prefixed_table_list([["A", "B"], ["C"]])
+
+
 class TableColumnTextTests(unittest.TestCase):
     def test_flattens_cells_in_row_major_order(self):
         self.assertEqual(table_cells_to_column_text(["A", "B", "C"]),
