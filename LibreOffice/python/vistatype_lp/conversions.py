@@ -1314,23 +1314,55 @@ def convert_writer_lists_to_text(doc: Any) -> dict[str, int]:
         except Exception:
             continue
 
-    captured: list[tuple[Any, str, str]] = []
+    captured: list[tuple[Any, str, str, Any]] = []
     for paragraph in paragraphs:
         if not _writer_paragraph_is_list_item(paragraph):
             continue
         label = _writer_rendered_list_label(paragraph)
-        captured.append((paragraph, label, paragraph.getString()))
-
-    changed = 0
-    for paragraph, label, original_text in captured:
-        paragraph.setString(materialize_list_label(label, original_text))
+        original_text = paragraph.getString()
         try:
-            paragraph.setPropertyValue("NumberingStyleName", "")
+            original_style = paragraph.getPropertyValue("NumberingStyleName")
         except Exception as exc:
             raise RuntimeError(
-                "Rendered labels were inserted, but Writer refused to clear "
-                "numbering on a paragraph; inspect the document before saving."
+                "Writer does not expose NumberingStyleName; no list paragraphs "
+                "were modified."
             ) from exc
-        changed += 1
-    return {"list_items_converted": changed}
+        captured.append((paragraph, label, original_text, original_style))
+
+    # Preflight the numbering property on every target before the first write.
+    for paragraph, _label, _original_text, _original_style in captured:
+        try:
+            info = paragraph.getPropertySetInfo()
+            if not info.hasPropertyByName("NumberingStyleName"):
+                raise RuntimeError("NumberingStyleName is not writable on a list paragraph.")
+        except RuntimeError:
+            raise
+        except Exception as exc:
+            raise RuntimeError(
+                "Could not verify Writer numbering properties; no list paragraphs "
+                "were modified."
+            ) from exc
+
+    changed: list[tuple[Any, str, Any]] = []
+    try:
+        for paragraph, label, original_text, original_style in captured:
+            paragraph.setString(materialize_list_label(label, original_text))
+            # Record immediately so rollback includes a failed numbering reset.
+            changed.append((paragraph, original_text, original_style))
+            paragraph.setPropertyValue("NumberingStyleName", "")
+    except Exception as exc:
+        rollback_errors = []
+        for paragraph, original_text, original_style in reversed(changed):
+            try:
+                paragraph.setString(original_text)
+                paragraph.setPropertyValue("NumberingStyleName", original_style)
+            except Exception as rollback_exc:
+                rollback_errors.append(str(rollback_exc))
+        detail = (" Rollback also reported: " + "; ".join(rollback_errors)
+                  if rollback_errors else " Original text and numbering were restored.")
+        raise RuntimeError(
+            "List materialization failed; conversion was rolled back where possible."
+            + detail
+        ) from exc
+    return {"list_items_converted": len(changed)}
 
