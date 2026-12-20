@@ -3,6 +3,7 @@ import unittest
 
 from vistatype_lp.conversions import (
     fill_empty_table_cells,
+    collapse_repeated_underscores,
     insert_fill_in_line,
     insert_counted_fill_in_line,
     convert_table_to_accessible_list,
@@ -605,3 +606,30 @@ class TabSpaceCombinationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RepeatedUnderscoreCleanupTests(unittest.TestCase):
+    class Descriptor:
+        def setSearchString(self, value):
+            self.search = value
+        def setReplaceString(self, value):
+            self.replacement = value
+        def __setattr__(self, name, value):
+            object.__setattr__(self, name, value)
+
+    class Doc:
+        def __init__(self):
+            self.descriptors = []
+        def createReplaceDescriptor(self):
+            return RepeatedUnderscoreCleanupTests.Descriptor()
+        def replaceAll(self, descriptor):
+            self.descriptors.append(descriptor)
+            return 3
+
+    def test_collapses_runs_to_single_underscore(self):
+        doc = self.Doc()
+        self.assertEqual(collapse_repeated_underscores(doc), 3)
+        self.assertEqual(len(doc.descriptors), 1)
+        self.assertEqual(doc.descriptors[0].search, r"_{2,}")
+        self.assertEqual(doc.descriptors[0].replacement, "_")
+        self.assertTrue(doc.descriptors[0].SearchRegularExpression)
