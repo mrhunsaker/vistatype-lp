@@ -342,6 +342,13 @@ The border-width helper now handles the sub-14 pt case explicitly. The legacy ta
 - This implements the unified base-size assignment only. It does not implement the separately audited box borders, Print Pg Num border geometry, or list paragraph indentation (handled by a separate adapter).
 - Runtime caveats: style availability, imported DOCX style mapping, and actual UNO property writes remain unverified. No rollback is provided for a later write failure.
 
+### Legacy paragraph border specifications
+- Added pure, exported specifications for the original box-style and Print Pg Num border rules.
+- Box styles: single borders on top/bottom/left/right, legacy font-size width tier, and Word distances converted to Writer 1/100 mm (top 2 pt; other sides 4 pt).
+- Print Pg Num: top and bottom single borders at the legacy width tier; left and right borders disabled.
+- Tests cover side selection, distances, and tier integration.
+- These are specifications only, not Writer UNO style mutations. The exact Writer paragraph-style border properties/structs and imported DOCX style behavior remain unverified; no runtime setter was added without an executable UNO environment.
+
 ### Style-level border and list-layout audit
 
 A closer comparison of `Lp_Normalize_Styles` confirms additional work outside table borders. The Word routine applies the selected border tier to six named box paragraph styles ("Box Black", "Box Blue", "Box Orange", "Box Red", "Box Violet", and "Box White") when in use, with distinct paragraph-border distances; it also removes left/right borders and applies top/bottom borders to the "Print Pg Num" paragraph style. It separately adjusts the first-line indent of "List Paragraph" across the 14–42 pt base-size choices and applies paragraph space-after at document-story level.
