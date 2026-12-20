@@ -6,6 +6,7 @@ from vistatype_lp.conversions import (
     clean_table_cell_text,
     clean_writer_table_text,
     build_table_transcriber_note,
+    prepare_final_column_group_paragraphs,
     replace_compact_fractions,
     convert_small_caps_to_uppercase,
     collapse_repeated_underscores,
@@ -1172,6 +1173,30 @@ class WriterTableTextCleanupTests(unittest.TestCase):
             [cell.getString() for cell in table.cells.values()],
             ["A", "B", "C", "D"],
         )
+
+
+
+class FinalColumnGroupParagraphTests(unittest.TestCase):
+    def test_removes_trailing_blank_paragraphs_and_appends_separator(self):
+        self.assertEqual(
+            prepare_final_column_group_paragraphs(["First", "Second", "\\r", "  "]),
+            ["First", "Second", ""],
+        )
+
+    def test_converts_nbsp_to_space_for_legacy_blank_test(self):
+        self.assertEqual(
+            prepare_final_column_group_paragraphs(["Content", "\\u00a0\\r"]),
+            ["Content", ""],
+        )
+
+    def test_retains_one_blank_paragraph_when_cell_is_empty(self):
+        self.assertEqual(prepare_final_column_group_paragraphs(["", "\\r"]), [""])
+
+    def test_tabs_are_not_blank_under_legacy_trim_semantics(self):
+        self.assertEqual(prepare_final_column_group_paragraphs(["Content", "\\t"]), ["Content", "\\t", ""])
+
+    def test_empty_input_produces_one_separator_paragraph(self):
+        self.assertEqual(prepare_final_column_group_paragraphs([]), [""])
 
 
 if __name__ == "__main__":
