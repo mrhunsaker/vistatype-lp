@@ -28,6 +28,8 @@ from vistatype_lp.conversions import (
     normalize_legacy_hyphen_text,
     normalize_legacy_dash_text,
     convert_writer_lists_to_text,
+    normalize_legacy_hyphens,
+    normalize_legacy_dashes,
 )
 
 
@@ -463,6 +465,43 @@ class WriterListAdapterRollbackTests(unittest.TestCase):
         self.assertEqual(second.value, "2. Second")
         self.assertEqual(first.style, "")
         self.assertEqual(second.style, "")
+
+
+class LegacyDashWriterAdapterTests(unittest.TestCase):
+    class Descriptor:
+        def setSearchString(self, value):
+            self.search = value
+        def setReplaceString(self, value):
+            self.replacement = value
+        def __setattr__(self, name, value):
+            object.__setattr__(self, name, value)
+
+    class Doc:
+        def __init__(self):
+            self.descriptors = []
+        def createReplaceDescriptor(self):
+            return LegacyDashWriterAdapterTests.Descriptor()
+        def replaceAll(self, descriptor):
+            self.descriptors.append(descriptor)
+            return 1
+
+    def test_hyphen_adapter_uses_legacy_no_space_rules(self):
+        doc = self.Doc()
+        self.assertEqual(normalize_legacy_hyphens(doc), 3)
+        self.assertEqual(
+            [(d.search, d.replacement) for d in doc.descriptors],
+            [("\\u00ad", ""), (r" *-{2,} *", "-"), (r" *- *", "-")],
+        )
+
+    def test_dash_adapter_accepts_only_en_and_em_dash(self):
+        doc = self.Doc()
+        self.assertEqual(normalize_legacy_dashes(doc, "–"), 2)
+        self.assertEqual(
+            [(d.search, d.replacement) for d in doc.descriptors],
+            [(r" *–{2,} *", "–"), (r" *– *", "–")],
+        )
+        with self.assertRaises(ValueError):
+            normalize_legacy_dashes(doc, "-")
 
 if __name__ == "__main__":
     unittest.main()
