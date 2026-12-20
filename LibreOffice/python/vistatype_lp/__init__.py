@@ -64,6 +64,8 @@ from .conversions import (
     collapse_multiple_blank_paragraphs,
     normalize_legacy_hyphen_text,
     normalize_legacy_dash_text,
+    normalize_legacy_list_item_text,
+    normalize_materialized_list_items,
     resize_images_to_page,
     run_large_print_conversion,
     set_images_inline,
