@@ -28,7 +28,7 @@ The current Writer `transpose_writer_table(doc, table)` follows the destination-
 
 ## Empty-cell filling
 
-The legacy routine considers a cell empty when its raw text length is below three characters, accounting for Word's end-of-cell and paragraph markers. It can replace blank cells with an em dash or `N/A` and records whether any replacement occurred so the transcriber note can describe the change.
+The legacy routine considers a cell empty when `Len(Trim(cCell.Range.Text)) < 3`; the raw string includes Word's end-of-cell and paragraph markers, and VBA `Trim` removes ordinary spaces only. The pure helper `legacy_table_cell_is_empty(value)` models that predicate when supplied the raw range string. It does not inspect embedded objects or determine whether visible graphics are present. The legacy routine can replace qualifying cells with an em dash or `N/A` and records whether any replacement occurred so the transcriber note can describe the change.
 
 Writer's `fill_empty_table_cells(table, replacement)` uses trimmed cell text instead. This is more semantic for ordinary text cells but does not detect image-only or embedded-object-only cells. The current helper returns a replacement count; it does not maintain a document-level flag or generate a transcriber note.
 
