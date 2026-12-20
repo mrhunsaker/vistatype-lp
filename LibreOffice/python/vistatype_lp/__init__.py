@@ -77,6 +77,7 @@ from .conversions import (
     set_images_inline,
     set_large_print_styles,
     set_table_border_weights,
+    table_border_width_hmm,
     transpose_first_table,
     transpose_writer_table,
 )
