@@ -74,11 +74,13 @@ Added the pure `clean_table_cell_text(value)` helper for table-to-list preparati
 
 ## Keep With Next and group spacing
 
-The legacy grouping option applies Keep With Next to paragraphs in each cell except the final column. Its blank-line option cleans trailing blanks in each final-column cell, appends a Normal paragraph when needed, then collapses duplicate paragraph marks. Writer must preserve the distinction between cell-end paragraphs and actual content paragraphs.
+The legacy grouping option applies Keep With Next to every content paragraph in each cell except the final column; the VBA code explicitly shortens each cell range to exclude its end-of-cell marker. Its blank-line option is independent of the Keep With Next option: for each cell in the final column, it removes trailing paragraphs whose text is blank after CR removal and NBSP-to-space conversion, retains at least one paragraph, appends a paragraph when the final paragraph has content, and styles the trailing paragraph Normal when more than one paragraph remains. It then collapses duplicate paragraph marks across the document. The macro's option string uses `S` for Keep With Next and `E` for the blank-line separator behavior. Writer must preserve the distinction between cell-end paragraphs and actual content paragraphs, and must not collapse paragraph marks outside the intended conversion scope without parity testing.
 
 ## Image paragraphs inside cells
 
-The legacy helper inserts paragraph boundaries around inline images, styles the paragraph before each image as List 2, and styles the image paragraph and following paragraphs as List 4. A Writer implementation must handle inline and anchored graphics and avoid invalidating paragraph enumerations while mutating text.
+The legacy helper enumerates each cell's `InlineShapes`. For each inline image, it inserts a paragraph mark before the image when the image is not already at a paragraph start (or inserts one at the start of the cell when the image begins the cell). It then re-identifies the image paragraph from the cell's paragraph collection, removes list numbering from the paragraph immediately above and applies `List 2`, then removes numbering from the image paragraph and every following paragraph in that cell and applies `List 4`. The helper does not enumerate floating/anchored shapes; treating anchored graphics as covered legacy behavior would overstate parity.
+
+A Writer implementation should therefore first target inline graphic objects and reproduce the paragraph-boundary and style transitions without retaining stale UNO paragraph references after text mutation. Anchored graphics require a separately specified extension, not an assumed parity requirement. Until a live UNO fixture verifies enumeration and mutation behavior, no image-aware Writer adapter should be marked implemented.
 
 ## Pseudo-columns and real columns
 
