@@ -196,6 +196,16 @@ def format_toc_page_numbers(doc: Any, toc_style: str = "TOC 1") -> int:
     return changed
 
 
+def collapse_repeated_underscores(doc: Any) -> int:
+    """Collapse every run of two or more underscores to one underscore.
+
+    The legacy routine is selection-scoped in Word; this Writer adapter applies
+    the same text rule to the full document. It does not restrict matches to
+    underlined runs because the VBA routine clears formatting before searching.
+    """
+    return _replace_all(doc, r"_{2,}", "_", regex=True)
+
+
 def remove_multiple_spaces(doc: Any) -> int:
     """Collapse runs of ordinary spaces, preserving tabs and paragraph boundaries."""
     return _replace_all(doc, " {2,}", " ", regex=True)
