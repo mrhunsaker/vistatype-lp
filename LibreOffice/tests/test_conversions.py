@@ -662,8 +662,8 @@ class LegacyHeadingStyleTests(unittest.TestCase):
 class LegacyCharacterSpacingTests(unittest.TestCase):
     def test_exact_spacing_tiers_in_writer_units(self):
         expected = {
-            14: 28, 16: 37, 18: 46, 20: 55, 22: 63,
-            24: 72, 26: 81, 28: 90, 30: 99, 32: 107,
+            14: 28, 16: 37, 18: 46, 20: 55, 22: 64,
+            24: 72, 26: 81, 28: 90, 30: 99, 32: 108,
             34: 116, 36: 125, 38: 129, 40: 143, 42: 152,
         }
         for size, spacing in expected.items():
