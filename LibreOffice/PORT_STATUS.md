@@ -155,3 +155,12 @@ functions until fixture-based validation establishes safe defaults.
 - It prefixes labels and clears automatic numbering; if a write fails, it attempts reverse-order restoration of original text and numbering styles. Rollback is best-effort, not an atomic document transaction.
 - Added pure materialization tests plus mocked Writer-adapter tests for successful conversion and rollback after a simulated numbering-clear failure.
 - UNO property availability and actual numbering-clear behavior are not verified in a live LibreOffice runtime. The adapter remains experimental and must be exercised on nested, restarted, multilevel, and mixed bullet/numbered fixtures before production use.
+
+
+### Unicode and control-character literal correction
+
+- Corrected over-escaped Unicode literals in TOC cleanup, NBSP handling, soft-hyphen removal, square-bullet compatibility, list-label normalization, and paragraph text assembly.
+- Corrected CR/LF handling in the blank-paragraph helper and trimming logic.
+- Updated helper test fixtures to use actual Unicode and control characters rather than backslash-letter text.
+- This was a source-level correction; the suite has not been executed in a live LibreOffice/UNO runtime. Writer find/replace semantics still require runtime testing.
+
