@@ -605,9 +605,32 @@ def set_large_print_styles(doc: Any, base_font_size: float = 18,
     return {"styles_updated": changed}
 
 
+def table_border_width_hmm(base_font_size: float) -> int:
+    """Return the legacy VistaType table-border tier in 1/100 mm.
+
+    Word's 2.25, 3, 4.5, and 6 pt tiers are converted using
+    1 pt = 25.4 / 72 mm. The thresholds match the legacy 14–42 pt bands.
+    """
+    size = float(base_font_size)
+    if size < 22:
+        points = 2.25
+    elif size < 30:
+        points = 3.0
+    elif size < 38:
+        points = 4.5
+    else:
+        points = 6.0
+    return round(points * 2540 / 72)
+
+
 def set_table_border_weights(doc: Any, base_font_size: float = 18) -> int:
-    """Set accessible table border widths using a base-font-size tier."""
-    width = 35 if base_font_size < 22 else 53 if base_font_size < 30 else 71 if base_font_size < 38 else 106
+    """Set table borders using the legacy VistaType base-font-size tiers.
+
+    Widths are expressed in UNO's 1/100 mm units. This updates the six
+    perimeter/inside lines exposed by TableBorder; diagonal-border and shadow
+    parity remains runtime-dependent and is not claimed here.
+    """
+    width = table_border_width_hmm(base_font_size)
     changed = 0
     tables = doc.getTextTables()
     for name in tables.getElementNames():
