@@ -108,3 +108,10 @@ functions until fixture-based validation establishes safe defaults.
 - En-dash and em-dash cleanup each collapse repeated glyphs and remove adjacent ASCII spaces, matching the original VBA routines rather than the separate accessibility-oriented spacing normalizer.
 - Added unit tests for the transformations and invalid dash arguments.
 - These are pure helpers; Writer adapters and live UNO verification remain outstanding. Existing document-wide normalizers were not changed.
+
+
+### Legacy Word square-bullet compatibility
+
+- Extended square-bullet cleanup to include U+F0B7, the private-use code point used by the original VBA macro's `ChrW(61623)` search.
+- Added a regression test ensuring the legacy code point is removed while surrounding text remains.
+- Existing hyperlink conversion routines already cover both preserving visible labels and replacing labels with target addresses; Writer URL-field behavior still requires runtime validation.
