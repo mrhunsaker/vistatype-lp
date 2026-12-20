@@ -14,6 +14,10 @@ This is a concise public-facing status view. The detailed implementation invento
 | UI and extension packaging | Not implemented | Menus, toolbar, dialogs, and OXT packaging are deferred |
 | CLI | Architecture specified | Implementation deferred until conversion layer is complete |
 
+## Automation and publication
+
+GitHub Actions now builds the Zensical site on documentation changes and deploys it to GitHub Pages from `main`. A separate workflow runs the Python unit suite for LibreOffice conversion changes. The Pages deployment requires GitHub Pages to be configured with **GitHub Actions** as its build and deployment source in repository settings.
+
 ## Validation rule
 
 “Implemented” means source code exists. It does not mean production-ready. A function should only be marked runtime-validated after it has been exercised in LibreOffice with representative ODT and DOCX fixtures on supported operating systems.
