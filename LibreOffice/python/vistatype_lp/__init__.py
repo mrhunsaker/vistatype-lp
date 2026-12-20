@@ -23,6 +23,7 @@ from .conversions import (
     fill_empty_cells_in_document,
     fill_empty_cells_in_table,
     convert_table_to_accessible_list,
+    reflow_table_cells,
     set_table_header_row,
     fill_empty_table_cells,
     fix_paragraph_spacing,
