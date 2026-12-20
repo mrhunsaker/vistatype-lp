@@ -3,6 +3,7 @@ import unittest
 
 from vistatype_lp.conversions import (
     fill_empty_table_cells,
+    legacy_table_cell_is_empty,
     clean_table_cell_text,
     clean_writer_table_text,
     build_table_transcriber_note,
@@ -1216,3 +1217,18 @@ class FinalColumnGroupParagraphTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LegacyTableCellEmptyPredicateTests(unittest.TestCase):
+    def test_matches_raw_word_cell_marker_length_rule(self):
+        self.assertTrue(legacy_table_cell_is_empty("\r\x07"))
+        self.assertTrue(legacy_table_cell_is_empty("  \r\x07"))
+        self.assertFalse(legacy_table_cell_is_empty("A\r\x07"))
+        self.assertFalse(legacy_table_cell_is_empty("\t\r\x07"))
+
+    def test_uses_ordinary_space_trim_not_unicode_whitespace(self):
+        self.assertFalse(legacy_table_cell_is_empty("\u00a0\r\x07"))
+        self.assertTrue(legacy_table_cell_is_empty(" \r\x07"))
+
+    def test_none_is_empty(self):
+        self.assertTrue(legacy_table_cell_is_empty(None))
