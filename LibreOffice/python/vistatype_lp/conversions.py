@@ -849,10 +849,22 @@ def reflow_table_cells(values: Sequence[Any], requested_columns: int,
 
 def convert_table_to_accessible_list(doc: Any, table: Any,
                                      separator: str = " — ") -> int:
-    """Flatten a simple unmerged table into row-oriented paragraphs.
+    """Replace a simple table with one paragraph per nonempty source row.
 
-    Each nonempty row becomes one paragraph; cells are separated by a long dash.
-    This is intentionally text-only and refuses merged/irregular tables.
+    Args:
+        doc: Writer document containing ``table``.
+        table: Rectangular, unmerged Writer table.
+        separator: One of the explicitly supported cell separators.
+
+    Returns:
+        Number of paragraphs inserted (zero when every row is empty).
+
+    Raises:
+        ValueError: For unsupported separators or merged/irregular tables.
+
+    Limitations:
+        Cell text only. Empty cells are omitted from each row; rich formatting,
+        images, nested tables, and cell-level paragraph structure are not kept.
     """
     if separator not in (" — ", "; ", " | "):
         raise ValueError("Unsupported cell separator.")
@@ -879,7 +891,24 @@ def convert_table_to_accessible_list(doc: Any, table: Any,
 
 def set_table_header_row(table: Any, row_index: int = 0,
                          repeat_header: bool = True) -> bool:
-    """Mark the first or specified row as a repeating table header."""
+    """Set Writer's repeating-header configuration for a table.
+
+    Args:
+        table: Writer TextTable-like UNO object.
+        row_index: Row index to validate. Repeating headers currently require 0.
+        repeat_header: Enable or disable the first-row header setting.
+
+    Returns:
+        True after the UNO properties have been assigned.
+
+    Raises:
+        ValueError: If row_index is out of range or a non-first repeating row
+            is requested.
+
+    Runtime note:
+        RepeatHeadline and HeaderRowCount property semantics still require
+        integration testing against supported LibreOffice versions.
+    """
     rows = int(table.Rows.getCount())
     if row_index < 0 or row_index >= rows:
         raise ValueError("row_index is outside the table.")
@@ -1163,7 +1192,22 @@ def _cell_text(cell: Any) -> str:
 
 
 def fill_empty_table_cells(table: Any, replacement: str = "—") -> int:
-    """Fill empty cells in a Writer table, preserving all nonempty cell content."""
+    """Fill blank cells in a Writer table and return the number changed.
+
+    Args:
+        table: A rectangular Writer TextTable-like UNO object.
+        replacement: Either an em dash or ``N/A``.
+
+    Returns:
+        Number of cells whose trimmed text was empty.
+
+    Raises:
+        ValueError: If replacement is not one of the supported values.
+
+    Notes:
+        Unlike the Word macro's raw cell-length test, this checks trimmed cell
+        text. It does not inspect image-only or embedded-object-only cells.
+    """
     if replacement not in ("—", "N/A"):
         raise ValueError("replacement must be an em dash or 'N/A'.")
     changed = 0
@@ -1288,11 +1332,25 @@ def reflow_writer_table(doc: Any, table: Any, requested_columns: int) -> Any:
 
 
 def transpose_writer_table(doc: Any, table: Any) -> Any:
-    """Transpose a rectangular, unmerged Writer table into a new table.
+    """Replace a rectangular unmerged table with its text-only transpose.
 
-    Cell text is preserved. Complex formatting, embedded objects, and nested
-    tables are not guaranteed to survive; callers should operate on a copy.
-    The source table is removed only after the destination is populated.
+    Args:
+        doc: Writer document containing the source table.
+        table: Rectangular Writer table with no merged cells.
+
+    Returns:
+        Newly inserted Writer TextTable object.
+
+    Raises:
+        ValueError: If the table is empty, merged, or irregular.
+
+    Failure behavior:
+        The destination is disposed on population failure where possible. The
+        source is retained until the destination has been populated.
+
+    Limitations:
+        Copies cell strings only; formatting, images, nested tables, table
+        style, and embedded objects are not guaranteed to survive.
     """
     rows = int(table.Rows.getCount())
     cols = int(table.Columns.getCount())
