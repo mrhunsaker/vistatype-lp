@@ -509,5 +509,72 @@ class LegacyDashWriterAdapterTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             normalize_legacy_dashes(doc, "-")
 
+
+
+class HyperlinkConversionSemanticsTests(unittest.TestCase):
+    class PropertyInfo:
+        def hasPropertyByName(self, name):
+            return name in ("SubURL", "URL")
+    class Anchor:
+        def __init__(self, value):
+            self.value = value
+        def getString(self):
+            return self.value
+        def setString(self, value):
+            self.value = value
+    class Field:
+        def __init__(self, label, url, sub_url=""):
+            self.anchor = HyperlinkConversionSemanticsTests.Anchor(label)
+            self.props = {"URL": url, "SubURL": sub_url}
+        def supportsService(self, name):
+            return name == "com.sun.star.text.TextField.URL"
+        def getAnchor(self):
+            return self.anchor
+        def getPropertySetInfo(self):
+            return HyperlinkConversionSemanticsTests.PropertyInfo()
+        def getPropertyValue(self, name):
+            return self.props[name]
+    class Fields:
+        def __init__(self, values):
+            self.values = values
+        def createEnumeration(self):
+            return iter_enum(self.values)
+    class ReplaceDescriptor:
+        def setSearchString(self, value):
+            self.search = value
+        def setReplaceString(self, value):
+            self.replacement = value
+        def __setattr__(self, name, value):
+            object.__setattr__(self, name, value)
+    class Doc:
+        def __init__(self, fields):
+            self.fields = fields
+            self.replace_calls = []
+        def getTextFields(self):
+            return HyperlinkConversionSemanticsTests.Fields(self.fields)
+        def createReplaceDescriptor(self):
+            return HyperlinkConversionSemanticsTests.ReplaceDescriptor()
+        def replaceAll(self, descriptor):
+            self.replace_calls.append(descriptor)
+            return 0
+
+    def test_external_links_become_addresses_and_internal_labels_remain(self):
+        external = self.Field("click here", "https://example.org/page")
+        internal = self.Field("go to section", "", "_Ref123")
+        doc = self.Doc([external, internal])
+        self.assertEqual(convert_hyperlinks_to_text(doc), 2)
+        self.assertEqual(external.anchor.value, "https://example.org/page")
+        self.assertEqual(internal.anchor.value, "go to section")
+        self.assertEqual(doc.replace_calls[0].search, "mailto:")
+        self.assertEqual(doc.replace_calls[0].replacement, "")
+        self.assertFalse(doc.replace_calls[0].SearchCaseSensitive)
+
+    def test_mailto_external_address_is_normalized_by_document_replace(self):
+        field = self.Field("email me", "mailto:reader@example.org")
+        doc = self.Doc([field])
+        self.assertEqual(convert_hyperlinks_to_text(doc), 1)
+        self.assertEqual(field.anchor.value, "mailto:reader@example.org")
+        self.assertEqual(doc.replace_calls[0].search, "mailto:")
+
 if __name__ == "__main__":
     unittest.main()
