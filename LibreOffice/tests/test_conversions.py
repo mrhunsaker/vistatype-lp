@@ -4,6 +4,7 @@ import unittest
 from vistatype_lp.conversions import (
     fill_empty_table_cells,
     legacy_table_cell_is_empty,
+    legacy_table_header_cell_is_empty,
     clean_table_cell_text,
     clean_writer_table_text,
     build_table_transcriber_note,
@@ -1215,10 +1216,6 @@ class FinalColumnGroupParagraphTests(unittest.TestCase):
         self.assertEqual(prepare_final_column_group_paragraphs([]), [""])
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class LegacyTableCellEmptyPredicateTests(unittest.TestCase):
     def test_matches_raw_word_cell_marker_length_rule(self):
         self.assertTrue(legacy_table_cell_is_empty("\r\x07"))
@@ -1232,3 +1229,26 @@ class LegacyTableCellEmptyPredicateTests(unittest.TestCase):
 
     def test_none_is_empty(self):
         self.assertTrue(legacy_table_cell_is_empty(None))
+
+
+class LegacyTableHeaderCellEmptyTests(unittest.TestCase):
+    def test_removes_word_cell_and_paragraph_markers(self):
+        self.assertTrue(legacy_table_header_cell_is_empty("\\r\\x07"))
+        self.assertTrue(legacy_table_header_cell_is_empty("\\r\\n\\x07"))
+
+    def test_removes_nbsp_before_testing(self):
+        self.assertTrue(legacy_table_header_cell_is_empty("\\u00a0\\r\\x07"))
+
+    def test_preserves_tabs_as_content(self):
+        self.assertFalse(legacy_table_header_cell_is_empty("\\t\\r\\x07"))
+
+    def test_nonblank_header_is_not_empty(self):
+        self.assertFalse(legacy_table_header_cell_is_empty("Header\\r\\x07"))
+
+    def test_none_is_empty(self):
+        self.assertTrue(legacy_table_header_cell_is_empty(None))
+
+
+
+if __name__ == "__main__":
+    unittest.main()
