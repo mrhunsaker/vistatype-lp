@@ -114,7 +114,7 @@ class ConversionHelperTests(unittest.TestCase):
         cursor = FakeCursor()
         result = insert_fill_in_line(doc, cursor, 5, 2)
         self.assertEqual(result, {"lines_inserted": 2, "characters_inserted": 11})
-        self.assertEqual(doc.text.inserted, [("_____\\n_____", False, True)])
+        self.assertEqual(doc.text.inserted, [("_____\n_____", False, True)])
 
     def test_counted_fill_in_exact_length(self):
         doc = FakeDocument()
@@ -122,6 +122,7 @@ class ConversionHelperTests(unittest.TestCase):
         self.assertEqual(doc.text.inserted[0][0], "_" * 17)
 
     def test_toc_page_number_detection(self):
+        self.assertEqual(find_toc_page_number("Chapter One 12"), (12, 14))
         self.assertEqual(find_toc_page_number("Chapter One 12\n"), (12, 14))
         self.assertEqual(find_toc_page_number("Appendix IV\r"), (9, 11))
         self.assertEqual(find_toc_page_number("Heading without number\n"), None)
