@@ -67,3 +67,7 @@ These tests validate pure helpers only. Actual Writer behavior must also be test
 - Menus, toolbar commands and the `.oxt` installer are not included yet.
 
 See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) for the staged plan, [ARCHITECTURE.md](ARCHITECTURE.md) for the shared conversion/command-line design, and [PORT_STATUS.md](PORT_STATUS.md) for function coverage and remaining work.
+
+## Documentation site
+
+The developer reference is maintained in `docs/` and configured by `zensical.toml` (primary) and `mkdocs.yml` (compatibility). It uses the `catppuccin-zensical` extension with the `catppuccin-latte` scheme. Install `requirements-docs.txt` and run `zensical serve` or `zensical build` from this directory.
