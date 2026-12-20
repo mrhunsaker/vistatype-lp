@@ -576,5 +576,32 @@ class HyperlinkConversionSemanticsTests(unittest.TestCase):
         self.assertEqual(field.anchor.value, "mailto:reader@example.org")
         self.assertEqual(doc.replace_calls[0].search, "mailto:")
 
+
+
+class TabSpaceCombinationTests(unittest.TestCase):
+    class Descriptor:
+        def setSearchString(self, value):
+            self.search = value
+        def setReplaceString(self, value):
+            self.replacement = value
+        def __setattr__(self, name, value):
+            object.__setattr__(self, name, value)
+    class Doc:
+        def __init__(self):
+            self.descriptors = []
+        def createReplaceDescriptor(self):
+            return TabSpaceCombinationTests.Descriptor()
+        def replaceAll(self, descriptor):
+            self.descriptors.append(descriptor)
+            return 1
+
+    def test_removes_space_tab_runs_in_both_orders(self):
+        doc = self.Doc()
+        self.assertEqual(remove_tab_space_combinations(doc), 2)
+        self.assertEqual(
+            [(d.search, d.replacement) for d in doc.descriptors],
+            [(r" +\t+", ""), (r"\t+ +", "")],
+        )
+
 if __name__ == "__main__":
     unittest.main()
