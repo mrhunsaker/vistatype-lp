@@ -211,3 +211,56 @@ functions until fixture-based validation establishes safe defaults.
 
 - Completed the Unicode fraction map after comparing the entire legacy VBA routine. The Writer map now includes 1/7 (U+2150), 1/9 (U+2151), and 1/10 (U+2152), which were previously omitted.
 - Added a mocked regression test asserting all 18 glyph-to-text replacements from the legacy macro. Writer replacement behavior and character-formatting preservation still need live UNO validation.
+
+
+### Further legacy style and paragraph-cleanup audit
+
+A source comparison against the Word/VBA implementation identified the following
+parity boundaries. These are recorded as gaps rather than represented as completed
+Writer conversions:
+
+- **Strong style conversion is outstanding.** The Word routine finds text using the
+  built-in `Strong` character style, applies bold formatting, and then invokes
+  custom-style cleanup. There is no Writer adapter that reliably converts
+  `Strong` character-style portions to direct bold formatting. A style-name
+  replacement alone would not prove that the resulting text retains the intended
+  bold appearance.
+- **Custom-style cleanup is intentionally conservative and not equivalent.** The
+  Word routine preserves its explicit VistaType style whitelist and all built-in
+  styles. It first reassigns text using non-whitelisted custom paragraph/linked
+  styles to Normal, then deletes those styles. The current Writer
+  `remove_unused_custom_styles` only deletes unused user-defined styles; it does
+  not neutralize in-use custom paragraph styles, and it handles character styles
+  separately. Do not describe it as a port of the Word routine. A faithful Writer
+  implementation needs family/type-aware usage discovery, a verified whitelist,
+  and rollback-safe reassignment before style deletion.
+- **Tab trimming has source-level pattern parity, not runtime parity.** The Word
+  patterns remove one-or-more tabs immediately before or after paragraph marks.
+  The Writer adapter uses leading/trailing tab regular expressions. Whether
+  Writer's regex engine treats paragraph boundaries, final paragraphs, and table
+  cell paragraphs identically remains unverified.
+- **Blank paragraph behavior differs at the Writer adapter level.** The pure
+  `collapse_multiple_blank_paragraphs` helper matches the legacy blank predicate
+  and collapses each adjacent blank run to one. The existing Writer
+  `remove_empty_paragraphs` uses a document-wide empty-paragraph replacement
+  and removes empty paragraphs rather than retaining one blank paragraph per
+  run. It is not parity for `Lp_Replace_Multiple_Para_Marks_No_Warning`; a
+  paragraph-object adapter remains deferred until safe paragraph-mark deletion
+  is validated, especially in table cells and at document boundaries.
+- **Table-aware NBSP cleanup is outstanding.** The Word routine excludes all
+  paragraphs inside tables. It also contains a style-name typo
+  (`Print Pg Numb` rather than `Print Pg Num`), so the apparent print-page
+  exclusion does not work. The existing Writer `replace_nonbreaking_spaces`
+  remains a general document-wide transform and must not be presented as
+  equivalent. A dedicated adapter requires reliable detection of paragraphs
+  in table cells and explicit tests for nested tables and page-number paragraphs.
+- **Header/footer semantics differ.** `remove_headers_and_footers` disables
+  header/footer display on page styles; the Word macro deletes header/footer
+  range contents across sections. The Writer helper is reversible visibility
+  suppression, not content deletion. A destructive content-removal function
+  needs separate treatment of all page styles, first/left/right variants, and
+  linked header/footer content.
+- **Strong/style cleanup and destructive paragraph operations remain excluded
+  from the automatic conversion pipeline** until fixture-based validation
+  establishes safe behavior. Existing functions should be understood by their
+  actual documented behavior, not inferred VBA parity.
