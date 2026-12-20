@@ -1,0 +1,43 @@
+site_name: VistaType Large Print for LibreOffice
+site_description: Native LibreOffice Writer large-print conversion library and developer reference.
+site_url: https://mrhunsaker.github.io/vistatype-lp/
+repo_url: https://github.com/mrhunsaker/vistatype-lp
+repo_name: mrhunsaker/vistatype-lp
+docs_dir: docs
+site_dir: site
+
+theme:
+  name: catppuccin
+  palette:
+    scheme: catppuccin-latte
+    primary: custom
+    accent: custom
+
+plugins:
+  - search
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - tables
+  - toc:
+      permalink: true
+
+extra:
+  catppuccin:
+    signature: false
+
+nav:
+  - Home: index.md
+  - Getting started: getting-started.md
+  - API reference:
+      - Conversion functions: api/conversions.md
+      - Large-print layout: api/large-print.md
+  - Guides:
+      - Table conversions: guides/table-conversions.md
+  - Development:
+      - Architecture: architecture.md
+      - Testing: testing.md
+      - Port status: port-status.md
