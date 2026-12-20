@@ -402,6 +402,24 @@ class LegacyListTextNormalizationTests(unittest.TestCase):
 
 
 
+class LegacyParagraphBorderSpecTests(unittest.TestCase):
+    def test_box_border_spec_matches_legacy_distances(self):
+        spec = legacy_box_paragraph_border_spec(18)
+        self.assertEqual(spec["sides"], ("Top", "Bottom", "Left", "Right"))
+        self.assertEqual(spec["line_style"], "single")
+        self.assertEqual(spec["line_width_hmm"], table_border_width_hmm(18))
+        self.assertEqual(spec["distance_top_hmm"], 71)
+        self.assertEqual(spec["distance_bottom_hmm"], 141)
+        self.assertEqual(spec["distance_left_hmm"], 141)
+        self.assertEqual(spec["distance_right_hmm"], 141)
+
+    def test_print_page_border_is_top_and_bottom_only(self):
+        spec = legacy_print_page_border_spec(22)
+        self.assertEqual(spec["enabled_sides"], ("Top", "Bottom"))
+        self.assertEqual(spec["disabled_sides"], ("Left", "Right"))
+        self.assertEqual(spec["line_width_hmm"], table_border_width_hmm(22))
+
+
 class LegacyUnifiedStyleSizeTests(unittest.TestCase):
     def test_maps_normal_and_sets_available_styles(self):
         class Info:
