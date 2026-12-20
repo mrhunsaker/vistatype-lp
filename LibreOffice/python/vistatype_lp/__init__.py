@@ -93,6 +93,8 @@ from .conversions import (
     transpose_first_table,
     transpose_writer_table,
     reflow_writer_table,
+    table_cells_to_column_text,
+    writer_table_to_column_text,
 )
 
 __all__ = [name for name in globals() if not name.startswith("_")]
