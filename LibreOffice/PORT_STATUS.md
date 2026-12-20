@@ -335,6 +335,13 @@ The border-width helper now handles the sub-14 pt case explicitly. The legacy ta
 - Tests cover representative spacing conversions and the complete Heading 1 property assignment.
 - Runtime caveats: no live UNO validation of `CharWeight`, `CharEscapement`, or `CharKerning` assignments; no rollback if a later style write fails. Imported DOCX style inheritance and direct formatting overrides remain unverified.
 
+### Legacy unified style font sizing
+- Added `set_legacy_unified_style_font_sizes(doc, base_font_size)` for the original 32-style unified font-size list: colored text, box, words, paragraph, TOC, print-page-number, Normal, and List Paragraph styles.
+- Word's `Normal` maps to Writer's `Default Paragraph Style`; absent optional custom styles are skipped. Available targets are preflighted for `CharHeight` before writes.
+- Added tests for Normal mapping, missing optional styles, and size validation.
+- This implements the unified base-size assignment only. It does not implement the separately audited box borders, Print Pg Num border geometry, or list paragraph indentation (handled by a separate adapter).
+- Runtime caveats: style availability, imported DOCX style mapping, and actual UNO property writes remain unverified. No rollback is provided for a later write failure.
+
 ### Style-level border and list-layout audit
 
 A closer comparison of `Lp_Normalize_Styles` confirms additional work outside table borders. The Word routine applies the selected border tier to six named box paragraph styles ("Box Black", "Box Blue", "Box Orange", "Box Red", "Box Violet", and "Box White") when in use, with distinct paragraph-border distances; it also removes left/right borders and applies top/bottom borders to the "Print Pg Num" paragraph style. It separately adjusts the first-line indent of "List Paragraph" across the 14–42 pt base-size choices and applies paragraph space-after at document-story level.
