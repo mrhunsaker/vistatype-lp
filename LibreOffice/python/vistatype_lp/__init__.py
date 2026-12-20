@@ -74,6 +74,8 @@ from .conversions import (
     convert_writer_lists_to_text,
     legacy_list_first_line_indent_hmm,
     set_legacy_list_paragraph_indents,
+    legacy_character_spacing_hmm,
+    set_legacy_style_character_spacing,
     resize_images_to_page,
     page_style_content_area_hmm,
     resize_images_to_page_style,
