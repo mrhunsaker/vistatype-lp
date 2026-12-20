@@ -1223,6 +1223,29 @@ def fill_empty_table_cells(table: Any, replacement: str = "—") -> int:
 
 
 
+def prepare_final_column_group_paragraphs(paragraphs: Any) -> list[str]:
+    """Prepare one cell's final-column paragraphs for legacy list grouping.
+
+    Trailing paragraphs are blank when their text becomes empty after CR
+    removal, NBSP-to-space conversion, and trimming ordinary spaces only.
+    At least one paragraph is retained. If the final retained paragraph has
+    content, one empty paragraph is appended as the group separator.
+
+    This pure helper models paragraph text only; it does not apply Writer
+    paragraph styles, distinguish cell-end markers, or mutate a document.
+    """
+    result = [str(value) for value in paragraphs]
+    if not result:
+        result = [""]
+    while len(result) > 1 and is_blank_paragraph_mark_text(
+        result[-1].replace("\u00a0", " ")
+    ):
+        result.pop()
+    if not is_blank_paragraph_mark_text(result[-1].replace("\u00a0", " ")):
+        result.append("")
+    return result
+
+
 def clean_table_cell_text(value: Any) -> str:
     """Normalize plain table-cell text for legacy table-to-list workflows.
 
