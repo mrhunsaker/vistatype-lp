@@ -342,6 +342,12 @@ The border-width helper now handles the sub-14 pt case explicitly. The legacy ta
 - This implements the unified base-size assignment only. It does not implement the separately audited box borders, Print Pg Num border geometry, or list paragraph indentation (handled by a separate adapter).
 - Runtime caveats: style availability, imported DOCX style mapping, and actual UNO property writes remain unverified. No rollback is provided for a later write failure.
 
+### Table reflow groundwork
+- Added exported pure helper `reflow_table_cells(values, requested_columns, empty_value="")`.
+- Preserves row-major cell order and pads the final row to the requested column count, matching the structural calculation in the legacy pseudo-column macro.
+- Tests cover row-major ordering, exact division, empty input, and invalid column counts.
+- This is conversion-model groundwork only. A Writer adapter still needs to preserve/copy cell contents and formatting, apply padding/borders, and handle transactional rollback. It is not a replacement for the VBA pseudo-column or real-column workflows.
+
 ### Legacy paragraph border specifications
 - Added pure, exported specifications for the original box-style and Print Pg Num border rules.
 - Box styles: single borders on top/bottom/left/right, legacy font-size width tier, and Word distances converted to Writer 1/100 mm (top 2 pt; other sides 4 pt).
