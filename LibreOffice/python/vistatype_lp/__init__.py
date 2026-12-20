@@ -73,6 +73,8 @@ from .conversions import (
     materialize_list_items,
     convert_writer_lists_to_text,
     resize_images_to_page,
+    page_style_content_area_hmm,
+    resize_images_to_page_style,
     run_large_print_conversion,
     set_images_inline,
     set_large_print_styles,
