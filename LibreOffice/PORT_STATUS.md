@@ -164,3 +164,8 @@ functions until fixture-based validation establishes safe defaults.
 - Updated helper test fixtures to use actual Unicode and control characters rather than backslash-letter text.
 - This was a source-level correction; the suite has not been executed in a live LibreOffice/UNO runtime. Writer find/replace semantics still require runtime testing.
 
+### Follow-up test-fixture repair
+
+- Repaired a multiline fill-in assertion that was inadvertently split while converting escaped newline fixtures to actual control characters.
+- Added missing imports for helper functions exercised by existing conversion tests.
+- The test source has been reviewed, but execution is still pending a Python/LibreOffice-capable test environment.
