@@ -342,6 +342,13 @@ The border-width helper now handles the sub-14 pt case explicitly. The legacy ta
 - This implements the unified base-size assignment only. It does not implement the separately audited box borders, Print Pg Num border geometry, or list paragraph indentation (handled by a separate adapter).
 - Runtime caveats: style availability, imported DOCX style mapping, and actual UNO property writes remain unverified. No rollback is provided for a later write failure.
 
+### Writer pseudo-column table reflow adapter
+- Added exported `reflow_writer_table(doc, table, requested_columns)`.
+- Validates a nonempty rectangular unmerged source, captures cell text in row-major order, creates and populates a replacement Writer table, and only then disposes the source.
+- Destination cleanup is attempted if population fails; if source disposal fails, destination cleanup is attempted and the exception is re-raised.
+- Mocked tests cover destination population/order, source disposal after population, and pre-mutation rejection of irregular tables.
+- This adapter copies plain cell text only. It does not preserve cell/paragraph formatting, images, nested tables, custom borders, or the legacy option form. It is a structural pseudo-column conversion foundation, not a fidelity-equivalent replacement. UNO insertion and disposal behavior remain unverified in a live LibreOffice runtime.
+
 ### Table reflow groundwork
 - Added exported pure helper `reflow_table_cells(values, requested_columns, empty_value="")`.
 - Preserves row-major cell order and pads the final row to the requested column count, matching the structural calculation in the legacy pseudo-column macro.
