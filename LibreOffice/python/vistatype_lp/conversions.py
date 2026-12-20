@@ -1178,6 +1178,54 @@ def fill_empty_table_cells(table: Any, replacement: str = "—") -> int:
     return changed
 
 
+def reflow_writer_table(doc: Any, table: Any, requested_columns: int) -> Any:
+    """Replace a simple unmerged Writer table with a row-major reflowed table.
+
+    The source remains in place until the destination is populated. Cell
+    contents are copied as plain text; formatting, nested tables, and embedded
+    objects are not preserved. Use on a document copy when fidelity matters.
+    """
+    rows = int(table.Rows.getCount())
+    cols = int(table.Columns.getCount())
+    if rows < 1 or cols < 1:
+        raise ValueError("Cannot reflow an empty table.")
+    if len(table.getCellNames()) != rows * cols:
+        raise ValueError("Merged or irregular tables cannot be reflowed.")
+    values = [_cell_text(table.getCellByPosition(col, row))
+              for row in range(rows) for col in range(cols)]
+    matrix = reflow_table_cells(values, requested_columns)
+    if not matrix:
+        return table
+    destination_rows = len(matrix)
+    text = doc.getText()
+    anchor = table.getAnchor()
+    cursor = text.createTextCursorByRange(anchor.getStart())
+    cursor.collapseToStart()
+    destination = doc.createInstance("com.sun.star.text.TextTable")
+    destination.initialize(requested_columns, destination_rows)
+    try:
+        text.insertTextContent(cursor, destination, False)
+        for row_index, row_values in enumerate(matrix):
+            for col_index, value in enumerate(row_values):
+                destination.getCellByPosition(col_index, row_index).setString(
+                    "" if value is None else str(value))
+    except Exception:
+        try:
+            destination.dispose()
+        except Exception:
+            pass
+        raise
+    try:
+        table.dispose()
+    except Exception:
+        try:
+            destination.dispose()
+        except Exception:
+            pass
+        raise
+    return destination
+
+
 def transpose_writer_table(doc: Any, table: Any) -> Any:
     """Transpose a rectangular, unmerged Writer table into a new table.
 
