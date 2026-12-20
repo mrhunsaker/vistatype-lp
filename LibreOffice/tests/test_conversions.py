@@ -606,8 +606,6 @@ class TabSpaceCombinationTests(unittest.TestCase):
             [(r" +\t+", ""), (r"\t+ +", "")],
         )
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class RepeatedUnderscoreCleanupTests(unittest.TestCase):
@@ -702,3 +700,6 @@ class CompactFractionParityTests(unittest.TestCase):
             "⅑": "1/9", "⅒": "1/10",
         }
         self.assertEqual(mapping, expected)
+
+if __name__ == "__main__":
+    unittest.main()
