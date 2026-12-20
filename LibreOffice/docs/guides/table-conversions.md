@@ -52,6 +52,10 @@ The legacy cleanup sequence:
 
 **Port status:** no single Writer adapter currently claims full parity. These stages should be split into small operations with explicit options and table-scoped mutation.
 
+## Shared plain-text cleanup groundwork
+
+Added the pure `clean_table_cell_text(value)` helper for table-to-list preparation. It replaces tabs and manual line feeds with spaces, collapses repeated ordinary spaces, removes trailing CR/LF paragraph terminators, and preserves nonbreaking spaces. It is idempotent for normalized text. It does not alter character emphasis, nested tables, graphics, or Writer cell structure; a table-scoped UNO adapter remains outstanding.
+
 ## Keep With Next and group spacing
 
 The legacy grouping option applies Keep With Next to paragraphs in each cell except the final column. Its blank-line option cleans trailing blanks in each final-column cell, appends a Normal paragraph when needed, then collapses duplicate paragraph marks. Writer must preserve the distinction between cell-end paragraphs and actual content paragraphs.
