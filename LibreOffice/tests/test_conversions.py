@@ -323,3 +323,19 @@ class LegacyDashAndHyphenTextTests(unittest.TestCase):
     def test_dash_cleanup_rejects_other_characters(self):
         with self.assertRaises(ValueError):
             normalize_legacy_dash_text("a - b", "-")
+
+
+class LegacySquareBulletCompatibilityTests(unittest.TestCase):
+    def test_deletes_word_symbol_font_square_bullet_codepoint(self):
+        class FakeDoc:
+            def __init__(self):
+                self.value = "\\uf0b7 keep ▪"
+            def getString(self):
+                return self.value
+            def setString(self, value):
+                self.value = value
+        doc = FakeDoc()
+        removed = delete_square_bullet_characters(doc)
+        self.assertGreaterEqual(removed, 1)
+        self.assertNotIn("\\uf0b7", doc.value)
+        self.assertIn("keep", doc.value)
