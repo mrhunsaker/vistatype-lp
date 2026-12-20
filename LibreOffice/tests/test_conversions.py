@@ -1233,17 +1233,17 @@ class LegacyTableCellEmptyPredicateTests(unittest.TestCase):
 
 class LegacyTableHeaderCellEmptyTests(unittest.TestCase):
     def test_removes_word_cell_and_paragraph_markers(self):
-        self.assertTrue(legacy_table_header_cell_is_empty("\\r\\x07"))
-        self.assertTrue(legacy_table_header_cell_is_empty("\\r\\n\\x07"))
+        self.assertTrue(legacy_table_header_cell_is_empty("\r\x07"))
+        self.assertTrue(legacy_table_header_cell_is_empty("\r\n\x07"))
 
     def test_removes_nbsp_before_testing(self):
-        self.assertTrue(legacy_table_header_cell_is_empty("\\u00a0\\r\\x07"))
+        self.assertTrue(legacy_table_header_cell_is_empty("\u00a0\r\x07"))
 
     def test_preserves_tabs_as_content(self):
-        self.assertFalse(legacy_table_header_cell_is_empty("\\t\\r\\x07"))
+        self.assertFalse(legacy_table_header_cell_is_empty("\t\r\x07"))
 
     def test_nonblank_header_is_not_empty(self):
-        self.assertFalse(legacy_table_header_cell_is_empty("Header\\r\\x07"))
+        self.assertFalse(legacy_table_header_cell_is_empty("Header\r\x07"))
 
     def test_none_is_empty(self):
         self.assertTrue(legacy_table_header_cell_is_empty(None))
