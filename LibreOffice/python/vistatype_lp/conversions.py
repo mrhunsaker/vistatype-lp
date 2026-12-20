@@ -1238,6 +1238,39 @@ def clean_table_cell_text(value: Any) -> str:
     return re.sub(r" {2,}", " ", text).strip(" ")
 
 
+
+def clean_writer_table_text(table: Any) -> int:
+    """Normalize plain text in every cell of a simple Writer table.
+
+    Applies :func:`clean_table_cell_text` to each cell's string value and
+    writes back only cells whose normalized text differs. The operation is
+    intentionally limited to rectangular, unmerged tables whose cells contain
+    ordinary text only. It does not inspect or preserve inline graphics,
+    embedded objects, nested tables, or mixed rich content.
+
+    Returns the number of cells changed. Shape validation is completed before
+    the first cell is modified; a runtime failure during a later cell write
+    may still leave earlier cells normalized.
+    """
+    rows = int(table.Rows.getCount())
+    cols = int(table.Columns.getCount())
+    if rows < 1 or cols < 1 or len(table.getCellNames()) != rows * cols:
+        raise ValueError("Merged or irregular tables cannot be cleaned.")
+    cells = [
+        table.getCellByPosition(col, row)
+        for row in range(rows)
+        for col in range(cols)
+    ]
+    changes: list[tuple[Any, str]] = []
+    for cell in cells:
+        current = _cell_text(cell)
+        normalized = clean_table_cell_text(current)
+        if normalized != current:
+            changes.append((cell, normalized))
+    for cell, normalized in changes:
+        cell.setString(normalized)
+    return len(changes)
+
 def prepare_header_prefixed_table_list(rows: Sequence[Sequence[Any]],
                                             separator: str = " ") -> list[list[str]]:
     """Build row-major list records using row 1 as field labels.
