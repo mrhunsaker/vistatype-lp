@@ -76,6 +76,8 @@ from .conversions import (
     set_legacy_list_paragraph_indents,
     legacy_character_spacing_hmm,
     set_legacy_style_character_spacing,
+    legacy_heading_character_spacing_hmm,
+    set_legacy_heading_styles,
     resize_images_to_page,
     page_style_content_area_hmm,
     resize_images_to_page_style,
