@@ -691,6 +691,60 @@ def resize_images_to_page(doc: Any, max_width_in: float = 6.9,
     return changed
 
 
+def page_style_content_area_hmm(page_style: Any) -> tuple[int, int]:
+    """Return usable page width and height in Writer 1/100 mm units.
+
+    The calculation uses the page style's physical dimensions and four margins.
+    Gutter, mirrored-margin semantics, headers/footers, and section-specific
+    exceptions are intentionally not inferred.
+    """
+    width = int(page_style.getPropertyValue("Width"))
+    height = int(page_style.getPropertyValue("Height"))
+    left = int(page_style.getPropertyValue("LeftMargin"))
+    right = int(page_style.getPropertyValue("RightMargin"))
+    top = int(page_style.getPropertyValue("TopMargin"))
+    bottom = int(page_style.getPropertyValue("BottomMargin"))
+    usable_width = width - left - right
+    usable_height = height - top - bottom
+    if min(width, height, usable_width, usable_height) <= 0:
+        raise ValueError("Page style dimensions and margins leave no usable content area.")
+    return usable_width, usable_height
+
+
+def resize_images_to_page_style(doc: Any, page_style_name: str) -> int:
+    """Reduce body-text graphics to fit one explicitly named Writer page style.
+
+    Graphics are scaled proportionally and never enlarged. The caller must
+    choose the page style; this function does not infer a graphic's page style
+    from its anchor. Enumeration is limited to the document's main text and
+    does not establish coverage of headers, footers, frames, or text boxes.
+    """
+    if not page_style_name:
+        raise ValueError("page_style_name is required to avoid ambiguous layout inference.")
+    styles = doc.getStyleFamilies().getByName("PageStyles")
+    if not styles.hasByName(page_style_name):
+        raise KeyError("Unknown Writer page style: " + str(page_style_name))
+    max_width, max_height = page_style_content_area_hmm(styles.getByName(page_style_name))
+    changed = 0
+    enum = doc.getText().createEnumeration()
+    while enum.hasMoreElements():
+        obj = enum.nextElement()
+        try:
+            if not obj.supportsService("com.sun.star.text.TextGraphicObject"):
+                continue
+            width, height = int(obj.Width), int(obj.Height)
+            if width <= 0 or height <= 0:
+                continue
+            scale = min(1.0, max_width / width, max_height / height)
+            if scale < 1:
+                obj.Width = round(width * scale)
+                obj.Height = round(height * scale)
+                changed += 1
+        except Exception:
+            continue
+    return changed
+
+
 def set_images_inline(doc: Any) -> int:
     """Set anchored Writer graphics to as-character anchoring."""
     changed = 0
