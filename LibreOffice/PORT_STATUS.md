@@ -174,3 +174,10 @@ functions until fixture-based validation establishes safe defaults.
 ### TOC paragraph-string compatibility
 - Updated trailing TOC page-number detection to accept Writer paragraph strings with no paragraph terminator, while retaining newline-terminated input support.
 - Added regression coverage for the no-terminator case. Pure-Python test execution and live Writer cursor/formatting validation remain outstanding.
+
+
+### Hyperlink conversion parity correction
+
+- Corrected convert_hyperlinks_to_text to distinguish internal Writer URL fields (nonempty SubURL, preserving their visible label) from external links (replacing the label with the URL address), matching the legacy Word routine.
+- Added a case-insensitive document-wide mailto: removal stage and mocked tests for internal versus external links.
+- The adapter fails closed for URL fields that do not expose SubURL, rather than guessing link type. Writer URL-field property availability, field unlinking semantics, and text-field replacement behavior still require live UNO verification.
