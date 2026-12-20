@@ -108,8 +108,7 @@ class ConversionHelperTests(unittest.TestCase):
         cursor = FakeCursor()
         result = insert_fill_in_line(doc, cursor, 5, 2)
         self.assertEqual(result, {"lines_inserted": 2, "characters_inserted": 11})
-        self.assertEqual(doc.text.inserted, [("_____
-_____", False, True)])
+        self.assertEqual(doc.text.inserted, [("_____\\n_____", False, True)])
 
     def test_counted_fill_in_exact_length(self):
         doc = FakeDocument()
