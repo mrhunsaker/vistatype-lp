@@ -35,6 +35,8 @@ from vistatype_lp.conversions import (
     set_legacy_list_paragraph_indents,
     legacy_character_spacing_hmm,
     set_legacy_style_character_spacing,
+    legacy_heading_character_spacing_hmm,
+    set_legacy_heading_styles,
     normalize_legacy_hyphens,
     normalize_legacy_dashes,
     delete_square_bullet_characters,
@@ -397,6 +399,47 @@ class LegacyListTextNormalizationTests(unittest.TestCase):
         self.assertEqual(result, ["• One", "Plain item"])
         self.assertEqual(changed, 1)
 
+
+
+class LegacyHeadingStyleTests(unittest.TestCase):
+    def test_heading_spacing_tiers(self):
+        self.assertEqual(legacy_heading_character_spacing_hmm(14), 64)
+        self.assertEqual(legacy_heading_character_spacing_hmm(38), 106)
+        self.assertEqual(legacy_heading_character_spacing_hmm(42), 113)
+
+    def test_heading_style_properties(self):
+        class Info:
+            def hasPropertyByName(self, name):
+                return name in {"CharHeight", "CharWeight", "CharEscapement", "CharKerning"}
+        class Style:
+            def __init__(self):
+                self.values = {}
+            def getPropertySetInfo(self):
+                return Info()
+            def setPropertyValue(self, name, value):
+                self.values[name] = value
+        class Styles:
+            def __init__(self):
+                self.values = {f"Heading {n}": Style() for n in range(1, 6)}
+            def hasByName(self, name):
+                return name in self.values
+            def getByName(self, name):
+                return self.values[name]
+        class Families:
+            def __init__(self):
+                self.styles = Styles()
+            def getByName(self, name):
+                return self.styles
+        class Doc:
+            def __init__(self):
+                self.families = Families()
+            def getStyleFamilies(self):
+                return self.families
+        doc = Doc()
+        result = set_legacy_heading_styles(doc, 14)
+        self.assertEqual(result, {"heading_styles_updated": 5, "heading_character_spacing_hmm": 64})
+        first = doc.families.styles.values["Heading 1"].values
+        self.assertEqual(first, {"CharHeight": 24.0, "CharWeight": 150.0, "CharEscapement": 0, "CharKerning": 64})
 
 
 class LegacyCharacterSpacingTests(unittest.TestCase):
