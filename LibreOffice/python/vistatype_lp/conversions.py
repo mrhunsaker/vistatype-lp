@@ -1463,6 +1463,51 @@ def legacy_list_first_line_indent_hmm(base_font_size: Any) -> int:
     return round(_LEGACY_LIST_FIRST_LINE_INCHES[size] * 2540)
 
 
+_LEGACY_CHARACTER_SPACING_PT = {
+    14: 0.8, 16: 1.05, 18: 1.3, 20: 1.55, 22: 1.8,
+    24: 2.05, 26: 2.3, 28: 2.55, 30: 2.8, 32: 3.05,
+    34: 3.3, 36: 3.55, 38: 3.65, 40: 4.05, 42: 4.3,
+}
+
+
+def legacy_character_spacing_hmm(base_font_size: Any) -> int:
+    """Convert the Word character-spacing tier (points) to Writer 1/100 mm."""
+    try:
+        size = int(base_font_size)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Base font size must be one of 14, 16, ..., 42.") from exc
+    if str(base_font_size).strip() not in (str(size), f"{size}.0") or size not in _LEGACY_CHARACTER_SPACING_PT:
+        raise ValueError("Base font size must be one of 14, 16, ..., 42.")
+    return round(_LEGACY_CHARACTER_SPACING_PT[size] * 2540 / 72)
+
+
+def set_legacy_style_character_spacing(doc: Any, base_font_size: Any) -> dict[str, int]:
+    """Apply legacy expanded character spacing to Normal and List Paragraph styles.
+
+    Writer CharKerning is expressed in 1/100 mm. Normal maps to Writer's
+    Default Paragraph Style; List Paragraph retains its imported style name.
+    """
+    spacing = legacy_character_spacing_hmm(base_font_size)
+    styles = doc.getStyleFamilies().getByName("ParagraphStyles")
+    targets = []
+    for name in ("Default Paragraph Style", "List Paragraph"):
+        if not styles.hasByName(name):
+            continue
+        style = styles.getByName(name)
+        try:
+            info = style.getPropertySetInfo()
+            if not info.hasPropertyByName("CharKerning"):
+                raise RuntimeError(f"CharKerning is unavailable on paragraph style {name}.")
+        except RuntimeError:
+            raise
+        except Exception as exc:
+            raise RuntimeError(f"Could not inspect paragraph style {name}.") from exc
+        targets.append(style)
+    for style in targets:
+        style.setPropertyValue("CharKerning", spacing)
+    return {"styles_updated": len(targets), "character_spacing_hmm": spacing}
+
+
 def set_legacy_list_paragraph_indents(doc: Any, base_font_size: Any) -> dict[str, int]:
     """Apply the legacy first-line indent to paragraphs styled List Paragraph.
 
