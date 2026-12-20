@@ -33,6 +33,8 @@ from vistatype_lp.conversions import (
     convert_writer_lists_to_text,
     legacy_list_first_line_indent_hmm,
     set_legacy_list_paragraph_indents,
+    legacy_character_spacing_hmm,
+    set_legacy_style_character_spacing,
     normalize_legacy_hyphens,
     normalize_legacy_dashes,
     delete_square_bullet_characters,
@@ -395,6 +397,56 @@ class LegacyListTextNormalizationTests(unittest.TestCase):
         self.assertEqual(result, ["• One", "Plain item"])
         self.assertEqual(changed, 1)
 
+
+
+class LegacyCharacterSpacingTests(unittest.TestCase):
+    def test_exact_spacing_tiers_in_writer_units(self):
+        expected = {
+            14: 28, 16: 37, 18: 46, 20: 55, 22: 63,
+            24: 72, 26: 81, 28: 90, 30: 99, 32: 107,
+            34: 116, 36: 125, 38: 129, 40: 143, 42: 152,
+        }
+        for size, spacing in expected.items():
+            with self.subTest(size=size):
+                self.assertEqual(legacy_character_spacing_hmm(size), spacing)
+
+    def test_rejects_unsupported_size(self):
+        with self.assertRaises(ValueError):
+            legacy_character_spacing_hmm(19)
+
+    def test_writer_style_adapter_updates_available_targets(self):
+        class Info:
+            def hasPropertyByName(self, name):
+                return name == "CharKerning"
+        class Style:
+            def __init__(self):
+                self.values = {}
+            def getPropertySetInfo(self):
+                return Info()
+            def setPropertyValue(self, name, value):
+                self.values[name] = value
+        class Styles:
+            def __init__(self):
+                self.values = {"Default Paragraph Style": Style(), "List Paragraph": Style()}
+            def hasByName(self, name):
+                return name in self.values
+            def getByName(self, name):
+                return self.values[name]
+        class Families:
+            def __init__(self):
+                self.styles = Styles()
+            def getByName(self, name):
+                return self.styles
+        class Doc:
+            def __init__(self):
+                self.families = Families()
+            def getStyleFamilies(self):
+                return self.families
+        doc = Doc()
+        result = set_legacy_style_character_spacing(doc, 14)
+        self.assertEqual(result, {"styles_updated": 2, "character_spacing_hmm": 28})
+        for style in doc.families.styles.values.values():
+            self.assertEqual(style.values["CharKerning"], 28)
 
 
 class LegacyListIndentTests(unittest.TestCase):
