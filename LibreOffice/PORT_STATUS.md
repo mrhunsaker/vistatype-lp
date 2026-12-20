@@ -150,6 +150,7 @@ functions until fixture-based validation establishes safe defaults.
 
 - Added a fail-closed Writer adapter that snapshots candidate list paragraphs and their rendered labels before mutation.
 - If any rendered label is unavailable, the adapter raises before modifying the document.
-- On successful capture it prefixes the rendered label to the item text and then attempts to clear the automatic numbering style.
-- Added pure materialization helpers and tests for nested labels, bullets, ordering, and malformed inputs.
-- UNO property availability and the exact numbering-clear behavior are not yet verified in a live LibreOffice runtime. The adapter is experimental and must be exercised on nested, restarted, multilevel, and mixed bullet/numbered fixtures before production use.
+- Before mutation it captures each rendered label, paragraph text, and original numbering style, then preflights the numbering property across all targets.
+- It prefixes labels and clears automatic numbering; if a write fails, it attempts reverse-order restoration of original text and numbering styles. Rollback is best-effort, not an atomic document transaction.
+- Added pure materialization tests plus mocked Writer-adapter tests for successful conversion and rollback after a simulated numbering-clear failure.
+- UNO property availability and actual numbering-clear behavior are not verified in a live LibreOffice runtime. The adapter remains experimental and must be exercised on nested, restarted, multilevel, and mixed bullet/numbered fixtures before production use.
