@@ -18,7 +18,7 @@ The legacy path moves the table to ensure a paragraph before it, applies the Lis
 
 The legacy path requires a header row and at least one data row. It prefixes each data cell with its column heading, appends a colon to first-column values, styles first-column and remaining-column content differently, removes the header row, bolds the first remaining column, then converts the table to paragraph text and adds a transcriber note.
 
-The pure helper `prepare_header_prefixed_table_list(rows, separator=" ")` implements only the text-prefix transformation. It does not preserve rich header formatting, images, or cell-level paragraph styles.
+The pure helper `prepare_header_prefixed_table_list(rows, separator=" ")` implements only the text-prefix transformation. It validates a rectangular matrix with a header row and at least one data row, converts `None` to empty text, strips trailing CR/LF from cell strings, prefixes nonempty column headings, and appends a colon to every first-column data value. It does not trim leading/trailing spaces, run the shared cell cleanup helper, preserve rich header formatting, images, or cell-level paragraph styles. In particular, an empty first-column value becomes `:`; confirm that this matches the intended legacy output before treating the helper as a final user-facing conversion rule.
 
 ## Transposition
 
