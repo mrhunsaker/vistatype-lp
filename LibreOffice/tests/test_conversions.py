@@ -5,6 +5,7 @@ from vistatype_lp.conversions import (
     fill_empty_table_cells,
     clean_table_cell_text,
     clean_writer_table_text,
+    build_table_transcriber_note,
     replace_compact_fractions,
     convert_small_caps_to_uppercase,
     collapse_repeated_underscores,
@@ -402,6 +403,32 @@ class LegacyListTextNormalizationTests(unittest.TestCase):
         self.assertEqual(result, ["• One", "Plain item"])
         self.assertEqual(changed, 1)
 
+
+
+class TableTranscriberNoteTests(unittest.TestCase):
+    def test_list_conversion_note_without_empty_cell_disclosure(self):
+        self.assertEqual(
+            build_table_transcriber_note("list"),
+            "Note: The original table has been changed into a list.",
+        )
+
+    def test_transpose_note_with_em_dash_disclosure(self):
+        self.assertEqual(
+            build_table_transcriber_note("transpose", "—"),
+            'Note: The original table has been rotated (transposed). Empty table cells are shown as "—".',
+        )
+
+    def test_list_note_with_na_disclosure(self):
+        self.assertEqual(
+            build_table_transcriber_note("list", "N/A"),
+            'Note: The original table has been changed into a list. Empty table cells are shown as "N/A".',
+        )
+
+    def test_rejects_unknown_conversion_and_replacement(self):
+        with self.assertRaises(ValueError):
+            build_table_transcriber_note("rotate")
+        with self.assertRaises(ValueError):
+            build_table_transcriber_note("list", "empty")
 
 
 class HeaderPrefixedTableListTests(unittest.TestCase):
