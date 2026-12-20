@@ -94,6 +94,7 @@ from .conversions import (
     transpose_writer_table,
     reflow_writer_table,
     table_cells_to_column_text,
+    prepare_header_prefixed_table_list,
     writer_table_to_column_text,
 )
 
