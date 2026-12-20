@@ -347,6 +347,11 @@ def convert_hyperlinks_to_text(doc: Any) -> int:
     return changed
 
 
+def strip_mailto_prefix(value: str) -> str:
+    """Remove a leading mailto: scheme from a displayed email address."""
+    return re.sub(r"^mailto:", "", value, count=1, flags=re.IGNORECASE)
+
+
 def convert_hyperlinks_to_addresses(doc: Any) -> int:
     """Replace URL field labels with their target address when the target is exposed."""
     changed = 0
@@ -361,7 +366,7 @@ def convert_hyperlinks_to_addresses(doc: Any) -> int:
             continue
     for field in fields:
         try:
-            target = field.getPropertyValue("URL")
+            target = strip_mailto_prefix(field.getPropertyValue("URL"))
             anchor = field.getAnchor()
             anchor.setString(target)
             changed += 1
