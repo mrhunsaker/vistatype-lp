@@ -324,7 +324,12 @@ def replace_nonbreaking_spaces(doc: Any) -> int:
 
 
 def convert_hyperlinks_to_text(doc: Any) -> int:
-    """Remove hyperlink behavior while preserving the visible label."""
+    """Replace external link labels with addresses; preserve internal link labels.
+
+    This follows the legacy Word routine: internal links are unlinked without
+    changing their displayed text, external links display their address, and
+    the mailto: scheme is removed from the resulting document text.
+    """
     changed = 0
     enum = doc.getTextFields().createEnumeration()
     fields = []
@@ -338,12 +343,19 @@ def convert_hyperlinks_to_text(doc: Any) -> int:
     for field in fields:
         try:
             anchor = field.getAnchor()
-            visible = anchor.getString()
-            anchor.setString(visible)
+            info = field.getPropertySetInfo()
+            # SubURL distinguishes an internal document target. Fail closed if
+            # this Writer URL field does not expose the property.
+            if not info.hasPropertyByName("SubURL"):
+                continue
+            sub_url = field.getPropertyValue("SubURL")
+            replacement = anchor.getString() if sub_url else field.getPropertyValue("URL")
+            anchor.setString(replacement)
             changed += 1
         except Exception:
-            # Some imported URL fields expose no writable anchor; leave untouched.
             continue
+    # The legacy macro performs this as a document-wide, case-insensitive replace.
+    _replace_all(doc, "mailto:", "", regex=False, case_sensitive=False)
     return changed
 
 
