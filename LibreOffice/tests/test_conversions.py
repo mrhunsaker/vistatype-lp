@@ -117,10 +117,10 @@ _____", False, True)])
         self.assertEqual(doc.text.inserted[0][0], "_" * 17)
 
     def test_toc_page_number_detection(self):
-        self.assertEqual(find_toc_page_number("Chapter One 12\\n"), (12, 14))
-        self.assertEqual(find_toc_page_number("Appendix IV\\r"), (9, 11))
-        self.assertEqual(find_toc_page_number("Heading without number\\n"), None)
-        self.assertEqual(find_toc_page_number("$pg 12\\n"), (4, 6))
+        self.assertEqual(find_toc_page_number("Chapter One 12\n"), (12, 14))
+        self.assertEqual(find_toc_page_number("Appendix IV\r"), (9, 11))
+        self.assertEqual(find_toc_page_number("Heading without number\n"), None)
+        self.assertEqual(find_toc_page_number("$pg 12\n"), (4, 6))
 
     def test_reference_page_number_text_normalization(self):
         self.assertEqual(normalize_print_page_number_text("pn 14"), "\u00a0\tpn 14")
@@ -162,7 +162,7 @@ class ReferencePageTaggingTests(unittest.TestCase):
             tag_reference_page_text("References")
 
     def test_normalize_and_count_tags(self):
-        self.assertEqual(normalize_reference_page_candidate("  $pg iv\\n"), "iv")
+        self.assertEqual(normalize_reference_page_candidate("  $pg iv\n"), "iv")
         self.assertEqual(count_reference_page_tags(["$pg12", "ordinary", "x $pg y"]), 2)
 
 class ReferencePageFormattingTests(unittest.TestCase):
@@ -299,21 +299,21 @@ class ParagraphPaginationHelpersTests(unittest.TestCase):
 
 class BlankParagraphCollapseTests(unittest.TestCase):
     def test_collapse_runs_of_blank_paragraphs_to_one(self):
-        source = ["First", "", " ", "\\r", "Second", "", "Third"]
+        source = ["First", "", " ", "\r", "Second", "", "Third"]
         cleaned, removed = collapse_multiple_blank_paragraphs(source)
         self.assertEqual(cleaned, ["First", "", "Second", "", "Third"])
         self.assertEqual(removed, 2)
-        self.assertEqual(source, ["First", "", " ", "\\r", "Second", "", "Third"])
+        self.assertEqual(source, ["First", "", " ", "\r", "Second", "", "Third"])
 
     def test_tabs_and_nbsp_are_not_blank_like_legacy_vba(self):
-        self.assertFalse(is_blank_paragraph_mark_text("\\t"))
-        self.assertFalse(is_blank_paragraph_mark_text("\\u00a0"))
-        self.assertTrue(is_blank_paragraph_mark_text("  \\r"))
+        self.assertFalse(is_blank_paragraph_mark_text("\t"))
+        self.assertFalse(is_blank_paragraph_mark_text("\u00a0"))
+        self.assertTrue(is_blank_paragraph_mark_text("  \r"))
 
 
 class LegacyDashAndHyphenTextTests(unittest.TestCase):
     def test_hyphen_cleanup_removes_soft_hyphens_and_spacing(self):
-        self.assertEqual(normalize_legacy_hyphen_text("co\\u00adoperate"), "cooperate")
+        self.assertEqual(normalize_legacy_hyphen_text("co\u00adoperate"), "cooperate")
         self.assertEqual(normalize_legacy_hyphen_text("word  -  word"), "word-word")
         self.assertEqual(normalize_legacy_hyphen_text("a---b"), "a-b")
 
@@ -330,7 +330,7 @@ class LegacySquareBulletCompatibilityTests(unittest.TestCase):
     def test_deletes_word_symbol_font_square_bullet_codepoint(self):
         class FakeDoc:
             def __init__(self):
-                self.value = "\\uf0b7 keep ▪"
+                self.value = "\uf0b7 keep ▪"
             def getString(self):
                 return self.value
             def setString(self, value):
@@ -338,7 +338,7 @@ class LegacySquareBulletCompatibilityTests(unittest.TestCase):
         doc = FakeDoc()
         removed = delete_square_bullet_characters(doc)
         self.assertGreaterEqual(removed, 1)
-        self.assertNotIn("\\uf0b7", doc.value)
+        self.assertNotIn("\uf0b7", doc.value)
         self.assertIn("keep", doc.value)
 
 
@@ -370,15 +370,15 @@ class TestLegacyBodyStyleAliases(unittest.TestCase):
 
 class LegacyListTextNormalizationTests(unittest.TestCase):
     def test_translates_legacy_symbol_and_wingdings_bullets(self):
-        self.assertEqual(normalize_legacy_list_item_text("\\uf0b7\\tFirst"), "• First")
-        self.assertEqual(normalize_legacy_list_item_text("\\uf0fc\\tSecond"), "• Second")
+        self.assertEqual(normalize_legacy_list_item_text("\uf0b7\tFirst"), "• First")
+        self.assertEqual(normalize_legacy_list_item_text("\uf0fc\tSecond"), "• Second")
 
     def test_normalizes_materialized_number_and_letter_labels(self):
-        self.assertEqual(normalize_legacy_list_item_text("12.\\tItem  two"), "12. Item two")
-        self.assertEqual(normalize_legacy_list_item_text("a)\\tItem"), "a) Item")
+        self.assertEqual(normalize_legacy_list_item_text("12.\tItem  two"), "12. Item two")
+        self.assertEqual(normalize_legacy_list_item_text("a)\tItem"), "a) Item")
 
     def test_sequence_reports_changed_items(self):
-        result, changed = normalize_materialized_list_items(["•\\tOne", "Plain item"])
+        result, changed = normalize_materialized_list_items(["•\tOne", "Plain item"])
         self.assertEqual(result, ["• One", "Plain item"])
         self.assertEqual(changed, 1)
 
@@ -490,7 +490,7 @@ class LegacyDashWriterAdapterTests(unittest.TestCase):
         self.assertEqual(normalize_legacy_hyphens(doc), 3)
         self.assertEqual(
             [(d.search, d.replacement) for d in doc.descriptors],
-            [("\\u00ad", ""), (r" *-{2,} *", "-"), (r" *- *", "-")],
+            [("\u00ad", ""), (r" *-{2,} *", "-"), (r" *- *", "-")],
         )
 
     def test_dash_adapter_accepts_only_en_and_em_dash(self):
