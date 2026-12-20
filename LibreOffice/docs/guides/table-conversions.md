@@ -67,10 +67,9 @@ The legacy cleanup sequence:
 
 ## Shared plain-text cleanup groundwork
 
-The exported Writer adapter `clean_writer_table_text(table)` now applies this rule to each cell in a simple rectangular, unmerged table. It preflights the cell count before modifying content and returns the number of changed cells. The adapter is limited to ordinary text cells; it does not detect or preserve images, embedded objects, nested tables, or mixed rich content. Shape errors occur before writes, but a later UNO cell-write failure can leave earlier cells changed. Mock tests cover normalization, idempotency, and preflight rejection; live UNO behavior remains unverified.
+Added the pure `clean_table_cell_text(value)` helper for table-to-list preparation. It replaces tabs and manual line feeds with spaces, collapses repeated ordinary spaces, removes trailing CR/LF paragraph terminators, and preserves nonbreaking spaces. It is idempotent for normalized text. It does not alter character emphasis, nested tables, graphics, or Writer cell structure.
 
-
-Added the pure `clean_table_cell_text(value)` helper for table-to-list preparation. It replaces tabs and manual line feeds with spaces, collapses repeated ordinary spaces, removes trailing CR/LF paragraph terminators, and preserves nonbreaking spaces. It is idempotent for normalized text. It does not alter character emphasis, nested tables, graphics, or Writer cell structure. The exported `clean_writer_table_text(table)` adapter applies it to ordinary-text cells in a simple rectangular, unmerged Writer table; rich-content preservation and live UNO validation remain outstanding.
+The exported Writer adapter `clean_writer_table_text(table)` applies that helper to ordinary-text cells in a simple rectangular, unmerged table. It preflights the cell count before writing and returns the number of changed cells. It does not detect or preserve images, embedded objects, nested tables, or mixed rich content. A shape error occurs before writes, but a later UNO write failure can leave earlier cells changed. Mock tests cover normalization, idempotency, and shape preflight; live UNO behavior remains unverified.
 
 ## Keep With Next and group spacing
 
