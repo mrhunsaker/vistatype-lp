@@ -1,4 +1,21 @@
 [project]
+nav = [
+  { "Home" = "index.md" },
+  { "Getting started" = "getting-started.md" },
+  { "API reference" = [
+    { "Conversion functions" = "api/conversions.md" },
+    { "Large-print layout" = "api/large-print.md" }
+  ] },
+  { "Guides" = [
+    { "Table conversions" = "guides/table-conversions.md" }
+  ] },
+  { "Development" = [
+    { "Architecture" = "architecture.md" },
+    { "Testing" = "testing.md" },
+    { "Port status" = "port-status.md" }
+  ] }
+]
+
 site_name = "VistaType Large Print for LibreOffice"
 site_description = "Native LibreOffice Writer large-print conversion library and developer reference."
 site_url = "https://mrhunsaker.github.io/vistatype-lp/"
