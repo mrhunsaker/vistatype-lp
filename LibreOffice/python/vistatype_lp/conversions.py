@@ -1271,6 +1271,27 @@ def clean_writer_table_text(table: Any) -> int:
         cell.setString(normalized)
     return len(changes)
 
+def build_table_transcriber_note(conversion: str, empty_cell_replacement: str | None = None) -> str:
+    """Build the legacy table-conversion transcriber note text.
+
+    ``conversion`` is ``'list'`` or ``'transpose'``. When empty cells were
+    actually replaced, ``empty_cell_replacement`` may be ``'—'`` or ``'N/A'``
+    and the matching legacy disclosure is appended. This pure helper returns
+    text only; it does not insert a paragraph, apply Box Blue, bold the label,
+    or set Keep With Next.
+    """
+    if conversion not in ("list", "transpose"):
+        raise ValueError("conversion must be 'list' or 'transpose'.")
+    if empty_cell_replacement not in (None, "—", "N/A"):
+        raise ValueError("empty_cell_replacement must be None, an em dash, or 'N/A'.")
+    if conversion == "list":
+        note = "Note: The original table has been changed into a list."
+    else:
+        note = "Note: The original table has been rotated (transposed)."
+    if empty_cell_replacement is not None:
+        note += f' Empty table cells are shown as "{empty_cell_replacement}".'
+    return note
+
 def prepare_header_prefixed_table_list(rows: Sequence[Sequence[Any]],
                                             separator: str = " ") -> list[list[str]]:
     """Build row-major list records using row 1 as field labels.
