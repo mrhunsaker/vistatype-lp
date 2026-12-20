@@ -402,6 +402,20 @@ class LegacyListTextNormalizationTests(unittest.TestCase):
 
 
 
+class TableColumnTextTests(unittest.TestCase):
+    def test_flattens_cells_in_row_major_order(self):
+        self.assertEqual(table_cells_to_column_text(["A", "B", "C"]),
+                         "A\\nB\\nC")
+
+    def test_preserves_empty_cells_as_blank_paragraphs(self):
+        self.assertEqual(table_cells_to_column_text(["A", "", None, "D"]),
+                         "A\\n\\n\\nD")
+
+    def test_removes_cell_terminal_paragraph_breaks(self):
+        self.assertEqual(table_cells_to_column_text(["A\\r\\n", "B"]),
+                         "A\\nB")
+
+
 class WriterTableReflowAdapterTests(unittest.TestCase):
     def test_populates_destination_before_disposing_source(self):
         events = []
