@@ -609,10 +609,12 @@ def table_border_width_hmm(base_font_size: float) -> int:
     """Return the legacy VistaType table-border tier in 1/100 mm.
 
     Word's 2.25, 3, 4.5, and 6 pt tiers are converted using
-    1 pt = 25.4 / 72 mm. The thresholds match the legacy 14–42 pt bands.
+    1 pt = 25.4 / 72 mm. The 14–42 pt bands match the legacy tiers; sizes below 14 pt use the 0.5 pt fallback in the broader style-normalization macro.
     """
     size = float(base_font_size)
-    if size < 22:
+    if size < 14:
+        points = 0.5
+    elif size < 22:
         points = 2.25
     elif size < 30:
         points = 3.0
