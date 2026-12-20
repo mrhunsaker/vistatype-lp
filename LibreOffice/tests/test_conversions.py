@@ -3,6 +3,7 @@ import unittest
 
 from vistatype_lp.conversions import (
     fill_empty_table_cells,
+    replace_compact_fractions,
     convert_small_caps_to_uppercase,
     collapse_repeated_underscores,
     insert_fill_in_line,
@@ -670,3 +671,34 @@ class SmallCapsConversionTests(unittest.TestCase):
                 sys.modules.pop("uno", None)
             else:
                 sys.modules["uno"] = previous
+
+
+class CompactFractionParityTests(unittest.TestCase):
+    class Descriptor:
+        def setSearchString(self, value):
+            self.search = value
+        def setReplaceString(self, value):
+            self.replacement = value
+        def __setattr__(self, name, value):
+            object.__setattr__(self, name, value)
+    class Doc:
+        def __init__(self):
+            self.descriptors = []
+        def createReplaceDescriptor(self):
+            return CompactFractionParityTests.Descriptor()
+        def replaceAll(self, descriptor):
+            self.descriptors.append(descriptor)
+            return 1
+
+    def test_includes_all_legacy_fraction_glyphs(self):
+        doc = self.Doc()
+        self.assertEqual(replace_compact_fractions(doc), 18)
+        mapping = {item.search: item.replacement for item in doc.descriptors}
+        expected = {
+            "½": "1/2", "⅓": "1/3", "⅔": "2/3", "¼": "1/4",
+            "¾": "3/4", "⅕": "1/5", "⅖": "2/5", "⅗": "3/5",
+            "⅘": "4/5", "⅙": "1/6", "⅚": "5/6", "⅐": "1/7",
+            "⅛": "1/8", "⅜": "3/8", "⅝": "5/8", "⅞": "7/8",
+            "⅑": "1/9", "⅒": "1/10",
+        }
+        self.assertEqual(mapping, expected)
