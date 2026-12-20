@@ -1192,13 +1192,13 @@ def prepare_header_prefixed_table_list(rows: Sequence[Sequence[Any]],
     width = len(rows[0])
     if width < 1 or any(len(row) != width for row in rows):
         raise ValueError("The source table must be rectangular.")
-    headers = ["" if value is None else str(value).rstrip("\\r\\n")
+    headers = ["" if value is None else str(value).rstrip("\r\n")
                for value in rows[0]]
     result: list[list[str]] = []
     for source_row in rows[1:]:
         record: list[str] = []
         for column, value in enumerate(source_row):
-            cell = "" if value is None else str(value).rstrip("\\r\\n")
+            cell = "" if value is None else str(value).rstrip("\r\n")
             if column == 0:
                 cell += ":"
             header = headers[column]
