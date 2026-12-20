@@ -364,5 +364,21 @@ class TestLegacyBodyStyleAliases(unittest.TestCase):
             self.assertIn(style_name, source)
 
 
+
+class LegacyListTextNormalizationTests(unittest.TestCase):
+    def test_translates_legacy_symbol_and_wingdings_bullets(self):
+        self.assertEqual(normalize_legacy_list_item_text("\\uf0b7\\tFirst"), "• First")
+        self.assertEqual(normalize_legacy_list_item_text("\\uf0fc\\tSecond"), "• Second")
+
+    def test_normalizes_materialized_number_and_letter_labels(self):
+        self.assertEqual(normalize_legacy_list_item_text("12.\\tItem  two"), "12. Item two")
+        self.assertEqual(normalize_legacy_list_item_text("a)\\tItem"), "a) Item")
+
+    def test_sequence_reports_changed_items(self):
+        result, changed = normalize_materialized_list_items(["•\\tOne", "Plain item"])
+        self.assertEqual(result, ["• One", "Plain item"])
+        self.assertEqual(changed, 1)
+
+
 if __name__ == "__main__":
     unittest.main()
