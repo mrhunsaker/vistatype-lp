@@ -32,6 +32,14 @@ The legacy routine considers a cell empty when its raw text length is below thre
 
 Writer's `fill_empty_table_cells(table, replacement)` uses trimmed cell text instead. This is more semantic for ordinary text cells but does not detect image-only or embedded-object-only cells. The current helper returns a replacement count; it does not maintain a document-level flag or generate a transcriber note.
 
+## Transcriber-note insertion
+
+The legacy table workflows insert a transcriber note after the table has been flattened to paragraph content. The note is part of the conversion result, not merely a status message: it communicates that the source table was converted and, in the empty-cell workflow, can disclose that placeholder text was inserted. The empty-cell routine exposes a document-level change flag for this purpose.
+
+**Port status:** no Writer transcriber-note insertion helper or workflow coordinator exists in the current conversion module. The only related item is the registered `Prodnote` style name; that constant does not establish note text, insertion position, formatting, or behavior. Do not infer or hard-code legacy note wording from the style name. Before implementing, extract and verify the exact VBA note text and conditional branches, then define a Writer contract for: insertion location, paragraph style, whether a note is always emitted or only after a conversion/change, and how multiple table conversions are represented. Tests should assert both note content and placement, including rollback behavior when flattening fails.
+
+The note must be inserted only after the destination content is successfully built. For temporary-document workflows, note creation should occur in the temporary result before transfer, or in the original document after a successful replacement; it must not be appended to the original document before the destructive operation is committed.
+
 ## Repeating header row
 
 The VBA table toolset has separate row/column header formatting workflows; it does not map directly to Writer's repeating-header property. The Writer helper `set_table_header_row(table, row_index=0, repeat_header=True)` sets `RepeatHeadline` and `HeaderRowCount`. Only the first row is accepted as a repeating header. The UNO property behavior still requires live integration tests.
@@ -68,6 +76,18 @@ The legacy helper inserts paragraph boundaries around inline images, styles the 
 
 - Pseudo-columns remain a Writer table. The current adapter rebuilds a rectangular table with row-major text; it does not preserve formatting or embedded objects.
 - Real columns convert table content to paragraphs and then apply multi-column section layout. Only the table-to-text stage exists. Section isolation and Writer TextColumns configuration remain deferred pending live UNO validation.
+
+## Conversion sequencing and parity boundaries
+
+The three table-to-list workflows share cleanup and image-aware paragraph styling, but they are not interchangeable:
+
+| Workflow | Required source shape | Distinct transformation | Current reusable groundwork | Missing Writer-level behavior |
+|---|---|---|---|---|
+| R-only | Prepared document with one table | Flatten table rows, preserve nested-table text, apply image/list grouping and optional group glue | Plain cell cleanup; paragraph KeepWithNext primitive | Temporary-document orchestration, nested-table traversal, rich-content transfer, image-aware styling, note insertion, source replacement |
+| No row/column header | Table without header semantics | Apply List style and image-aware List 4 grouping, then flatten | Plain cell cleanup | Table-to-paragraph conversion with formatting/object retention, image handling, note insertion and replacement |
+| Row/column header | Header row plus at least one data row | Prefix each data cell with its column label; colon-terminate first-column values; distinguish first and later data columns | Pure header-prefix transformation | Header style/case options, rich cell preservation, image-aware grouping, note insertion and replacement |
+
+The pure helpers are preparation stages, not complete workflows. A caller must not treat successful text transformation as evidence that a Writer table has been safely converted. The production orchestration layer should preflight table shape and object types, capture source content, build a destination, verify it, then replace/dispose the source. A failed destination build must leave the source intact.
 
 ## Safety constraints
 
