@@ -1081,17 +1081,17 @@ class PageStyleContentAreaTests(unittest.TestCase):
 
 class TableCellTextCleanupTests(unittest.TestCase):
     def test_normalizes_tabs_manual_breaks_and_repeated_spaces(self):
-        self.assertEqual(clean_table_cell_text("  First\\t  field\\nSecond\\r\\n"), "First field Second")
+        self.assertEqual(clean_table_cell_text("  First\t  field\nSecond\r\n"), "First field Second")
 
     def test_preserves_nonbreaking_spaces_and_internal_single_spaces(self):
-        self.assertEqual(clean_table_cell_text("A\\u00a0B C"), "A\\u00a0B C")
+        self.assertEqual(clean_table_cell_text("A\u00a0B C"), "A\u00a0B C")
 
     def test_none_and_paragraph_terminators(self):
         self.assertEqual(clean_table_cell_text(None), "")
-        self.assertEqual(clean_table_cell_text("Value\\r\\n\\n"), "Value")
+        self.assertEqual(clean_table_cell_text("Value\r\n\n"), "Value")
 
     def test_is_idempotent(self):
-        value = " First\\t  item\\nSecond "
+        value = " First\t  item\nSecond "
         once = clean_table_cell_text(value)
         self.assertEqual(clean_table_cell_text(once), once)
 
