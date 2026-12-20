@@ -402,6 +402,68 @@ class LegacyListTextNormalizationTests(unittest.TestCase):
 
 
 
+class WriterTableReflowAdapterTests(unittest.TestCase):
+    def test_populates_destination_before_disposing_source(self):
+        events = []
+        class Cell:
+            def __init__(self, value=""):
+                self.value = value
+            def getString(self):
+                return self.value
+            def setString(self, value):
+                self.value = value
+                events.append(("set", value))
+        class Source:
+            Rows = type("Rows", (), {"getCount": lambda self: 2})()
+            Columns = type("Columns", (), {"getCount": lambda self: 2})()
+            def getCellNames(self):
+                return ["A1", "A2", "B1", "B2"]
+            def getCellByPosition(self, col, row):
+                return Cell([["A", "B"], ["C", "D"]][row][col])
+            def getAnchor(self):
+                return Anchor()
+            def dispose(self):
+                events.append(("source-dispose", None))
+        class Anchor:
+            def getStart(self):
+                return self
+        class Cursor:
+            def collapseToStart(self):
+                pass
+        class Text:
+            def createTextCursorByRange(self, anchor):
+                return Cursor()
+            def insertTextContent(self, cursor, destination, absorb):
+                events.append(("insert", None))
+        class Destination:
+            def initialize(self, cols, rows):
+                self.cells = {(c, r): Cell() for c in range(cols) for r in range(rows)}
+            def getCellByPosition(self, col, row):
+                return self.cells[(col, row)]
+            def dispose(self):
+                events.append(("destination-dispose", None))
+        class Doc:
+            def getText(self):
+                return Text()
+            def createInstance(self, service):
+                return Destination()
+        result = reflow_writer_table(Doc(), Source(), 3)
+        self.assertEqual(result.cells[(0, 0)].value, "A")
+        self.assertEqual(result.cells[(1, 0)].value, "B")
+        self.assertEqual(result.cells[(2, 0)].value, "C")
+        self.assertEqual(result.cells[(0, 1)].value, "D")
+        self.assertEqual(events[-1], ("source-dispose", None))
+
+    def test_rejects_merged_or_irregular_table_before_mutation(self):
+        class Source:
+            Rows = type("Rows", (), {"getCount": lambda self: 2})()
+            Columns = type("Columns", (), {"getCount": lambda self: 2})()
+            def getCellNames(self):
+                return ["A1", "A2", "B1"]
+        with self.assertRaises(ValueError):
+            reflow_writer_table(object(), Source(), 2)
+
+
 class TableReflowTests(unittest.TestCase):
     def test_reflows_row_major_into_requested_columns(self):
         self.assertEqual(reflow_table_cells(["A", "B", "C", "D", "E"], 3),
