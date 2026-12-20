@@ -34,9 +34,14 @@ Writer's `fill_empty_table_cells(table, replacement)` uses trimmed cell text ins
 
 ## Transcriber-note insertion
 
-The legacy table workflows insert a transcriber note after the table has been flattened to paragraph content. The note is part of the conversion result, not merely a status message: it communicates that the source table was converted and, in the empty-cell workflow, can disclose that placeholder text was inserted. The empty-cell routine exposes a document-level change flag for this purpose.
+The legacy `Lp_Table_Insert_Transcriber_Note` routine emits a bold **Note** label followed by one of two exact sentences:
 
-**Port status:** no Writer transcriber-note insertion helper or workflow coordinator exists in the current conversion module. The only related item is the registered `Prodnote` style name; that constant does not establish note text, insertion position, formatting, or behavior. Do not infer or hard-code legacy note wording from the style name. Before implementing, extract and verify the exact VBA note text and conditional branches, then define a Writer contract for: insertion location, paragraph style, whether a note is always emitted or only after a conversion/change, and how multiple table conversions are represented. Tests should assert both note content and placement, including rollback behavior when flattening fails.
+- When the option string contains `L`: `: The original table has been changed into a list.`
+- Otherwise: `: The original table has been rotated (transposed).`
+
+It then conditionally appends one of two empty-cell disclosures when the document-level flag `Lp_GP_Boolean_1` is true: option `M` adds ` Empty table cells are shown as "—".`; option `N` adds ` Empty table cells are shown as "N/A".`. The note is assigned the `Box Blue` paragraph style and its paragraph's Keep With Next property is toggled. The legacy helper does not itself determine whether the empty-cell flag is true; the fill-empty workflow sets that state.
+
+**Port status:** no Writer transcriber-note insertion helper or workflow coordinator exists in the current conversion module. The registered `Prodnote` style name is not the style used by this VBA routine: the legacy note uses `Box Blue`. A Writer implementation should preserve the exact wording and conditional behavior, while explicitly deciding whether to retain the legacy Keep With Next toggle or set the property deterministically. It should also define how multiple converted tables are represented. Tests should assert exact note content, bold label, paragraph style, placement, and the empty-cell branches, including rollback behavior when flattening fails.
 
 The note must be inserted only after the destination content is successfully built. For temporary-document workflows, note creation should occur in the temporary result before transfer, or in the original document after a successful replacement; it must not be appended to the original document before the destructive operation is committed.
 
