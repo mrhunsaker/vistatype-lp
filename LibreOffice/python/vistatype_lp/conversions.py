@@ -1240,3 +1240,97 @@ def normalize_materialized_list_items(values: Any) -> tuple[list[str], int]:
             changed += 1
     return result, changed
 
+def materialize_list_label(label: str, item_text: str,
+                            separator: str = " ") -> str:
+    """Combine a Writer-rendered list label and paragraph text as literal text.
+
+    The label must be supplied by the caller from Writer's rendered numbering
+    representation. No numbering scheme is inferred here, avoiding incorrect
+    reconstruction of nested, restarted, or locale-specific lists.
+    """
+    if not isinstance(label, str) or not isinstance(item_text, str):
+        raise TypeError("List label and item text must be strings.")
+    if not isinstance(separator, str):
+        raise TypeError("Separator must be a string.")
+    label = label.rstrip()
+    if not label:
+        return item_text
+    combined = label + (separator if item_text else "") + item_text
+    return normalize_legacy_list_item_text(combined)
+
+
+def materialize_list_items(items: Any, separator: str = " ") -> list[str]:
+    """Materialize (rendered_label, paragraph_text) pairs as plain text lines."""
+    result: list[str] = []
+    for item in items:
+        try:
+            label, item_text = item
+        except Exception as exc:
+            raise ValueError("Each list item must be a (label, text) pair.") from exc
+        result.append(materialize_list_label(label, item_text, separator))
+    return result
+
+
+def _writer_paragraph_is_list_item(paragraph: Any) -> bool:
+    """Return True only when Writer explicitly reports a numbered paragraph."""
+    try:
+        return bool(paragraph.NumberingIsNumber)
+    except Exception:
+        return False
+
+
+def _writer_rendered_list_label(paragraph: Any) -> str:
+    """Read Writer's rendered numbering label when exposed by the paragraph API."""
+    for property_name in ("ListLabelString", "NumberingLabelString"):
+        try:
+            value = paragraph.getPropertyValue(property_name)
+            if isinstance(value, str) and value:
+                return value
+        except Exception:
+            continue
+    raise RuntimeError(
+        "Writer did not expose a rendered list label for this paragraph; "
+        "numbering was left unchanged."
+    )
+
+
+def convert_writer_lists_to_text(doc: Any) -> dict[str, int]:
+    """Convert Writer list paragraphs to literal labels, then remove numbering.
+
+    This adapter is intentionally fail-closed. It first snapshots all candidate
+    paragraph objects, their rendered labels, and text. If any list label cannot
+    be read, no paragraph is modified. After successful capture it prefixes
+    labels to paragraph text and clears numbering via NumberingStyleName.
+    Live UNO behavior of label properties and numbering reset must be verified
+    against supported LibreOffice versions before relying on this adapter.
+    """
+    enum = _text(doc).createEnumeration()
+    paragraphs: list[Any] = []
+    while enum.hasMoreElements():
+        paragraph = enum.nextElement()
+        try:
+            if paragraph.supportsService("com.sun.star.text.Paragraph"):
+                paragraphs.append(paragraph)
+        except Exception:
+            continue
+
+    captured: list[tuple[Any, str, str]] = []
+    for paragraph in paragraphs:
+        if not _writer_paragraph_is_list_item(paragraph):
+            continue
+        label = _writer_rendered_list_label(paragraph)
+        captured.append((paragraph, label, paragraph.getString()))
+
+    changed = 0
+    for paragraph, label, original_text in captured:
+        paragraph.setString(materialize_list_label(label, original_text))
+        try:
+            paragraph.setPropertyValue("NumberingStyleName", "")
+        except Exception as exc:
+            raise RuntimeError(
+                "Rendered labels were inserted, but Writer refused to clear "
+                "numbering on a paragraph; inspect the document before saving."
+            ) from exc
+        changed += 1
+    return {"list_items_converted": changed}
+
