@@ -452,8 +452,13 @@ def normalize_paragraph_styles(doc: Any, base_font_size: float = 18,
     lists, tables, character styles and custom VistaType styles are preserved.
     """
     styles = doc.getStyleFamilies().getByName("ParagraphStyles")
-    aliases = ("Body Text", "Body Text 2", "Normal (Web)", "Plain Text",
-               "HTML Address", "Normal Indent", "Normal Indent 2")
+    aliases = (
+        "Body Text", "Body Text 2", "Body Text 3",
+        "Body Text First Indent", "Body Text First Indent 2",
+        "Body Text Indent", "Body Text Indent 2", "Body Text Indent 3",
+        "Normal (Web)", "Plain Text", "HTML Address",
+        "Normal Indent", "Normal Indent 2",
+    )
     reassigned = 0
     for name in aliases:
         if not styles.hasByName(name):
