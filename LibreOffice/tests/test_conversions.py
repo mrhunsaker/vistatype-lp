@@ -31,6 +31,8 @@ from vistatype_lp.conversions import (
     normalize_legacy_hyphen_text,
     normalize_legacy_dash_text,
     convert_writer_lists_to_text,
+    legacy_list_first_line_indent_hmm,
+    set_legacy_list_paragraph_indents,
     normalize_legacy_hyphens,
     normalize_legacy_dashes,
     delete_square_bullet_characters,
@@ -393,6 +395,67 @@ class LegacyListTextNormalizationTests(unittest.TestCase):
         self.assertEqual(result, ["• One", "Plain item"])
         self.assertEqual(changed, 1)
 
+
+
+class LegacyListIndentTests(unittest.TestCase):
+    def test_exact_legacy_indent_tiers(self):
+        expected = {
+            14: -660, 16: -762, 18: -864, 20: -965,
+            22: -1041, 24: -1118, 26: -1194, 28: -1270,
+            30: -1346, 32: -1448, 34: -1549, 36: -1626,
+            38: -1727, 40: -1829, 42: -1956,
+        }
+        for size, indent in expected.items():
+            with self.subTest(size=size):
+                self.assertEqual(legacy_list_first_line_indent_hmm(size), indent)
+                self.assertEqual(legacy_list_first_line_indent_hmm(str(size)), indent)
+
+    def test_rejects_unsupported_size(self):
+        for size in (13, 15, 44, "large", None):
+            with self.subTest(size=size):
+                with self.assertRaises(ValueError):
+                    legacy_list_first_line_indent_hmm(size)
+
+    def test_writer_adapter_updates_only_list_paragraphs(self):
+        class Info:
+            def hasPropertyByName(self, name):
+                return name == "ParaFirstLineIndent"
+        class Paragraph:
+            def __init__(self, style):
+                self.style = style
+                self.values = {}
+            def supportsService(self, name):
+                return True
+            def getPropertyValue(self, name):
+                return self.style
+            def getPropertySetInfo(self):
+                return Info()
+            def setPropertyValue(self, name, value):
+                self.values[name] = value
+        class Enumeration:
+            def __init__(self, items):
+                self.items, self.index = items, 0
+            def hasMoreElements(self):
+                return self.index < len(self.items)
+            def nextElement(self):
+                item = self.items[self.index]
+                self.index += 1
+                return item
+        class Text:
+            def __init__(self, items):
+                self.items = items
+            def createEnumeration(self):
+                return Enumeration(self.items)
+        class Doc:
+            def __init__(self, items):
+                self.text = Text(items)
+            def getText(self):
+                return self.text
+        listed, ordinary = Paragraph("List Paragraph"), Paragraph("Body Text")
+        result = set_legacy_list_paragraph_indents(Doc([listed, ordinary]), 14)
+        self.assertEqual(result, {"list_paragraphs_updated": 1, "first_line_indent_hmm": -660})
+        self.assertEqual(listed.values["ParaFirstLineIndent"], -660)
+        self.assertEqual(ordinary.values, {})
 
 
 class WriterListMaterializationTests(unittest.TestCase):
