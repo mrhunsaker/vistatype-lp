@@ -1481,6 +1481,55 @@ def legacy_character_spacing_hmm(base_font_size: Any) -> int:
     return round(_LEGACY_CHARACTER_SPACING_PT[size] * 2540 / 72)
 
 
+_LEGACY_HEADING_SPACING_PT = {
+    14: 1.8, 16: 1.9, 18: 2.0, 20: 2.1, 22: 2.2,
+    24: 2.3, 26: 2.4, 28: 2.5, 30: 2.6, 32: 2.7,
+    34: 2.8, 36: 2.9, 38: 3.0, 40: 3.1, 42: 3.2,
+}
+
+
+def legacy_heading_character_spacing_hmm(base_font_size: Any) -> int:
+    """Convert the legacy heading character-spacing tier to Writer units."""
+    try:
+        size = int(base_font_size)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Base font size must be one of 14, 16, ..., 42.") from exc
+    if str(base_font_size).strip() not in (str(size), f"{size}.0") or size not in _LEGACY_HEADING_SPACING_PT:
+        raise ValueError("Base font size must be one of 14, 16, ..., 42.")
+    return round(_LEGACY_HEADING_SPACING_PT[size] * 2540 / 72)
+
+
+def set_legacy_heading_styles(doc: Any, base_font_size: Any) -> dict[str, int]:
+    """Apply the five legacy heading sizes, bold, baseline, and spacing rules."""
+    try:
+        base = int(base_font_size)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Base font size must be one of 14, 16, ..., 42.") from exc
+    if str(base_font_size).strip() not in (str(base), f"{base}.0") or base not in _LEGACY_HEADING_SPACING_PT:
+        raise ValueError("Base font size must be one of 14, 16, ..., 42.")
+    spacing = legacy_heading_character_spacing_hmm(base)
+    styles = doc.getStyleFamilies().getByName("ParagraphStyles")
+    offsets = (10, 8, 6, 4, 2)
+    targets = []
+    for level, offset in enumerate(offsets, 1):
+        name = f"Heading {level}"
+        if not styles.hasByName(name):
+            continue
+        style = styles.getByName(name)
+        info = style.getPropertySetInfo()
+        required = ("CharHeight", "CharWeight", "CharEscapement", "CharKerning")
+        missing = [prop for prop in required if not info.hasPropertyByName(prop)]
+        if missing:
+            raise RuntimeError(f"{name} lacks Writer properties: {', '.join(missing)}")
+        targets.append((style, base + offset))
+    for style, size in targets:
+        style.setPropertyValue("CharHeight", float(size))
+        style.setPropertyValue("CharWeight", 150.0)
+        style.setPropertyValue("CharEscapement", 0)
+        style.setPropertyValue("CharKerning", spacing)
+    return {"heading_styles_updated": len(targets), "heading_character_spacing_hmm": spacing}
+
+
 def set_legacy_style_character_spacing(doc: Any, base_font_size: Any) -> dict[str, int]:
     """Apply legacy expanded character spacing to Normal and List Paragraph styles.
 
