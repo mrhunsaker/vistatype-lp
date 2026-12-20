@@ -709,6 +709,8 @@ if __name__ == "__main__":
 
 class TableBorderWidthTierTests(unittest.TestCase):
     def test_matches_legacy_point_width_tiers_in_hundredth_mm(self):
+        self.assertEqual(table_border_width_hmm(12), 18)
+        self.assertEqual(table_border_width_hmm(13), 18)
         self.assertEqual(table_border_width_hmm(14), 79)
         self.assertEqual(table_border_width_hmm(20), 79)
         self.assertEqual(table_border_width_hmm(22), 106)
