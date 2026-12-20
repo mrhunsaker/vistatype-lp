@@ -1222,6 +1222,22 @@ def fill_empty_table_cells(table: Any, replacement: str = "—") -> int:
     return changed
 
 
+
+def clean_table_cell_text(value: Any) -> str:
+    """Normalize plain table-cell text for legacy table-to-list workflows.
+
+    Converts tabs and manual line feeds to spaces, collapses repeated ordinary
+    spaces, and removes trailing paragraph terminators. Nonbreaking spaces and
+    other Unicode whitespace are preserved. This helper does not modify
+    character formatting, embedded objects, or nested tables.
+    """
+    if value is None:
+        return ""
+    text = str(value).rstrip("\\r\\n")
+    text = text.replace("\\t", " ").replace("\\n", " ")
+    return re.sub(r" {2,}", " ", text).strip(" ")
+
+
 def prepare_header_prefixed_table_list(rows: Sequence[Sequence[Any]],
                                             separator: str = " ") -> list[list[str]]:
     """Build row-major list records using row 1 as field labels.
