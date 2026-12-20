@@ -1200,6 +1200,20 @@ def legacy_table_cell_is_empty(value: Any) -> bool:
     """
     return len(("" if value is None else str(value)).strip(" ")) < 3
 
+
+def legacy_table_header_cell_is_empty(value: Any) -> bool:
+    """Model the legacy first-cell header validation on raw Word cell text.
+
+    The VBA routine removes the end-of-cell marker, CR, LF, and NBSP, then
+    applies ordinary-space Trim and tests whether any text remains. The input
+    must be the raw Word-style range string; this helper does not inspect
+    embedded objects or Writer cell contents.
+    """
+    text = "" if value is None else str(value)
+    for character in ("\\x07", "\\r", "\\n", "\\u00a0"):
+        text = text.replace(character, "")
+    return not text.strip(" ")
+
 def fill_empty_table_cells(table: Any, replacement: str = "—") -> int:
     """Fill blank cells in a Writer table and return the number changed.
 
