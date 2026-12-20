@@ -1488,6 +1488,47 @@ _LEGACY_HEADING_SPACING_PT = {
 }
 
 
+_LEGACY_UNIFIED_STYLE_NAMES = (
+    "Text Blue", "Text Green", "Text Orange", "Text Red", "Text Violet",
+    "Box Blue", "Box Orange", "Box Red", "Box Violet", "Box White",
+    "Words Aqua", "Words Black", "Words Blue", "Words Green",
+    "Words Pink", "Words Tan", "Words Yellow",
+    "Para Aqua", "Para Black", "Para Black Inverted",
+    "Para Blue", "Para Green", "Para Tan", "Para Yellow",
+    "TOC 1", "TOC 2", "TOC 3", "TOC 4", "TOC 5",
+    "Print Pg Num", "Normal", "List Paragraph",
+)
+
+
+def set_legacy_unified_style_font_sizes(doc: Any, base_font_size: Any) -> dict[str, int]:
+    """Set base font size on the legacy unified custom style family.
+
+    Word's Normal maps to Writer's Default Paragraph Style. Missing optional
+    custom styles are skipped, allowing documents without the full template.
+    """
+    try:
+        base = float(base_font_size)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Base font size must be numeric.") from exc
+    if not 12 <= base <= 72:
+        raise ValueError("Base font size must be between 12 and 72 points.")
+    styles = doc.getStyleFamilies().getByName("ParagraphStyles")
+    names = tuple("Default Paragraph Style" if name == "Normal" else name
+                  for name in _LEGACY_UNIFIED_STYLE_NAMES)
+    targets = []
+    for name in names:
+        if not styles.hasByName(name):
+            continue
+        style = styles.getByName(name)
+        info = style.getPropertySetInfo()
+        if not info.hasPropertyByName("CharHeight"):
+            raise RuntimeError(f"CharHeight is unavailable on paragraph style {name}.")
+        targets.append(style)
+    for style in targets:
+        style.setPropertyValue("CharHeight", base)
+    return {"styles_updated": len(targets), "base_font_size": int(base) if base.is_integer() else base}
+
+
 def legacy_heading_character_spacing_hmm(base_font_size: Any) -> int:
     """Convert the legacy heading character-spacing tier to Writer units."""
     try:
