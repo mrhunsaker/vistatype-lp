@@ -827,6 +827,26 @@ def fill_empty_cells_in_table(doc: Any, table: Any, replacement: str = "—") ->
     return fill_empty_table_cells(table, replacement)
 
 
+def reflow_table_cells(values: Sequence[Any], requested_columns: int,
+                      empty_value: Any = "") -> list[list[Any]]:
+    """Arrange cell values in row-major order across a new column count.
+
+    Models the cell ordering used by the legacy pseudo-column conversion;
+    it does not copy Writer formatting or embedded objects.
+    """
+    if isinstance(requested_columns, bool) or not isinstance(requested_columns, int):
+        raise ValueError("requested_columns must be a positive integer.")
+    if requested_columns <= 0:
+        raise ValueError("requested_columns must be a positive integer.")
+    items = list(values)
+    if not items:
+        return []
+    rows = (len(items) + requested_columns - 1) // requested_columns
+    padded = items + [empty_value] * (rows * requested_columns - len(items))
+    return [padded[index:index + requested_columns]
+            for index in range(0, len(padded), requested_columns)]
+
+
 def convert_table_to_accessible_list(doc: Any, table: Any,
                                      separator: str = " — ") -> int:
     """Flatten a simple unmerged table into row-oriented paragraphs.
