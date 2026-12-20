@@ -73,6 +73,7 @@ The implementation lives in `python/vistatype_lp/conversions.py`. All functions 
 | `table_cells_to_column_text(values)` | Pure row-major table-cell to paragraph text conversion. |
 | `writer_table_to_column_text(doc, table)` | Replace a simple table with paragraph text; does not apply page columns. |
 | `prepare_header_prefixed_table_list(rows, separator=" ")` | Pure header-prefix transformation for row/column-header table-to-list conversion. |
+| `build_table_transcriber_note(conversion, empty_cell_replacement=None)` | Build the exact legacy note text for list conversion or transposition, optionally disclosing em-dash or `N/A` cell replacement. Does not insert or style a Writer paragraph. |
 | `normalize_legacy_list_item_text(value)` | Normalize materialized legacy list item text. |
 | `materialize_list_label(label, item_text, separator=" ")` | Combine a rendered list label with item text. |
 | `materialize_list_items(items, separator=" ")` | Purely materialize a sequence of rendered list labels and text. |
