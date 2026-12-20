@@ -322,6 +322,12 @@ The border-width helper now handles the sub-14 pt case explicitly. The legacy ta
 - Added regression tests for all tier values, unsupported inputs, and filtering to List Paragraph.
 - Runtime caveats: no LibreOffice UNO runtime is available here. Property availability, imported DOCX paragraph style behavior, and write/readback semantics remain unverified. The adapter currently does not provide rollback if a later paragraph write fails.
 
+### Legacy character-spacing normalization
+- Added `legacy_character_spacing_hmm(base_font_size)` with all 15 exact Word spacing tiers from `Lp_Normalize_Styles`, converted from points to Writer 1/100 mm.
+- Added `set_legacy_style_character_spacing(doc, base_font_size)`, applying Writer `CharKerning` to `Default Paragraph Style` (the Writer equivalent of Word Normal) and `List Paragraph` when present.
+- Unsupported font sizes are rejected. Tests cover all conversion tiers and a mocked style-family adapter.
+- Runtime caveats: Writer `CharKerning` units/property behavior and DOCX-import style mapping have not been verified in a live LibreOffice runtime. This adapter applies to style definitions and does not reproduce Word's `AutomaticallyUpdate` toggle semantics. A failure during the second style write could leave the first style changed.
+
 ### Style-level border and list-layout audit
 
 A closer comparison of `Lp_Normalize_Styles` confirms additional work outside table borders. The Word routine applies the selected border tier to six named box paragraph styles ("Box Black", "Box Blue", "Box Orange", "Box Red", "Box Violet", and "Box White") when in use, with distinct paragraph-border distances; it also removes left/right borders and applies top/bottom borders to the "Print Pg Num" paragraph style. It separately adjusts the first-line indent of "List Paragraph" across the 14–42 pt base-size choices and applies paragraph space-after at document-story level.
