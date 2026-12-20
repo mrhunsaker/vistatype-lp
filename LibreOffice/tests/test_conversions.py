@@ -27,6 +27,7 @@ from vistatype_lp.conversions import (
     collapse_multiple_blank_paragraphs,
     normalize_legacy_hyphen_text,
     normalize_legacy_dash_text,
+    convert_writer_lists_to_text,
 )
 
 
@@ -399,6 +400,69 @@ class WriterListMaterializationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             materialize_list_items([("only-label",)])
 
+
+
+class WriterListAdapterRollbackTests(unittest.TestCase):
+    class PropertyInfo:
+        def hasPropertyByName(self, name):
+            return name == "NumberingStyleName"
+
+    class Paragraph:
+        def __init__(self, value, label, style="Numbering 123"):
+            self.value = value
+            self.label = label
+            self.style = style
+            self.fail_clear = False
+            self.props = {"NumberingStyleName": style}
+        def supportsService(self, name):
+            return name == "com.sun.star.text.Paragraph"
+        @property
+        def NumberingIsNumber(self):
+            return bool(self.style)
+        def getPropertyValue(self, name):
+            if name == "ListLabelString":
+                return self.label
+            if name == "NumberingStyleName":
+                return self.style
+            raise KeyError(name)
+        def setPropertyValue(self, name, value):
+            if name == "NumberingStyleName" and value == "" and self.fail_clear:
+                raise RuntimeError("simulated UNO failure")
+            self.style = value
+        def getPropertySetInfo(self):
+            return WriterListAdapterRollbackTests.PropertyInfo()
+        def getString(self):
+            return self.value
+        def setString(self, value):
+            self.value = value
+
+    class Doc:
+        def __init__(self, paragraphs):
+            self.paragraphs = paragraphs
+        def getText(self):
+            return self
+        def createEnumeration(self):
+            return iter_enum(self.paragraphs)
+
+    def test_failure_rolls_back_text_and_numbering_for_all_items(self):
+        first = self.Paragraph("First", "1.")
+        second = self.Paragraph("Second", "2.")
+        second.fail_clear = True
+        doc = self.Doc([first, second])
+        with self.assertRaisesRegex(RuntimeError, "rolled back"):
+            convert_writer_lists_to_text(doc)
+        self.assertEqual((first.value, first.style), ("First", "Numbering 123"))
+        self.assertEqual((second.value, second.style), ("Second", "Numbering 123"))
+
+    def test_success_materializes_labels_and_clears_numbering(self):
+        first = self.Paragraph("First", "1.")
+        second = self.Paragraph("Second", "2.")
+        result = convert_writer_lists_to_text(self.Doc([first, second]))
+        self.assertEqual(result, {"list_items_converted": 2})
+        self.assertEqual(first.value, "1. First")
+        self.assertEqual(second.value, "2. Second")
+        self.assertEqual(first.style, "")
+        self.assertEqual(second.style, "")
 
 if __name__ == "__main__":
     unittest.main()
