@@ -39,6 +39,7 @@ from vistatype_lp.conversions import (
     normalize_materialized_list_items,
     materialize_list_label,
     materialize_list_items,
+    table_border_width_hmm,
 )
 
 
@@ -703,3 +704,18 @@ class CompactFractionParityTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TableBorderWidthTierTests(unittest.TestCase):
+    def test_matches_legacy_point_width_tiers_in_hundredth_mm(self):
+        self.assertEqual(table_border_width_hmm(14), 79)
+        self.assertEqual(table_border_width_hmm(20), 79)
+        self.assertEqual(table_border_width_hmm(22), 106)
+        self.assertEqual(table_border_width_hmm(28), 106)
+        self.assertEqual(table_border_width_hmm(30), 159)
+        self.assertEqual(table_border_width_hmm(36), 159)
+        self.assertEqual(table_border_width_hmm(38), 212)
+        self.assertEqual(table_border_width_hmm(42), 212)
+
+    def test_accepts_numeric_font_size_inputs(self):
+        self.assertEqual(table_border_width_hmm("18"), 79)
