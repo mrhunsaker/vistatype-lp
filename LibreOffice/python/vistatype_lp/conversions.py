@@ -1223,9 +1223,9 @@ def normalize_legacy_list_item_text(value: str) -> str:
     """
     if not isinstance(value, str):
         raise TypeError("List item text must be a string.")
-    value = value.replace("\\uf0b7", "• ").replace("\\uf0fc", "• ")
+    value = value.replace("\\uf0b7", "•").replace("\\uf0fc", "•")
     value = re.sub(r"^([•])\\t+", r"\\1 ", value)
-    value = re.sub(r"^((?:[A-Za-z]+\\)|[0-9]+[.)]|[A-Za-z]\\.) )\\t+", r"\\1 ", value)
+    value = re.sub(r"^((?:[A-Za-z]+\\)|[0-9]+[.)]|[A-Za-z]\\.))\\t+", r"\\1 ", value)
     return re.sub(r" {2,}", " ", value)
 
 
