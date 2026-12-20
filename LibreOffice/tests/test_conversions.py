@@ -52,6 +52,14 @@ from vistatype_lp.conversions import (
     materialize_list_items,
     table_border_width_hmm,
     page_style_content_area_hmm,
+    prepare_header_prefixed_table_list,
+    convert_hyperlinks_to_text,
+    legacy_box_paragraph_border_spec,
+    legacy_print_page_border_spec,
+    remove_tab_space_combinations,
+    table_cells_to_column_text,
+    reflow_table_cells,
+    reflow_writer_table,
 )
 
 
