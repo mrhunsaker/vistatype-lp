@@ -1210,7 +1210,7 @@ def legacy_table_header_cell_is_empty(value: Any) -> bool:
     embedded objects or Writer cell contents.
     """
     text = "" if value is None else str(value)
-    for character in ("\\x07", "\\r", "\\n", "\\u00a0"):
+    for character in ("\x07", "\r", "\n", "\u00a0"):
         text = text.replace(character, "")
     return not text.strip(" ")
 
