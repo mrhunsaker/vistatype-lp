@@ -129,3 +129,10 @@ functions until fixture-based validation establishes safe defaults.
 
 - Moved the `unittest.main()` guard to the end of `test_conversions.py`, ensuring all appended test classes are defined before direct script execution starts test discovery.
 - Exported `strip_mailto_prefix` from the package root so callers can use the same normalization rule independently of the Writer adapter.
+
+
+### Legacy body-style normalization coverage
+
+- Expanded Writer paragraph-style normalization to include the full set of body-text and indent variants explicitly handled by the legacy Word macro: Body Text 3, both Body Text First Indent variants, and Body Text Indent variants 1–3.
+- The mapping remains intentionally limited to body-style aliases. Heading, list, and semantic styles are not reassigned.
+- Added a regression test asserting the alias set is present. Actual Writer style enumeration and imported-document behavior still require UNO runtime validation.
