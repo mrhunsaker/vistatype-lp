@@ -181,3 +181,10 @@ functions until fixture-based validation establishes safe defaults.
 - Corrected convert_hyperlinks_to_text to distinguish internal Writer URL fields (nonempty SubURL, preserving their visible label) from external links (replacing the label with the URL address), matching the legacy Word routine.
 - Added a case-insensitive document-wide mailto: removal stage and mocked tests for internal versus external links.
 - The adapter fails closed for URL fields that do not expose SubURL, rather than guessing link type. Writer URL-field property availability, field unlinking semantics, and text-field replacement behavior still require live UNO verification.
+
+
+### Tab/space combination parity correction
+
+- Corrected `remove_tab_space_combinations` to delete adjacent runs of ordinary spaces and tabs in either order, matching the legacy Word wildcard macro.
+- The previous Writer implementation replaced those runs with a single space; the legacy macro deletes the combinations.
+- Added mocked find/replace descriptor coverage for both patterns. Writer regular-expression behavior and formatting preservation still require live UNO verification.
