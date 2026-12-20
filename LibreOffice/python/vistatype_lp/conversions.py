@@ -56,18 +56,18 @@ def clean_toc_text(doc: Any) -> dict[str, int]:
     """
     counts: dict[str, int] = {}
     literal_rules = (
-        ("\\u2666", ""),       # diamond marker
+        ("\u2666", ""),       # diamond marker
         ("*", ""),
-        ("\\u2026", ""),       # ellipsis
-        ("\\u00ad", ""),       # soft hyphen
-        ("\\u200b", ""),       # zero-width space
-        ("\\u200c", ""),       # zero-width non-joiner
-        ("\\u200d", ""),       # zero-width joiner
-        ("\\u2013", "-"),      # en dash
-        ("\\u2014", "-"),      # em dash
-        ("\\u00b7", ""),       # middle dot
-        ("\\ufb01", "fi"),     # fi ligature
-        ("\\ufb02", "fl"),     # fl ligature
+        ("\u2026", ""),       # ellipsis
+        ("\u00ad", ""),       # soft hyphen
+        ("\u200b", ""),       # zero-width space
+        ("\u200c", ""),       # zero-width non-joiner
+        ("\u200d", ""),       # zero-width joiner
+        ("\u2013", "-"),      # en dash
+        ("\u2014", "-"),      # em dash
+        ("\u00b7", ""),       # middle dot
+        ("\ufb01", "fi"),     # fi ligature
+        ("\ufb02", "fl"),     # fl ligature
     )
     total = 0
     for source, target in literal_rules:
@@ -78,7 +78,7 @@ def clean_toc_text(doc: Any) -> dict[str, int]:
     counts["space_after_paragraph"] = _replace_all(doc, "^ +", "", regex=True)
     counts["space_before_paragraph"] = _replace_all(doc, " +$", "", regex=True)
     counts["bullet_markers"] = _replace_all(
-        doc, "[\\u2022\\u2023\\u25aa\\u25e6\\u25cf\\u25cb\\uf0b7]", "",
+        doc, "[\u2022\u2023\u25aa\u25e6\u25cf\u25cb\uf0b7]", "",
         regex=True)
     # NBSP is replaced paragraph-by-paragraph to preserve page-number styling.
     nb_count = 0
@@ -91,9 +91,9 @@ def clean_toc_text(doc: Any) -> dict[str, int]:
             if paragraph.getPropertyValue("ParaStyleName") == "Print Pg Num":
                 continue
             value = paragraph.getString()
-            occurrences = value.count("\\u00a0")
+            occurrences = value.count("\u00a0")
             if occurrences:
-                paragraph.setString(value.replace("\\u00a0", " "))
+                paragraph.setString(value.replace("\u00a0", " "))
                 nb_count += occurrences
         except Exception:
             continue
@@ -277,7 +277,7 @@ def toggle_paragraph_space_after(paragraph: Any,
 
 def is_blank_paragraph_mark_text(value: str) -> bool:
     """Match the legacy VBA blank-paragraph test: remove CR and trim spaces only."""
-    return value.replace("\\r", "").strip(" ") == ""
+    return value.replace("\r", "").strip(" ") == ""
 
 
 def collapse_multiple_blank_paragraphs(paragraphs: Any) -> tuple[list[str], int]:
@@ -315,12 +315,12 @@ def replace_manual_line_breaks(doc: Any, replacement: str = " ") -> int:
 
 
 def delete_zero_width_spaces(doc: Any) -> int:
-    return _replace_all(doc, "\\u200b", "", regex=False)
+    return _replace_all(doc, "\u200b", "", regex=False)
 
 
 def replace_nonbreaking_spaces(doc: Any) -> int:
     """Replace NBSPs with ordinary spaces; does not alter table structure."""
-    return _replace_all(doc, "\\u00a0", " ", regex=False)
+    return _replace_all(doc, "\u00a0", " ", regex=False)
 
 
 def convert_hyperlinks_to_text(doc: Any) -> int:
@@ -669,7 +669,7 @@ def convert_horizontal_lists_to_vertical(doc: Any) -> int:
             text = anchor.getText()
             cursor = text.createTextCursorByRange(anchor.getStart())
             cursor.gotoRange(anchor.getEnd(), True)
-            cursor.setString("\\n".join(values))
+            cursor.setString("\n".join(values))
             changed += 1
         except Exception:
             continue
@@ -707,7 +707,7 @@ def convert_table_to_accessible_list(doc: Any, table: Any,
     text = anchor.getText()
     cursor = text.createTextCursorByRange(anchor.getStart())
     cursor.gotoRange(anchor.getEnd(), True)
-    cursor.setString("\\n".join(values))
+    cursor.setString("\n".join(values))
     return len(values)
 
 
@@ -800,7 +800,7 @@ def remove_spaces_before_punctuation(doc: Any) -> int:
 
 def normalize_legacy_hyphen_text(value: str) -> str:
     """Apply the legacy hyphen cleanup to text without changing paragraph breaks."""
-    value = value.replace("\\u00ad", "")
+    value = value.replace("\u00ad", "")
     value = re.sub(r" *-{2,} *", "-", value)
     return re.sub(r" *- *", "-", value)
 
@@ -820,7 +820,7 @@ def normalize_legacy_hyphens(doc: Any) -> int:
     around hyphens are normalized. This is distinct from the accessibility
     spacing normalizer below.
     """
-    count = _replace_all(doc, "\\u00ad", "", regex=False)
+    count = _replace_all(doc, "\u00ad", "", regex=False)
     count += _replace_all(doc, r" *-{2,} *", "-", regex=True)
     return count + _replace_all(doc, r" *- *", "-", regex=True)
 
@@ -856,7 +856,7 @@ def remove_tab_space_combinations(doc: Any) -> int:
 
 def delete_square_bullet_characters(doc: Any) -> int:
     count = 0
-    for char in ("▪", "▫", "■", "□", "◾", "◽", "\\uf0b7"):
+    for char in ("▪", "▫", "■", "□", "◾", "◽", "\uf0b7"):
         count += _replace_all(doc, char, "", regex=False)
     return count
 
@@ -1081,7 +1081,7 @@ _REFERENCE_PAGE_PATTERNS = (
 
 def normalize_reference_page_candidate(value: str) -> str:
     """Return trimmed candidate text with a leading existing $pg tag removed."""
-    text = str(value).strip().rstrip("\\r\\n")
+    text = str(value).strip().rstrip("\r\n")
     if text.startswith("$pg"):
         text = text[3:].strip()
     return text
@@ -1243,9 +1243,9 @@ def normalize_legacy_list_item_text(value: str) -> str:
     """
     if not isinstance(value, str):
         raise TypeError("List item text must be a string.")
-    value = value.replace("\\uf0b7", "•").replace("\\uf0fc", "•")
-    value = re.sub(r"^([•])\\t+", r"\\1 ", value)
-    value = re.sub(r"^((?:[A-Za-z]+\\)|[0-9]+[.)]|[A-Za-z]\\.))\\t+", r"\\1 ", value)
+    value = value.replace("\uf0b7", "•").replace("\uf0fc", "•")
+    value = re.sub(r"^([•])\t+", r"\1 ", value)
+    value = re.sub(r"^((?:[A-Za-z]+\)|[0-9]+[.)]|[A-Za-z]\.))\t+", r"\1 ", value)
     return re.sub(r" {2,}", " ", value)
 
 
