@@ -107,7 +107,8 @@ functions until fixture-based validation establishes safe defaults.
 - Hyphen cleanup removes soft hyphens, collapses repeated hyphens, and removes adjacent ASCII spaces.
 - En-dash and em-dash cleanup each collapse repeated glyphs and remove adjacent ASCII spaces, matching the original VBA routines rather than the separate accessibility-oriented spacing normalizer.
 - Added unit tests for the transformations and invalid dash arguments.
-- These are pure helpers; Writer adapters and live UNO verification remain outstanding. Existing document-wide normalizers were not changed.
+- Added Writer adapters `normalize_legacy_hyphens` and `normalize_legacy_dashes` using Writer find/replace operations, with mocked descriptor tests.
+- These adapters are distinct from the existing accessibility-oriented document normalizers. Regex behavior and formatting preservation still require live UNO verification.
 
 
 ### Legacy Word square-bullet compatibility
