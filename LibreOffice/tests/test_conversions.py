@@ -347,5 +347,22 @@ class MailtoPrefixTests(unittest.TestCase):
         self.assertEqual(strip_mailto_prefix("editor@example.org"), "editor@example.org")
 
 
+class TestLegacyBodyStyleAliases(unittest.TestCase):
+    def test_normalization_aliases_cover_legacy_body_styles(self):
+        import inspect
+        from vistatype_lp.conversions import normalize_paragraph_styles
+
+        source = inspect.getsource(normalize_paragraph_styles)
+        expected = (
+            "Body Text", "Body Text 2", "Body Text 3",
+            "Body Text First Indent", "Body Text First Indent 2",
+            "Body Text Indent", "Body Text Indent 2", "Body Text Indent 3",
+            "Normal (Web)", "Plain Text", "HTML Address",
+            "Normal Indent", "Normal Indent 2",
+        )
+        for style_name in expected:
+            self.assertIn(style_name, source)
+
+
 if __name__ == "__main__":
     unittest.main()
