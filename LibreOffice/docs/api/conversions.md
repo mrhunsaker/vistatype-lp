@@ -96,6 +96,12 @@ The implementation lives in `python/vistatype_lp/conversions.py`. All functions 
 | `format_tagged_reference_page_text(value)` | Build duplicated print-page marker text. |
 | `format_tagged_reference_page_paragraphs(doc, style_name="Print Pg Num")` | Apply the basic Writer print-page paragraph layout. |
 
+## Table text cleanup
+
+| Function | Purpose |
+|---|---|
+| `clean_table_cell_text(value)` | Purely normalize plain cell text: tabs and manual line feeds become spaces, repeated ordinary spaces collapse, and trailing paragraph terminators are removed. NBSPs are preserved. Formatting and embedded objects are outside its scope. |
+
 ## ABBYY/OCR cleanup and graphics
 
 | Function | Purpose |
