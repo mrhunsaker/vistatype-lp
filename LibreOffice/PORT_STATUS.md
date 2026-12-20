@@ -136,3 +136,11 @@ functions until fixture-based validation establishes safe defaults.
 - Expanded Writer paragraph-style normalization to include the full set of body-text and indent variants explicitly handled by the legacy Word macro: Body Text 3, both Body Text First Indent variants, and Body Text Indent variants 1–3.
 - The mapping remains intentionally limited to body-style aliases. Heading, list, and semantic styles are not reassigned.
 - Added a regression test asserting the alias set is present. Actual Writer style enumeration and imported-document behavior still require UNO runtime validation.
+
+
+### Automatic-list conversion groundwork
+
+- Added pure normalization for list labels already materialized as text.
+- Translates legacy Symbol U+F0B7 and Wingdings U+F0FC bullets to a standard bullet, normalizes label-to-body tabs for recognized bullet/number/letter labels, and collapses repeated spaces.
+- Added a sequence helper and regression tests.
+- This is not full automatic-list conversion. Obtaining Writer's rendered hierarchical numbering labels and safely removing numbering metadata still requires UNO integration tests. Nested outline numbering, restart rules, and label formatting remain open.
