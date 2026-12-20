@@ -339,3 +339,11 @@ class LegacySquareBulletCompatibilityTests(unittest.TestCase):
         self.assertGreaterEqual(removed, 1)
         self.assertNotIn("\\uf0b7", doc.value)
         self.assertIn("keep", doc.value)
+
+
+class MailtoPrefixTests(unittest.TestCase):
+    def test_removes_only_leading_mailto_scheme(self):
+        self.assertEqual(strip_mailto_prefix("mailto:editor@example.org"), "editor@example.org")
+        self.assertEqual(strip_mailto_prefix("MAILTO:editor@example.org"), "editor@example.org")
+        self.assertEqual(strip_mailto_prefix("https://example.org/mailto:test"), "https://example.org/mailto:test")
+        self.assertEqual(strip_mailto_prefix("editor@example.org"), "editor@example.org")
