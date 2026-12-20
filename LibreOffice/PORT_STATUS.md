@@ -123,3 +123,9 @@ functions until fixture-based validation establishes safe defaults.
 - This matches the legacy macro's final removal of the `mailto:` scheme without removing matching text from unrelated URLs or the middle of an address.
 - Added tests for lowercase, uppercase, non-leading occurrences, and plain addresses.
 - Writer URL-field mutation remains subject to live UNO validation.
+
+
+### Test discovery maintenance
+
+- Moved the `unittest.main()` guard to the end of `test_conversions.py`, ensuring all appended test classes are defined before direct script execution starts test discovery.
+- Exported `strip_mailto_prefix` from the package root so callers can use the same normalization rule independently of the Writer adapter.
