@@ -5,6 +5,8 @@ This inventory tracks functional parity against the Word/VBA large-print macros.
 integration has been verified. No item in this file should be treated as
 production-validated until the Windows/Linux test matrix is completed.
 
+> **Live audit, 2026-12-21.** Running the functions in this file against LibreOffice 24.2.7 showed that "Initial implementation" does not mean "works": 0 of 28 live checks pass. The default pipeline `run_large_print_conversion` raises, `set_table_border_weights` removes borders, all table-replacement functions fail, and the graphics, hyperlink, small-caps, keep-with-next and custom-style cleanup functions do nothing. See [parity-audit](docs/parity-audit.md) and `bug_remediation.json`. Rows below are corrected as each issue is fixed.
+
 ## Reference-page tagging (partial)
 
 The port now includes pure helpers to normalize a candidate token, conservatively
@@ -74,8 +76,7 @@ documents before the port can claim broad functional parity:
 
 ## Validation blockers
 
-- No LibreOffice headless or GUI runtime was available in this development
-  session, so the Python test suite and UNO calls have not been executed.
+- The 2026-12-21 audit ran the code against a headless LibreOffice 24.2.7 on Linux (see `audit/live_probe.py`). Windows and the 26.8.x baseline are still untested, and the older notes in this file that say no runtime was available predate that audit.
 - The initial helper tests cover fill-in insertion semantics and empty-cell
   replacement using fakes; table transposition still needs dedicated mocked and
   live UNO tests.
@@ -212,6 +213,10 @@ functions until fixture-based validation establishes safe defaults.
 - Completed the Unicode fraction map after comparing the entire legacy VBA routine. The Writer map now includes 1/7 (U+2150), 1/9 (U+2151), and 1/10 (U+2152), which were previously omitted.
 - Added a mocked regression test asserting all 18 glyph-to-text replacements from the legacy macro. Writer replacement behavior and character-formatting preservation still need live UNO validation.
 
+
+### Correction (2026-12-21): header/footer removal
+
+The note below that disabled header/footer content "remains stored" is wrong for LibreOffice 24.2: setting `HeaderIsOn` to false discards the header text and re-enabling shows an empty header. `remove_headers_and_footers` is therefore destructive, like the VBA macro (BUG-024).
 
 ### Further legacy style and paragraph-cleanup audit
 

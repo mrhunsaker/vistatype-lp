@@ -1,0 +1,6 @@
+# Zensical/MkDocs build output (never commit)
+site/
+
+# Python bytecode
+__pycache__/
+*.pyc

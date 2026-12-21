@@ -42,4 +42,4 @@ The site is generated in `site/`, which is a build artifact and should not be co
 
 ## GitHub Pages
 
-The intended site URL is `https://mrhunsaker.github.io/vistatype-lp/`. GitHub Pages deployment requires a repository-root GitHub Actions workflow or an equivalent Pages build configuration. The LibreOffice port keeps its files under `LibreOffice/`; therefore the deployment workflow must be added at repository root as repository-level infrastructure before publishing. Configure Pages to use GitHub Actions after that workflow is present.
+The site URL is `https://mrhunsaker.github.io/vistatype-lp-for-libreoffice/`. The repository-root workflow `.github/workflows/docs.yml` builds this documentation with Zensical on every change under `LibreOffice/` and, on `main`, deploys it to GitHub Pages. Pages must be set to **GitHub Actions** as its build and deployment source in the repository settings.

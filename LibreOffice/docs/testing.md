@@ -26,6 +26,20 @@ Minimum coverage:
 
 Run Windows and Linux separately. Record LibreOffice version, operating system, fixture identity, and whether each assertion passed.
 
+## Running the live audit checks
+
+`audit/live_probe.py` runs one check per issue id in `bug_remediation.json` against a real headless LibreOffice and prints PASS (correct behavior) or FAIL:
+
+```bash
+sudo apt install libreoffice-writer python3-uno   # Debian/Ubuntu
+cd LibreOffice
+python audit/live_probe.py                 # starts its own soffice
+python audit/live_probe.py --only BUG-001  # one check
+python audit/summarize_remediation.py      # validates bug_remediation.json
+```
+
+At the 2026-12-21 audit 0 of 28 checks passed while all 104 unit tests passed. That gap is the reason mocks alone are not accepted as evidence. Mocks must reject unknown property names, wrong argument order and nonexistent style names. Static checks: `ruff check python tests`.
+
 ## Status vocabulary
 
 - **Pure-tested** — deterministic helper has automated tests.

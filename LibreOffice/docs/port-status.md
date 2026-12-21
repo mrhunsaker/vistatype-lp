@@ -1,6 +1,9 @@
 # Port status
 
-This is a concise public-facing status view. The detailed implementation inventory remains in [PORT_STATUS.md](../PORT_STATUS.md).
+!!! warning "Live audit, 2026-12-21"
+    Against LibreOffice 24.2.7, 0 of 28 live checks pass. "Initial functions implemented" below means source exists, not that it works. See the [parity audit](parity-audit.md).
+
+This is a concise public-facing status view. The detailed implementation inventory remains in [PORT_STATUS.md](https://github.com/mrhunsaker/vistatype-lp-for-libreoffice/blob/main/LibreOffice/PORT_STATUS.md).
 
 | Area | Current state | Important limitation |
 |---|---|---|
@@ -20,7 +23,9 @@ GitHub Actions now builds the Zensical site on documentation changes and deploys
 
 ## Table conversion groundwork
 
-The pure `legacy_table_cell_is_empty(value)` helper models the Word empty-cell fill threshold; `legacy_table_header_cell_is_empty(value)` models the separate first-cell header validation rule. Both accept raw Word-style cell-range text, not Writer cells. The Writer `fill_empty_table_cells(...)` operation intentionally retains its separate trimmed-text predicate, so parity is not yet exact.\n\nThe pure `prepare_final_column_group_paragraphs(paragraphs)` helper models the legacy final-column blank-line separator rule, including NBSP-to-space conversion for blank detection, retaining one paragraph, and appending a separator after content. It does not apply paragraph styles or operate on Writer cell-end markers. The pure `build_table_transcriber_note(...)` helper similarly provides note text only; Writer insertion and styling remain outstanding.
+The pure `legacy_table_cell_is_empty(value)` helper models the Word empty-cell fill threshold; `legacy_table_header_cell_is_empty(value)` models the separate first-cell header validation rule. Both accept raw Word-style cell-range text, not Writer cells. The Writer `fill_empty_table_cells(...)` operation intentionally retains its separate trimmed-text predicate, so parity is not yet exact.
+
+The pure `prepare_final_column_group_paragraphs(paragraphs)` helper models the legacy final-column blank-line separator rule, including NBSP-to-space conversion for blank detection, retaining one paragraph, and appending a separator after content. It does not apply paragraph styles or operate on Writer cell-end markers. The pure `build_table_transcriber_note(...)` helper similarly provides note text only; Writer insertion and styling remain outstanding.
 
 ## Validation rule
 

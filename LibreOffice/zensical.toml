@@ -12,7 +12,8 @@ nav = [
   { "Development" = [
     { "Architecture" = "architecture.md" },
     { "Testing" = "testing.md" },
-    { "Port status" = "port-status.md" }
+    { "Port status" = "port-status.md" },
+    { "Parity audit" = "parity-audit.md" }
   ] }
 ]
 

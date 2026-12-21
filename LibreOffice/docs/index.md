@@ -16,6 +16,7 @@ The conversion library is under active development. A Python function existing i
 - [Table conversion audit](guides/table-conversions.md)
 - [Architecture and runtime model](architecture.md)
 - [Validation and testing](testing.md)
+- [Parity audit and known bugs](parity-audit.md)
 
 ## Design principles
 

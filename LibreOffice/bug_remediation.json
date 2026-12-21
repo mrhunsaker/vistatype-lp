@@ -1,0 +1,3815 @@
+{
+  "schema_version": "1.0",
+  "title": "VistaType LP for LibreOffice - bug remediation and parity-gap prompt",
+  "generated": "2026-12-21",
+  "audited_commit": "86d2d85 (main) fast-forwarded into feature/libreoffice-port",
+  "audited_against": "LibreOffice 24.2.7 headless on Linux, pyuno from python3-uno 24.2.7, Python 3.12.3; VBA source src/vba/LPandBrlMacros.bas (17,237 lines)",
+  "audit_method": [
+    "Static read of LibreOffice/python/vistatype_lp (conversions.py 2,029 lines, large_print.py, macros.py) and tests",
+    "Line-by-line comparison with the VBA routines named under vba_reference",
+    "Live execution of each function against real Writer documents through UNO (audit/live_probe.py)",
+    "ruff/pyflakes static analysis",
+    "zensical docs build"
+  ],
+  "baseline": {
+    "unit_tests": "104 pass (fakes only)",
+    "live_probe": "0/28 checks pass (python LibreOffice/audit/live_probe.py)",
+    "docs_build": "2 broken links (DOC-001)",
+    "bugs_by_severity": {
+      "critical": 3,
+      "high": 14,
+      "medium": 10,
+      "low": 3
+    },
+    "vba_coverage_by_status": {
+      "not-ported": 52,
+      "ported-broken": 17,
+      "ported-working": 10,
+      "out-of-scope": 24,
+      "partial": 22,
+      "pure-only": 6,
+      "ported-unverified-live": 4
+    },
+    "vba_subs_audited": 135
+  },
+  "agent_instructions": {
+    "role": "You are fixing the LibreOffice port of VistaType LP. Work through the items below, smallest dependency first. Do not rely on the unit tests alone: they use fakes that hid these bugs.",
+    "scope_rules": [
+      "Make ALL edits on the git branch feature/libreoffice-port. Do not use main. The owner opens a pull request from this branch.",
+      "Edit only files under LibreOffice/ (the Word/VBA sources are read-only reference). If a fix needs a file outside LibreOffice/ (for example .github/workflows), do not edit it: write the proposed change in the item's resolution field and ask the owner.",
+      "Never push unless the owner explicitly says 'push'. Commit locally in small focused commits (one issue per commit where possible)."
+    ],
+    "environment": [
+      "Linux: apt install libreoffice-writer python3-uno (add libreoffice-script-provider-python to test macros). Start a listener: soffice --headless --invisible --norestore --accept='socket,host=localhost,port=2002;urp;'",
+      "Run the live checks: cd LibreOffice && python audit/live_probe.py --port 2002 (or without --port to let it start soffice). PASS means correct behavior.",
+      "Run unit tests: cd LibreOffice && PYTHONPATH=python python -m unittest discover -s tests -v",
+      "Build docs: cd LibreOffice && pip install -r requirements-docs.txt && zensical build (must report no issues)"
+    ],
+    "uno_facts_learned": [
+      "com.sun.star.style.LineSpacingMode and CaseMap are constants groups: use uno.getConstantByName(...), never uno.Enum.",
+      "TextContentAnchorType IS an enum (uno.Enum works).",
+      "XTextTable.initialize(nRows, nColumns).",
+      "Body text enumeration yields only paragraphs and tables. Graphics: doc.getGraphicObjects(); frames: doc.getTextFrames(); cells: table.getCellByName(); headers: page style HeaderText.",
+      "table.getAnchor() is unusable for locating a table; use the neighboring paragraph from the body enumeration.",
+      "'\\n' in insertString/setString is a soft line break; '\\r' (or insertControlCharacter PARAGRAPH_BREAK) is a paragraph break.",
+      "Keep-with-next is ParaKeepTogether. ParaSplit is keep-lines-together.",
+      "Style.isUserDefined() is a method. Writer style names: 'Default Paragraph Style' (Standard), 'Text body' (UI 'Body Text'), 'Contents n' (not 'TOC n'). There is no 'Normal'.",
+      "Table borders: use TableBorder2/BorderLine2 and set OuterLineWidth as well as LineWidth.",
+      "Hyperlinks are HyperLinkURL character attributes, not TextField.URL.",
+      "Disabling a page-style header (HeaderIsOn=False) discards its content."
+    ],
+    "per_item_procedure": [
+      "1. Read the item (description, evidence, expected_behavior, suggested_fix, vba_reference). Read the VBA routine named in vba_reference before changing behavior.",
+      "2. Run its verification_probe in audit/live_probe.py and confirm it FAILS (use --only <id>).",
+      "3. Implement the fix. Prefer shared helpers (style-name resolver, paragraph iterator, pt_to_hmm, paragraph insertion helper) over per-function patches.",
+      "4. Add or update tests: a LIVE test for every UNO-facing fix (tests/live/ or the probe), and correct any mock that encoded the wrong UNO behavior. Mocks must reject unknown property names and wrong argument order.",
+      "5. Re-run the probe: it must PASS. Run the unit tests and docs build.",
+      "6. Update documentation listed in docs_to_update (API pages, PORT_STATUS.md, docs/port-status.md, docs/parity-audit.md status table, testing.md). Change status wording from 'Initial implementation' only after live validation.",
+      "7. Add a dated entry to LibreOffice/CHANGELOG.md under the right heading (Fixed/Added/Changed), naming the issue id, files, behavior before/after and the verification run.",
+      "8. Mark the item complete IN THIS FILE (see completion_protocol), then commit (message: '<ID>: <summary>')."
+    ],
+    "completion_protocol": {
+      "description": "Every object in issues[] and gaps[] carries these fields. When an item is fixed, update the SAME object in this file; never delete items.",
+      "set_fields": {
+        "status": "complete",
+        "completed": true,
+        "completed_at": "YYYY-MM-DD",
+        "resolution": "one or two sentences: what changed and how it was verified (probe id, test names, LibreOffice version)",
+        "commit": "short git hash of the fixing commit (amend the file in a follow-up commit if the hash is only known afterwards)",
+        "changelog_entry": "heading/date reference of the entry you added to LibreOffice/CHANGELOG.md"
+      },
+      "allowed_status_values": [
+        "open",
+        "in_progress",
+        "complete",
+        "wont_fix",
+        "blocked"
+      ],
+      "rules": [
+        "Only set complete when the verification_probe passes (or, for gaps and docs, when the new/updated code, live test and documentation all exist).",
+        "wont_fix and blocked require a resolution explaining why and who decides.",
+        "If a fix changes the severity or reveals a new defect, add a NEW issue object (next free id) instead of editing the original description.",
+        "Keep summary counts correct: recompute summary after every change (python LibreOffice/audit/summarize_remediation.py).",
+        "An item that depends_on another may not be completed before its dependency."
+      ]
+    },
+    "recommended_order": [
+      "BUG-001",
+      "BUG-012",
+      "BUG-010",
+      "BUG-007",
+      "BUG-008",
+      "BUG-014",
+      "BUG-005",
+      "BUG-003",
+      "BUG-004",
+      "BUG-006",
+      "BUG-002",
+      "BUG-009",
+      "BUG-030",
+      "BUG-011",
+      "BUG-013",
+      "BUG-018",
+      "BUG-019",
+      "BUG-015",
+      "BUG-016",
+      "BUG-017",
+      "BUG-020",
+      "BUG-021",
+      "BUG-023",
+      "BUG-024",
+      "BUG-025",
+      "BUG-026",
+      "BUG-027",
+      "BUG-022",
+      "BUG-029",
+      "BUG-028"
+    ]
+  },
+  "issues": [
+    {
+      "id": "BUG-001",
+      "severity": "critical",
+      "category": "runtime-crash",
+      "title": "apply_large_print and run_large_print_conversion always raise in a live LibreOffice",
+      "locations": [
+        "LibreOffice/python/vistatype_lp/large_print.py:57 (_line_spacing)",
+        "LibreOffice/python/vistatype_lp/large_print.py:67 (apply_large_print)"
+      ],
+      "vba_reference": [],
+      "description": "_line_spacing builds a LineSpacing struct and assigns uno.Enum('com.sun.star.style.LineSpacingMode','PROP'). LineSpacingMode is a UNO constants group (short values), not an enum, so pyuno raises 'enum ... is unknown'. The function wraps it as RuntimeError('UNO runtime is required...'). apply_large_print is step 1 of run_large_print_conversion and of the macro entry points ApplyLargePrint18pt/24pt and RunLargePrintConversion18pt/24pt, so the whole documented pipeline is unusable. The exception also fires inside the style loop AFTER CharFontName/CharHeight were already written, leaving the Default Paragraph Style half-modified. Introduced by commit 82cd64c 'use UNO proportional line spacing enum' (that 'fix' is the bug).",
+      "evidence": "Live LibreOffice 24.2: uno.Enum('com.sun.star.style.LineSpacingMode','PROP') -> RuntimeException 'enum com.sun.star.style.LineSpacingMode is unknown'. uno.getConstantByName('com.sun.star.style.LineSpacingMode.PROP') -> 0 works. With _line_spacing monkeypatched the rest of apply_large_print and run_large_print_conversion run correctly.",
+      "expected_behavior": "apply_large_print(doc, 18) completes and sets 120% proportional spacing; failure (if any) leaves the document unchanged.",
+      "suggested_fix": "Use spacing.Mode = uno.getConstantByName('com.sun.star.style.LineSpacingMode.PROP') (value 0) and spacing.Height = percent. Build the struct once BEFORE any style mutation so a failure cannot leave partial changes. Do not convert the underlying exception into a misleading 'UNO runtime is required' message; chain it.",
+      "tests_required": [
+        "Live test: apply_large_print on a new document; assert ParaLineSpacing.Mode==0 and Height==120 on Default Paragraph Style.",
+        "Unit test with a fake uno module that raises on uno.Enum for constants groups so the mock can no longer hide this class of error."
+      ],
+      "docs_to_update": [
+        "LibreOffice/docs/api/large-print.md",
+        "LibreOffice/CHANGELOG.md"
+      ],
+      "verification_probe": "BUG-001",
+      "evidence_level": "live-verified",
+      "depends_on": [],
+      "decision_required": null,
+      "effort": "XS",
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "BUG-002",
+      "severity": "critical",
+      "category": "data-loss",
+      "title": "set_table_border_weights removes table borders instead of thickening them",
+      "locations": [
+        "LibreOffice/python/vistatype_lp/conversions.py:655 (set_table_border_weights)",
+        "LibreOffice/python/vistatype_lp/conversions.py:689 (_border_line)"
+      ],
+      "vba_reference": [
+        "src/vba/LPandBrlMacros.bas:11828 (Lp_Set_Table_Border_Weights)"
+      ],
+      "description": "The function reads the legacy table.TableBorder struct, assigns a BorderLine2 with only LineWidth set (OuterLineWidth left 0) to each side and writes TableBorder back. Writer reads the legacy struct's OuterLineWidth, so every border becomes width 0 / style NONE. It is on by default in run_large_print_conversion (adjust_table_borders=True), so a default conversion strips all table borders.",
+      "evidence": "Live: before the call TableBorder2.TopLine = style 0, width 18. After set_table_border_weights(doc,18): style 32767 (NONE), width 0. Writing TableBorder2 with BorderLine2(LineStyle=0, LineWidth=79, OuterLineWidth=79) yields style 0, width 79 as intended.",
+      "expected_behavior": "Every table side and inner line is a solid black line of table_border_width_hmm(size) (79 for 18 pt).",
+      "suggested_fix": "Use table.TableBorder2 (TableBorder2/BorderLine2). Set LineStyle=SOLID(0), LineWidth and OuterLineWidth to the width, InnerLineWidth=0, Color=0, and set Is*LineValid flags. Verify by reading back; skip and report tables whose read-back differs. Also clear diagonal borders/shadow once their properties are verified. Respect tables nested in cells and in headers/footers (iterate doc.getTextTables() recursively).",
+      "tests_required": [
+        "Live test reading TableBorder2 back for outer and inner lines at 14, 18, 24, 32, 40 pt.",
+        "Mock test must use a fake that rejects the legacy struct write."
+      ],
+      "docs_to_update": [
+        "LibreOffice/docs/api/conversions.md",
+        "LibreOffice/CHANGELOG.md"
+      ],
+      "verification_probe": "BUG-002",
+      "evidence_level": "live-verified",
+      "depends_on": [],
+      "decision_required": null,
+      "effort": "S",
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "BUG-003",
+      "severity": "critical",
+      "category": "runtime-crash",
+      "title": "Every table-replacement function fails live because table.getAnchor() is unusable",
+      "locations": [
+        "LibreOffice/python/vistatype_lp/conversions.py:1450 (transpose_writer_table)",
+        "LibreOffice/python/vistatype_lp/conversions.py:1504 (transpose_first_table)",
+        "LibreOffice/python/vistatype_lp/conversions.py:1402 (reflow_writer_table)",
+        "LibreOffice/python/vistatype_lp/conversions.py:850 (convert_table_to_accessible_list)",
+        "LibreOffice/python/vistatype_lp/conversions.py:1380 (writer_table_to_column_text)",
+        "LibreOffice/python/vistatype_lp/conversions.py:794 (convert_horizontal_lists_to_vertical)",
+        "LibreOffice/python/vistatype_lp/macros.py (TransposeFirstLargePrintTable)"
+      ],
+      "vba_reference": [
+        "src/vba/LPandBrlMacros.bas:13813 (Lp_Table_Transpose_Table)",
+        "src/vba/LPandBrlMacros.bas:10329 (Lp_Horz_List_To_Vertical)",
+        "src/vba/LPandBrlMacros.bas:11136 (Lp_Convert_Table_To_Pseudo_Columns)",
+        "src/vba/LPandBrlMacros.bas:11292 (Lp_Convert_Table_To_Real_Columns)"
+      ],
+      "description": "All of these locate the insertion point with table.getAnchor(). For a Writer text table the anchor is an unbound SwXTextRange: getText() returns None and getString() is ''. transpose_writer_table/reflow_writer_table fail with RuntimeException 'Invalid text range' when inserting the replacement table; convert_table_to_accessible_list and writer_table_to_column_text fail with AttributeError on None.createTextCursorByRange; convert_horizontal_lists_to_vertical swallows the same error in a bare except and returns 0 while the table is left untouched (silent no-op). Mocks used a fake anchor so 100+ unit tests pass.",
+      "evidence": "Live: transpose_writer_table, reflow_writer_table -> RuntimeException 'Invalid text range'; convert_table_to_accessible_list and writer_table_to_column_text -> AttributeError 'NoneType'...; convert_horizontal_lists_to_vertical returns 0 and the table remains. A verified working technique: enumerate doc.getText() to find the paragraph that follows the table, insert the replacement text or table at that paragraph's start (text.createTextCursorByRange(next_para.getStart())), then call table.dispose(). Verified that Table1 was removed and the new content kept.",
+      "expected_behavior": "Source table is replaced by the transposed/reflowed table or by paragraphs, in place, with failure leaving the source intact.",
+      "suggested_fix": "Add a helper _table_neighbor_paragraph(doc, table) using the body enumeration (insert an empty paragraph first when the table is last or first in the story). Insert the destination before disposing the source; dispose the source only after the destination is verified. Handle tables inside cells/frames/headers by using the table's parent text via cell.getText() enumeration. Stop swallowing exceptions in convert_horizontal_lists_to_vertical: collect and report skipped tables with reasons.",
+      "tests_required": [
+        "Live tests for each function with: table mid-document, table at end, table at start, two adjacent tables, table inside a cell.",
+        "Failure-injection live test that the source table survives when the destination insert raises."
+      ],
+      "docs_to_update": [
+        "LibreOffice/docs/guides/table-conversions.md",
+        "LibreOffice/docs/api/conversions.md",
+        "LibreOffice/CHANGELOG.md"
+      ],
+      "verification_probe": "BUG-003",
+      "evidence_level": "live-verified",
+      "depends_on": [
+        "BUG-005"
+      ],
+      "decision_required": null,
+      "effort": "M",
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "BUG-004",
+      "severity": "high",
+      "category": "logic-error",
+      "title": "reflow_writer_table passes rows and columns to TextTable.initialize in the wrong order",
+      "locations": [
+        "LibreOffice/python/vistatype_lp/conversions.py:1402 (reflow_writer_table)"
+      ],
+      "vba_reference": [],
+      "description": "XTextTable.initialize(nRows, nColumns). The code calls destination.initialize(requested_columns, destination_rows), creating a table with requested_columns ROWS and destination_rows COLUMNS, then writes getCellByPosition(col_index, row_index) which is out of range unless the shape is square. The mocked test fake is declared initialize(self, cols, rows) in test_conversions.py (~line 519) and therefore encodes the wrong order for reflow. (transpose_writer_table's initialize(cols, rows) IS correct because a transpose swaps dimensions.)",
+      "evidence": "Static review against the UNO IDL contract; not reachable live until BUG-003 is fixed (insertion fails first).",
+      "expected_behavior": "A 6-cell source reflowed to 3 columns gives a 2 row x 3 column table.",
+      "suggested_fix": "Call destination.initialize(destination_rows, requested_columns). Fix the test fake to name parameters (rows, cols) and assert dimensions.",
+      "tests_required": [
+        "Live test: 1x6 -> 3 columns gives Rows=2, Columns=3; 2x3 -> 2 columns gives Rows=3, Columns=2."
+      ],
+      "docs_to_update": [
+        "LibreOffice/CHANGELOG.md"
+      ],
+      "verification_probe": "BUG-004",
+      "evidence_level": "api-contract",
+      "depends_on": [
+        "BUG-003"
+      ],
+      "decision_required": null,
+      "effort": "XS",
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "BUG-005",
+      "severity": "high",
+      "category": "logic-error",
+      "title": "'\\n' inserted through insertString/setString is a soft line break, not a paragraph break; '\\u000b' inserts nothing",
+      "locations": [
+        "LibreOffice/python/vistatype_lp/conversions.py:1156 (insert_fill_in_line)",
+        "LibreOffice/python/vistatype_lp/conversions.py:1177 (insert_fill_in_to_margin)",
+        "LibreOffice/python/vistatype_lp/conversions.py:1183 (insert_counted_fill_in_line)",
+        "LibreOffice/python/vistatype_lp/conversions.py:850 (convert_table_to_accessible_list)",
+        "LibreOffice/python/vistatype_lp/conversions.py:794 (convert_horizontal_lists_to_vertical)",
+        "LibreOffice/python/vistatype_lp/conversions.py:1380 (writer_table_to_column_text)",
+        "LibreOffice/python/vistatype_lp/conversions.py:1370 (table_cells_to_column_text)"
+      ],
+      "vba_reference": [
+        "src/vba/LPandBrlMacros.bas:10604 (Lp_Type_Counted_Fill_In_Lines)",
+        "src/vba/LPandBrlMacros.bas:10479 (Lp_Type_Fill_In_Line_To_Margin)"
+      ],
+      "description": "Several functions document 'one paragraph per row/line' but build text joined with '\\n' and pass it to XText.insertString or XTextRange.setString. In Writer '\\n' becomes a manual line break inside ONE paragraph. A real paragraph break is '\\r' (or insertControlCharacter(PARAGRAPH_BREAK)). insert_fill_in_line also accepts separator='\\u000b' as a 'manual line break'; U+000B is stripped and the whole insertion silently disappears while the function reports lines_inserted/characters_inserted.",
+      "evidence": "Live: insertString('A\\nB') -> one paragraph 'A\\nB'; insertString('A\\rB') -> two paragraphs; insert_fill_in_line(cursor,5,3) -> 1 paragraph; with separator '\\u000b' the document stays empty but the result dict claims 11 characters inserted.",
+      "expected_behavior": "Multi-line fill-ins and converted tables produce one real paragraph per line; manual line break option uses insertControlCharacter(LINE_BREAK).",
+      "suggested_fix": "Write a helper _insert_paragraphs(text, cursor, lines, style=None) that uses insertString for each line and insertControlCharacter(cursor, PARAGRAPH_BREAK, False) between them (and LINE_BREAK for the soft variant). Replace the '\\u000b' option with an explicit enum. Return counts from what was actually inserted.",
+      "tests_required": [
+        "Live tests counting paragraphs for each caller; result-dict counts must match document content."
+      ],
+      "docs_to_update": [
+        "LibreOffice/docs/api/conversions.md",
+        "LibreOffice/CHANGELOG.md"
+      ],
+      "verification_probe": "BUG-005",
+      "evidence_level": "live-verified",
+      "depends_on": [],
+      "decision_required": null,
+      "effort": "S",
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "BUG-006",
+      "severity": "high",
+      "category": "silent-noop",
+      "title": "resize_images_to_page, resize_images_to_page_style and set_images_inline never find a graphic",
+      "locations": [
+        "LibreOffice/python/vistatype_lp/conversions.py:698 (resize_images_to_page)",
+        "LibreOffice/python/vistatype_lp/conversions.py:743 (resize_images_to_page_style)",
+        "LibreOffice/python/vistatype_lp/conversions.py:777 (set_images_inline)",
+        "LibreOffice/python/vistatype_lp/conversions.py:1123 (run_large_print_conversion)"
+      ],
+      "vba_reference": [
+        "src/vba/LPandBrlMacros.bas:13020 (Lp_ResizePicturesAndShapesToFitPageWidthAndPageHeight)",
+        "src/vba/LPandBrlMacros.bas:13155 (Lp_SetPicturesToInlineAndLockAspectRatio)"
+      ],
+      "description": "All three iterate doc.getText().createEnumeration() looking for supportsService('com.sun.star.text.TextGraphicObject'). The body enumeration yields only paragraphs and tables; graphics (as-character or anchored) are never elements, so the loops match nothing and return 0. Because run_large_print_conversion defaults resize_graphics=True, the pipeline silently skips every image. A bare except around each object would also hide per-object failures.",
+      "evidence": "Live: with an AT_PARAGRAPH and with an AS_CHARACTER 30000x40000 graphic in the document (doc.getGraphicObjects().getCount()==1) resize_images_to_page, resize_images_to_page_style and set_images_inline all return 0 and the size/anchor are unchanged.",
+      "expected_behavior": "Oversized graphics are scaled down proportionally; set_images_inline makes graphics as-character.",
+      "suggested_fix": "Iterate doc.getGraphicObjects() (and doc.getEmbeddedObjects()/doc.getShapes via the draw page for drawing shapes). Derive limits from the page style of the anchor paragraph (PageStyleName of the anchor) and for graphics inside table cells from the cell width. Stop swallowing exceptions; report skipped objects.",
+      "tests_required": [
+        "Live tests: graphic anchored to paragraph, as character, in a table cell, in a frame; mixed page sizes."
+      ],
+      "docs_to_update": [
+        "LibreOffice/docs/api/conversions.md",
+        "LibreOffice/CHANGELOG.md"
+      ],
+      "verification_probe": "BUG-006",
+      "evidence_level": "live-verified",
+      "depends_on": [],
+      "decision_required": null,
+      "effort": "M",
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "BUG-007",
+      "severity": "high",
+      "category": "runtime-crash",
+      "title": "ParaKeepWithNext is not a Writer property; keep-with-next helpers raise and leave partial changes",
+      "locations": [
+        "LibreOffice/python/vistatype_lp/conversions.py:255 (set_paragraph_keep_with_next)",
+        "LibreOffice/python/vistatype_lp/conversions.py:261 (toggle_paragraph_keep_with_next)",
+        "LibreOffice/python/vistatype_lp/conversions.py:267 (toggle_paragraph_space_after)"
+      ],
+      "vba_reference": [
+        "src/vba/LPandBrlMacros.bas:11758 (Lp_Keep_With_Next_Para)",
+        "src/vba/LPandBrlMacros.bas:11765 (Lp_Remove_Space_After_Para)"
+      ],
+      "description": "Writer's 'keep with next paragraph' property is ParaKeepTogether (ParaSplit is keep-lines-together). Setting/reading ParaKeepWithNext raises UnknownPropertyException. toggle_paragraph_space_after writes ParaBottomMargin=0 first and then fails on the keep property, leaving the paragraph's spacing changed with no keep-with-next. The test fakes define a ParaKeepWithNext property so the unit tests pass.",
+      "evidence": "Live: set_paragraph_keep_with_next -> UnknownPropertyException; toggle_paragraph_space_after leaves ParaBottomMargin == 0 after raising. Setting ParaKeepTogether=True works.",
+      "expected_behavior": "Toggles work and are all-or-nothing.",
+      "suggested_fix": "Use ParaKeepTogether. In toggle_paragraph_space_after read both values, write both, and roll back the first write if the second fails. Update test fakes to the real property name.",
+      "tests_required": [
+        "Live test for set/toggle both directions; failure-injection for partial writes."
+      ],
+      "docs_to_update": [
+        "LibreOffice/docs/api/conversions.md",
+        "LibreOffice/CHANGELOG.md"
+      ],
+      "verification_probe": "BUG-007",
+      "evidence_level": "live-verified",
+      "depends_on": [],
+      "decision_required": null,
+      "effort": "XS",
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "BUG-008",
+      "severity": "high",
+      "category": "silent-noop",
+      "title": "convert_small_caps_to_uppercase never converts anything (CaseMap is a constants group)",
+      "locations": [
+        "LibreOffice/python/vistatype_lp/conversions.py:416 (convert_small_caps_to_uppercase)",
+        "LibreOffice/python/vistatype_lp/conversions.py:458 (small_caps_case_map)",
+        "LibreOffice/python/vistatype_lp/conversions.py:463 (no_case_map)"
+      ],
+      "vba_reference": [
+        "src/vba/LPandBrlMacros.bas:9548 (Lp_Replace_Small_Caps_With_All_Caps)"
+      ],
+      "description": "small_caps_case_map()/no_case_map() use uno.Enum('com.sun.star.style.CaseMap', ...). CaseMap is a constants group (NONE=0, UPPERCASE=1, LOWERCASE=2, TITLE=3, SMALLCAPS=4), so uno.Enum raises inside a try/except Exception that skips every run. The function returns 0 and leaves small caps unchanged. Tests pass because the fake runs use string values 'SMALLCAPS'/'NONE'.",
+      "evidence": "Live: a run with CharCaseMap=4 is left unchanged, function returns 0.",
+      "expected_behavior": "Small-caps runs become upper-case text with CharCaseMap NONE (or the documented alternative).",
+      "suggested_fix": "Compare run.CharCaseMap to uno.getConstantByName('com.sun.star.style.CaseMap.SMALLCAPS') and assign the NONE constant. Replace the broad except with specific handling that reports failures. Include table cells, headers/footers (see BUG-014).",
+      "tests_required": [
+        "Live test with small caps in body text, in a table cell and in a heading."
+      ],
+      "docs_to_update": [
+        "LibreOffice/docs/api/conversions.md",
+        "LibreOffice/CHANGELOG.md"
+      ],
+      "verification_probe": "BUG-008",
+      "evidence_level": "live-verified",
+      "depends_on": [
+        "BUG-014"
+      ],
+      "decision_required": null,
+      "effort": "XS",
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "BUG-009",
+      "severity": "high",
+      "category": "silent-noop",
+      "title": "Hyperlink conversion only handles TextField.URL fields, which Writer does not use for hyperlinks",
+      "locations": [
+        "LibreOffice/python/vistatype_lp/conversions.py:336 (convert_hyperlinks_to_text)",
+        "LibreOffice/python/vistatype_lp/conversions.py:377 (convert_hyperlinks_to_addresses)"
+      ],
+      "vba_reference": [
+        "src/vba/LPandBrlMacros.bas:6716 (Lp_Convert_Hyperliks_To_Text)",
+        "src/vba/LPandBrlMacros.bas:9181 (Lp_Convert_Hyper_To_Addresses)"
+      ],
+      "description": "Writer hyperlinks, including those imported from DOCX and created by Ctrl+K, are character attributes (HyperLinkURL/HyperLinkName/HyperLinkTarget on text portions, char style 'Internet Link'), not text fields. doc.getTextFields() never lists them, and 'com.sun.star.text.TextField.URL' cannot even be instantiated for Writer (createInstance returns an editeng field and insertTextContent raises IllegalArgumentException). Both functions therefore change nothing on real documents (except the global 'mailto:' replace in the first).",
+      "evidence": "Live: after a DOCX round trip a hyperlink appears as portion 'here' with HyperLinkURL='https://example.org/x', TextPortionType 'Text'; getTextFields() is empty; convert_hyperlinks_to_text and convert_hyperlinks_to_addresses return 0 and the text is unchanged.",
+      "expected_behavior": "External links display their address, internal links (URL starting with '#') keep their label and lose the link, 'mailto:' is stripped; optionally relink the address text.",
+      "suggested_fix": "Enumerate paragraph portions (recursively through table cells, headers/footers, frames and footnotes) and read HyperLinkURL. Replace/clear by setting HyperLinkURL='' and HyperLinkName/HyperLinkTarget='' on the portion range, replacing text for external links. For convert_hyperlinks_to_addresses append '#'+fragment for internal links as Word does, and re-apply HyperLinkURL to the new text if relinking is desired. Handle links spanning multiple portions.",
+      "tests_required": [
+        "Live tests: external, internal (#bookmark), mailto, link spanning two portions, link inside a table cell, DOCX-imported link."
+      ],
+      "docs_to_update": [
+        "LibreOffice/docs/api/conversions.md",
+        "LibreOffice/PORT_STATUS.md",
+        "LibreOffice/CHANGELOG.md"
+      ],
+      "verification_probe": "BUG-009",
+      "evidence_level": "live-verified",
+      "depends_on": [
+        "BUG-014"
+      ],
+      "decision_required": null,
+      "effort": "M",
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "BUG-010",
+      "severity": "high",
+      "category": "naming-mismatch",
+      "title": "Word style names used as Writer style names: 'Normal', 'TOC 1..5', 'Text Body' do not exist",
+      "locations": [
+        "LibreOffice/python/vistatype_lp/conversions.py:924 (abbyy_style_replacement)",
+        "LibreOffice/python/vistatype_lp/conversions.py:938 (fix_abbyy_text_and_headers)",
+        "LibreOffice/python/vistatype_lp/conversions.py:158 (format_toc_page_numbers)",
+        "LibreOffice/python/vistatype_lp/conversions.py:577 (set_large_print_styles)",
+        "LibreOffice/python/vistatype_lp/conversions.py:1833 (set_legacy_unified_style_font_sizes)",
+        "LibreOffice/python/vistatype_lp/large_print.py:67 (apply_large_print)"
+      ],
+      "vba_reference": [
+        "src/vba/LPandBrlMacros.bas:10393 (Lp_Fix_Abbyy_Text_and_Headers)",
+        "src/vba/LPandBrlMacros.bas:7191 (Lp_Fix_Normal_Styles)",
+        "src/vba/LPandBrlMacros.bas:14808 (Lp_TOC_CleanAndFormat_TOC)"
+      ],
+      "description": "Writer has no style named 'Normal' (Default Paragraph Style / programmatic 'Standard'), no 'TOC 1' (it is 'Contents 1'), and 'Text Body' is 'Text body' (UI 'Body Text'). Consequences: (1) abbyy_style_replacement maps Body text (n)/Other to 'Normal'; setting ParaStyleName='Normal' raises IllegalArgumentException, which fix_abbyy_text_and_headers swallows, so those paragraphs are never fixed; (2) format_toc_page_numbers default toc_style='TOC 1' fails AFTER it already replaced the space with a tab and returned 0 changes, i.e. it mutates text but reports nothing; (3) _LEGACY_UNIFIED_STYLE_NAMES skips TOC 1-5 silently; (4) 'Text Body' is skipped in apply_large_print and set_large_print_styles, so the body-text style keeps its own spacing. Tests use fake styles named 'TOC 1' and 'Normal'.",
+      "evidence": "Live style probe: hasByName: 'Default Paragraph Style' True, 'Standard' True, 'Normal' False, 'Text Body' False, 'Text body' True, 'Body Text' True (alias), 'TOC 1' False, 'Contents 1' True. setPropertyValue('ParaStyleName','Normal') -> IllegalArgumentException. format_toc_page_numbers on 'Intro 5' leaves 'Intro\\t5' but returns 0; with toc_style='Contents 1' returns 1.",
+      "expected_behavior": "A single resolver maps Word/legacy names to the actual Writer style (checking hasByName and DOCX-import aliases) and functions fail loudly or report skipped styles.",
+      "suggested_fix": "Add resolve_paragraph_style(doc, word_name) with an explicit table: Normal->Default Paragraph Style, TOC n->Contents n, Body Text->Text body, Heading n->Heading n, List Paragraph->List Paragraph (imported) else List. Use it everywhere a style name is read or written. Make format_toc_page_numbers validate the style BEFORE editing text and make the abbyy mapping return Writer names.",
+      "tests_required": [
+        "Live tests for each mapped name on a native ODT and on a DOCX-imported document.",
+        "Remove fake styles named 'TOC 1'/'Normal' from the mocks."
+      ],
+      "docs_to_update": [
+        "LibreOffice/docs/api/conversions.md",
+        "LibreOffice/CHANGELOG.md"
+      ],
+      "verification_probe": "BUG-010",
+      "evidence_level": "live-verified",
+      "depends_on": [],
+      "decision_required": null,
+      "effort": "M",
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "BUG-011",
+      "severity": "high",
+      "category": "silent-noop",
+      "title": "normalize_paragraph_styles reassigns nothing",
+      "locations": [
+        "LibreOffice/python/vistatype_lp/conversions.py:487 (normalize_paragraph_styles)"
+      ],
+      "vba_reference": [
+        "src/vba/LPandBrlMacros.bas:7191 (Lp_Fix_Normal_Styles)"
+      ],
+      "description": "The search descriptor is configured with SearchStyles=True, a non-existent SearchStyleFamily attribute and SearchStyle=<style object> (it expects a style NAME string). The whole block sits in try/except Exception: continue, so it silently does nothing. It also never looks inside tables, and the default-style font/size are set without checking the style exists.",
+      "evidence": "Live: two paragraphs styled 'Text body' (alias of 'Body Text'): normalize_paragraph_styles returns {'paragraphs_reassigned': 0} and both keep their style.",
+      "expected_behavior": "Paragraphs using the legacy alias styles are assigned the default paragraph style.",
+      "suggested_fix": "Enumerate paragraphs (recursively, see BUG-014), compare ParaStyleName with the alias set (resolving UI vs programmatic names), and assign the default style. Return per-style counts.",
+      "tests_required": [
+        "Live test on ODT and DOCX-imported docs with each alias style, including inside a table."
+      ],
+      "docs_to_update": [
+        "LibreOffice/docs/api/conversions.md",
+        "LibreOffice/CHANGELOG.md"
+      ],
+      "verification_probe": "BUG-011",
+      "evidence_level": "live-verified",
+      "depends_on": [
+        "BUG-010",
+        "BUG-014"
+      ],
+      "decision_required": null,
+      "effort": "S",
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "BUG-012",
+      "severity": "high",
+      "category": "logic-error",
+      "title": "Points converted to 1/100 mm with a factor of 100 (should be ~35.28)",
+      "locations": [
+        "LibreOffice/python/vistatype_lp/conversions.py:468 (fix_paragraph_spacing)",
+        "LibreOffice/python/vistatype_lp/conversions.py:577 (set_large_print_styles)"
+      ],
+      "vba_reference": [],
+      "description": "ParaBottomMargin/ParaTopMargin are in 1/100 mm; 1 pt = 35.2778. fix_paragraph_spacing and set_large_print_styles use round(pt * 100), giving spacing ~2.83x too large. large_print.apply_large_print uses the correct 35.2777778 factor, so the two paths disagree (commit 'convert paragraph spacing to UNO units' fixed only one).",
+      "evidence": "Live: fix_paragraph_spacing(space_after_pt=6) -> ParaBottomMargin 600 (expected ~212); set_large_print_styles(paragraph_spacing_pt=6) -> 600.",
+      "expected_behavior": "6 pt spacing is ~212 (1/100 mm).",
+      "suggested_fix": "Add one shared pt_to_hmm() helper (round(pt*2540/72)) in a common module and use it everywhere, including paragraph_spacing in apply_large_print.",
+      "tests_required": [
+        "Pure unit tests for pt_to_hmm; live read-back tests."
+      ],
+      "docs_to_update": [
+        "LibreOffice/CHANGELOG.md"
+      ],
+      "verification_probe": "BUG-012",
+      "evidence_level": "live-verified",
+      "depends_on": [],
+      "decision_required": null,
+      "effort": "XS",
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "BUG-013",
+      "severity": "high",
+      "category": "silent-noop",
+      "title": "remove_unused_custom_styles deletes nothing; its latent logic is also unsafe",
+      "locations": [
+        "LibreOffice/python/vistatype_lp/conversions.py:528 (remove_unused_custom_styles)",
+        "LibreOffice/python/vistatype_lp/conversions.py:555 (_used_style_names)",
+        "LibreOffice/python/vistatype_lp/conversions.py (LP_STYLE_NAMES)"
+      ],
+      "vba_reference": [
+        "src/vba/LPandBrlMacros.bas:12356 (Lp_Remove_All_Styles_Except_Lp_Styles)"
+      ],
+      "description": "(1) getattr(style,'IsUserDefined',False) - IsUserDefined is not a property; XStyle exposes the method isUserDefined(). The check is always False so the function skips every style and returns 0. (2) Once fixed it would be unsafe: LP_STYLE_NAMES omits styles the VBA keep-list protects ('Text Blue','Text Green','Text Orange','Text Red','Text Violet','1 point','List','List 1' and the table styles 'Gray Scale Table','Yellow on Black Screen Table','Yellow on White Paper Table'); _used_style_names only scans top-level paragraphs, so styles used only in tables, headers/footers, frames, TOC levels or as parent/next styles of used styles would be deleted; and _used_style_names(doc) is re-run for every style (O(styles x paragraphs)). (3) It is not a port of Lp_Remove_All_Styles_Except_Lp_Styles, which first reassigns in-use foreign paragraph styles to Normal.",
+      "evidence": "Live: an unused custom paragraph style 'Foo Custom' remains after the call (returns 0); style.isUserDefined() is True for it and False for 'Heading 1'; getattr(style,'IsUserDefined','<missing>') -> '<missing>'. Whitelist difference by static comparison with VBA lines 12384-12389.",
+      "expected_behavior": "Unused foreign styles are removed, LP styles and built-ins are never removed, in-use foreign paragraph styles are reassigned to the default style first.",
+      "suggested_fix": "Use style.isUserDefined(). Compute the used set once, recursively (body, cells, headers/footers, frames, footnotes, index level styles, parent and follow styles). Make the keep-list identical to VBA (and share it with set_legacy_unified_style_font_sizes). Implement reassign-then-delete with rollback. Keep it out of the automatic pipeline until live-validated.",
+      "tests_required": [
+        "Live tests: unused style removed; style used only in a table kept; parent of used style kept; every LP style kept; timing with 500 styles x 5000 paragraphs."
+      ],
+      "docs_to_update": [
+        "LibreOffice/docs/api/conversions.md",
+        "LibreOffice/PORT_STATUS.md",
+        "LibreOffice/CHANGELOG.md"
+      ],
+      "verification_probe": "BUG-013",
+      "evidence_level": "live-verified",
+      "depends_on": [
+        "BUG-014"
+      ],
+      "decision_required": null,
+      "effort": "M",
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "BUG-014",
+      "severity": "high",
+      "category": "coverage",
+      "title": "Body-only enumeration misses tables, headers/footers, frames and footnotes; some functions crash when a table is present",
+      "locations": [
+        "LibreOffice/python/vistatype_lp/conversions.py:416 (convert_small_caps_to_uppercase)",
+        "LibreOffice/python/vistatype_lp/conversions.py:1079 (convert_superscript_ordinals_to_text)",
+        "LibreOffice/python/vistatype_lp/conversions.py:938 (fix_abbyy_text_and_headers)",
+        "LibreOffice/python/vistatype_lp/conversions.py:215 (replace_underlined_tabs_with_underscores)",
+        "LibreOffice/python/vistatype_lp/conversions.py:158 (format_toc_page_numbers)",
+        "LibreOffice/python/vistatype_lp/conversions.py:1665 (format_tagged_reference_page_paragraphs)",
+        "LibreOffice/python/vistatype_lp/conversions.py:126 (format_print_page_number_paragraphs)",
+        "LibreOffice/python/vistatype_lp/conversions.py:468 (fix_paragraph_spacing)",
+        "LibreOffice/python/vistatype_lp/conversions.py:1958 (convert_writer_lists_to_text)",
+        "LibreOffice/python/vistatype_lp/conversions.py:1931 (set_legacy_list_paragraph_indents)",
+        "LibreOffice/python/vistatype_lp/conversions.py:555 (_used_style_names)"
+      ],
+      "vba_reference": [],
+      "description": "These functions walk doc.getText().createEnumeration(), which returns top-level paragraphs and TextTable objects only. Text in table cells, headers/footers, frames/text boxes and footnotes is never processed, whereas the VBA macros operate on the whole story. Worse, format_toc_page_numbers and format_tagged_reference_page_paragraphs call paragraph.getString() on every element outside any try block; a TextTable element has no getString, so both raise AttributeError on any document that contains a table.",
+      "evidence": "Live: convert_superscript_ordinals_to_text leaves a superscript 'st' inside a table cell unchanged (CharEscapement still 33); format_toc_page_numbers on a document with a table -> AttributeError: getString.",
+      "expected_behavior": "Paragraph-level adapters process every paragraph in every text story and never fail because a table is present.",
+      "suggested_fix": "Add one iterator iter_paragraphs(doc, include_tables=True, include_headers_footers=True, include_frames=True, include_footnotes=True) that yields real paragraphs (recursing into cells via table.getCellNames()/getCellByName().createEnumeration(), page-style HeaderText/FooterText, doc.getTextFrames(), doc.getFootnotes()). Guard with supportsService('com.sun.star.text.Paragraph'). Use it in every function listed.",
+      "tests_required": [
+        "Live tests running each listed function on a document containing a table, header, frame and footnote."
+      ],
+      "docs_to_update": [
+        "LibreOffice/docs/architecture.md",
+        "LibreOffice/CHANGELOG.md"
+      ],
+      "verification_probe": "BUG-014",
+      "evidence_level": "live-verified",
+      "depends_on": [],
+      "decision_required": null,
+      "effort": "M",
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "BUG-015",
+      "severity": "medium",
+      "category": "idempotency",
+      "title": "format_print_page_number_paragraphs is not idempotent",
+      "locations": [
+        "LibreOffice/python/vistatype_lp/conversions.py:126 (format_print_page_number_paragraphs)"
+      ],
+      "vba_reference": [
+        "src/vba/LPandBrlMacros.bas:8062 (Lp_Format_Page_Numbers)"
+      ],
+      "description": "Re-running on an already formatted Print Pg Num paragraph inserts another NBSP and another tab.",
+      "evidence": "Live: 'pn23 ' -> '\\xa0\\tpn23 ' after run 1; '\\xa0\\xa0\\t\\tpn23 ' after run 2.",
+      "expected_behavior": "Second run changes nothing.",
+      "suggested_fix": "Skip paragraphs already starting with NBSP or already containing '\\tpn'; or rebuild the paragraph text from the normalized payload.",
+      "tests_required": [
+        "Live idempotency test; pure test of normalize_print_page_number_text on already-normalized input."
+      ],
+      "docs_to_update": [
+        "LibreOffice/CHANGELOG.md"
+      ],
+      "verification_probe": "BUG-015",
+      "evidence_level": "live-verified",
+      "depends_on": [],
+      "decision_required": null,
+      "effort": "XS",
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "BUG-016",
+      "severity": "medium",
+      "category": "behavior-divergence",
+      "title": "cleanup_text_artifacts does not reproduce Lp_Fix_Common_File_Errors",
+      "locations": [
+        "LibreOffice/python/vistatype_lp/conversions.py:1106 (cleanup_text_artifacts)",
+        "LibreOffice/python/vistatype_lp/conversions.py:1031 (normalize_dash_spacing)",
+        "LibreOffice/python/vistatype_lp/conversions.py:318 (replace_tabs_with_single_space)"
+      ],
+      "vba_reference": [
+        "src/vba/LPandBrlMacros.bas:6587 (Lp_Fix_Common_File_Errors)",
+        "src/vba/LPandBrlMacros.bas:7037 (Lp_Fix_Hyphen_Errors)",
+        "src/vba/LPandBrlMacros.bas:7124 (Lp_Fix_EnDash_Errors)",
+        "src/vba/LPandBrlMacros.bas:8920 (Lp_Fix_Em_Dash_Space_Errors)"
+      ],
+      "description": "The VBA whole-file cleanup does NOT replace tabs globally (Lp_Replace_Tabs_With_Single_Space is a separate user command), and it REMOVES spaces around hyphens, en dashes and em dashes. The Python pipeline replaces every tab with a space (destroying tab-aligned TOC/Print Pg Num layouts such as '\\tpn') and normalize_dash_spacing ADDS spaces around en/em dashes. It never calls the already-written parity adapters normalize_legacy_dashes/normalize_legacy_hyphens (so soft hyphens survive), and it omits steps the VBA runs (see gaps: GAP items for para-space errors, text boxes/frames, italics, white text, strong->bold, ordinals, small caps, hyperlinks, headers/footers).",
+      "evidence": "Live: after cleanup_text_artifacts 'Intro\\t5' -> 'Intro 5' and 'a — b' stays 'a — b'. normalize_legacy_dashes works live: 'a — b' -> 'a—b'.",
+      "expected_behavior": "Pipeline order and content match Lp_Fix_Common_File_Errors, or documented intentional deviations are configurable.",
+      "suggested_fix": "Rebuild the pipeline from the VBA sequence (see vba_reference), using the legacy adapters; make accessibility-oriented spacing an opt-in option; do not replace tabs unless requested. Report skipped steps.",
+      "tests_required": [
+        "Live regression test over a fixture containing tabs in Print Pg Num/TOC paragraphs, dashes, soft hyphens."
+      ],
+      "docs_to_update": [
+        "LibreOffice/docs/api/conversions.md",
+        "LibreOffice/README.md",
+        "LibreOffice/CHANGELOG.md"
+      ],
+      "verification_probe": "BUG-016",
+      "evidence_level": "live-verified",
+      "depends_on": [],
+      "decision_required": "Does Jerry want the legacy no-space dash rule or the accessibility 'spaced dash' rule in the default pipeline? Default recommendation: legacy parity, accessibility variant opt-in.",
+      "effort": "M",
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "BUG-017",
+      "severity": "medium",
+      "category": "behavior-divergence",
+      "title": "remove_spaces_before_punctuation uses a different character set than Sh_Remove_Spaces_Before_Punctuation",
+      "locations": [
+        "LibreOffice/python/vistatype_lp/conversions.py:986 (remove_spaces_before_punctuation)"
+      ],
+      "vba_reference": [
+        "src/vba/LPandBrlMacros.bas:16043 (Sh_Remove_Spaces_Before_Punctuation)"
+      ],
+      "description": "VBA removes spaces before ? . ! ; : and before closing quotes/brackets ” ` ’ ] }, and spaces AFTER opening “ ` ‘ [ {. Python removes spaces before , . ; : ! ? ) ] } only: it misses spaces after opening quotes/brackets and before closing quotes, and additionally removes before ',' and ')' which VBA never does. (VBA itself has three duplicate ’ rules and strips the space before any ’ including apostrophes.)",
+      "evidence": "Live: 'say “ hi ” now' unchanged; '[ x ]' -> '[ x]'; 'a , b' -> 'a, b'; '( x )' -> '( x)'.",
+      "expected_behavior": "Same replacement set as the VBA routine (decide on , and ) ).",
+      "suggested_fix": "Port the 21 VBA rules in the same order; make ',' and ')' explicit options. Consider not stripping before ’ apostrophes (VBA quirk).",
+      "tests_required": [
+        "Live test per rule using the VBA patterns as the oracle."
+      ],
+      "docs_to_update": [
+        "LibreOffice/docs/api/conversions.md",
+        "LibreOffice/CHANGELOG.md"
+      ],
+      "verification_probe": "BUG-017",
+      "evidence_level": "live-verified",
+      "depends_on": [],
+      "decision_required": "Keep Python's extra ',' and ')' rules or follow VBA exactly?",
+      "effort": "S",
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "BUG-018",
+      "severity": "high",
+      "category": "data-loss",
+      "title": "clean_toc_text rewrites the entire document, not a selected TOC",
+      "locations": [
+        "LibreOffice/python/vistatype_lp/conversions.py:49 (clean_toc_text)"
+      ],
+      "vba_reference": [
+        "src/vba/LPandBrlMacros.bas:14808 (Lp_TOC_CleanAndFormat_TOC)"
+      ],
+      "description": "Lp_TOC_CleanAndFormat_TOC requires a selection ('Select the entire TOC...'), copies it to a temporary document and cleans only that. clean_toc_text uses doc.replaceAll for every rule, so it deletes every '*', ellipsis, middle dot, bullet marker and soft hyphen, turns every en/em dash into '-', replaces all tabs/multiple spaces and strips paragraph-edge spaces across the WHOLE body, headers and tables. Its docstring does not warn about scope.",
+      "evidence": "Live: body text 'Body – text *kept*' -> 'Body - text kept' after clean_toc_text(doc).",
+      "expected_behavior": "Cleanup is restricted to a caller-supplied range (selection, TOC index, or paragraphs with Contents n styles).",
+      "suggested_fix": "Add a required range/paragraph-set parameter, perform the same rules per paragraph (or replaceAll on a text-range search with SearchAll limited to the range). Reuse the same iterator as BUG-014. Never default to the whole document.",
+      "tests_required": [
+        "Live test: text outside the supplied range is untouched."
+      ],
+      "docs_to_update": [
+        "LibreOffice/docs/api/conversions.md",
+        "LibreOffice/CHANGELOG.md"
+      ],
+      "verification_probe": "BUG-018",
+      "evidence_level": "live-verified",
+      "depends_on": [
+        "BUG-014"
+      ],
+      "decision_required": null,
+      "effort": "S",
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "BUG-019",
+      "severity": "medium",
+      "category": "false-positive",
+      "title": "find_toc_page_number treats ordinary words as Roman-numeral page numbers",
+      "locations": [
+        "LibreOffice/python/vistatype_lp/conversions.py:112 (find_toc_page_number)",
+        "LibreOffice/python/vistatype_lp/conversions.py (_TOC_TRAILING_NUMBER)"
+      ],
+      "vba_reference": [
+        "src/vba/LPandBrlMacros.bas:14488 (Sh_IsValidRomanNumeral)"
+      ],
+      "description": "The pattern is case-insensitive and accepts any valid Roman numeral up to MMMM, so a TOC line ending in 'Mix', 'Li', 'Mid', 'Civic'-style words is treated as having a page number (and format_toc_page_numbers then tab-splits it). VBA's Sh_IsValidRomanNumeral uses a fixed whitelist instead. (The VBA whitelist itself omits XI-XV and XXVI-XXIX; see legacy_vba_defects.)",
+      "evidence": "Live: find_toc_page_number('Chapter Mix') -> (8, 11); 'Summary Li' -> (8, 10).",
+      "expected_behavior": "Only plausible page numbers (digits, or upper-case/lower-case Roman numerals per an agreed rule) are detected.",
+      "suggested_fix": "Require a single case (all upper or all lower) and a length/whitelist limit, or use the VBA whitelist extended to all numerals up to ~xxx; keep the paragraph-level function conservative.",
+      "tests_required": [
+        "Pure tests with a list of TOC titles ending in Roman-looking words."
+      ],
+      "docs_to_update": [
+        "LibreOffice/CHANGELOG.md"
+      ],
+      "verification_probe": "BUG-019",
+      "evidence_level": "live-verified",
+      "depends_on": [],
+      "decision_required": "Use the VBA whitelist (with its XI-XV hole fixed) or a stricter generic rule?",
+      "effort": "XS",
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "BUG-020",
+      "severity": "medium",
+      "category": "data-loss",
+      "title": "convert_writer_lists_to_text drops character formatting",
+      "locations": [
+        "LibreOffice/python/vistatype_lp/conversions.py:1958 (convert_writer_lists_to_text)"
+      ],
+      "vba_reference": [
+        "src/vba/LPandBrlMacros.bas:7871 (Lp_Convert_Auto_List_To_Text)"
+      ],
+      "description": "The label is prepended by paragraph.setString(label + text). setString replaces all text portions, so bold/italic/color inside the item is lost (only one uniform portion remains). Only top-level paragraphs are covered (BUG-014) and nested/restarted lists, list styles applied via style rather than direct numbering, and 'No Numbering' continuation paragraphs are unverified.",
+      "evidence": "Live: item 'one bold word' with 'bold' in CharWeight 150 -> after conversion one portion with CharWeight 100. Basic numbering (1., 2., 3.) converted correctly in simple cases.",
+      "expected_behavior": "Only the label is inserted; existing formatting is preserved.",
+      "suggested_fix": "Insert the label at the paragraph start with text.insertString(paragraph.getStart(), label + ' ', False) and clear numbering afterwards; verify NumberingIsNumber is False and ListId empty. Add fixtures for nested/restart lists.",
+      "tests_required": [
+        "Live: bold/italic preserved; nested three-level list; restarted numbering; list in a table cell."
+      ],
+      "docs_to_update": [
+        "LibreOffice/docs/api/conversions.md",
+        "LibreOffice/CHANGELOG.md"
+      ],
+      "verification_probe": "BUG-020",
+      "evidence_level": "live-verified",
+      "depends_on": [
+        "BUG-014"
+      ],
+      "decision_required": null,
+      "effort": "M",
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "BUG-021",
+      "severity": "medium",
+      "category": "behavior-divergence",
+      "title": "Fill-in functions do not match Lp_Type_Counted_Fill_In_Lines / Lp_Type_Fill_In_Line_To_Margin",
+      "locations": [
+        "LibreOffice/python/vistatype_lp/conversions.py:1156 (insert_fill_in_line)",
+        "LibreOffice/python/vistatype_lp/conversions.py:1177 (insert_fill_in_to_margin)",
+        "LibreOffice/python/vistatype_lp/conversions.py:1183 (insert_counted_fill_in_line)"
+      ],
+      "vba_reference": [
+        "src/vba/LPandBrlMacros.bas:10604 (Lp_Type_Counted_Fill_In_Lines)",
+        "src/vba/LPandBrlMacros.bas:10479 (Lp_Type_Fill_In_Line_To_Margin)"
+      ],
+      "description": "VBA types underscores with single UNDERLINE formatting turned on, forces the line not bold, inserts a non-underlined leading space when the previous character is not a space, and 'to margin' keeps typing until the line number changes (extra lines optional). Python inserts a plain run of underscores with no underline, no spacing logic, and a fixed default of 60 characters that wraps at large sizes (60 underscores at 24 pt is wider than a 6.9 in line). Documentation says it 'matches the legacy VistaType output'.",
+      "evidence": "Live: insert_fill_in_line(...,5,1) leaves CharUnderline 0 on the inserted underscores. Static: no leading-space or bold handling.",
+      "expected_behavior": "Counted fill-in: leading space + N underlined underscores. To-margin: fills exactly one line using layout measurement (view cursor goRight/ISCursor line detection or right-aligned tab with underline leader).",
+      "suggested_fix": "Apply CharUnderline=SINGLE(1) and CharWeight=NORMAL to the inserted text only, add the leading space rule, and implement to-margin with a right tab stop + underscore tab leader or a view-cursor line probe. Update docs to describe the actual behavior.",
+      "tests_required": [
+        "Live tests at 14, 24 and 40 pt: inserted text has single underline, not bold; to-margin line does not wrap."
+      ],
+      "docs_to_update": [
+        "LibreOffice/docs/api/conversions.md",
+        "LibreOffice/README.md",
+        "LibreOffice/CHANGELOG.md"
+      ],
+      "verification_probe": "BUG-021",
+      "evidence_level": "live-verified",
+      "depends_on": [
+        "BUG-005"
+      ],
+      "decision_required": null,
+      "effort": "M",
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "BUG-022",
+      "severity": "high",
+      "category": "packaging",
+      "title": "macros.py cannot be loaded as a LibreOffice Python script",
+      "locations": [
+        "LibreOffice/python/vistatype_lp/macros.py:6 (relative import)",
+        "LibreOffice/python/vistatype_lp/macros.py:15 (XSCRIPTCONTEXT)"
+      ],
+      "vba_reference": [],
+      "description": "macros.py does 'from .large_print import ...' / 'from .conversions import ...'. LibreOffice's script provider executes the script file as a standalone module with no parent package, so relative imports raise ImportError. Also ApplyLargePrint18pt/24pt and RunLargePrintConversion18pt/24pt are duplicates; macros take no options; nothing documents how to install the package into Scripts/python or build an OXT; macros run without an undo context and without a result dialog (they return strings to nowhere). Imports in macros.py are partly unused (apply_large_print).",
+      "evidence": "Emulated loader (exec of the source in a fresh module): ImportError 'attempted relative import with no known parent package'. NOTE: the Python script provider (libreoffice-script-provider-python) is not installed in the audit sandbox, so a true end-to-end load via MasterScriptProviderFactory could not be run; re-verify after fixing.",
+      "expected_behavior": "Macros appear under Tools > Macros > Run Macro > My Macros and run.",
+      "suggested_fix": "Make macros.py self-contained: add its directory to sys.path and use absolute imports (from vistatype_lp import ...), or ship it outside the package. Provide OXT/installer docs. Wrap each macro in doc.getUndoManager().enterUndoContext/leaveUndoContext and show results via a message box (or status text). Remove duplicate exports.",
+      "tests_required": [
+        "Live test using MasterScriptProviderFactory against a user-profile Scripts/python install.",
+        "Doc test: documented install steps are executed in CI."
+      ],
+      "docs_to_update": [
+        "LibreOffice/docs/getting-started.md",
+        "LibreOffice/README.md",
+        "LibreOffice/CHANGELOG.md"
+      ],
+      "verification_probe": "BUG-022",
+      "evidence_level": "emulated",
+      "depends_on": [],
+      "decision_required": null,
+      "effort": "M",
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "BUG-023",
+      "severity": "low",
+      "category": "validation",
+      "title": "set_selected_text_size's empty-selection guard never triggers",
+      "locations": [
+        "LibreOffice/python/vistatype_lp/large_print.py:102 (set_selected_text_size)"
+      ],
+      "vba_reference": [],
+      "description": "getSelection() returns a collection containing one empty text range when nothing is selected, so getCount()==0 is never true. The function sets CharHeight on the empty range and returns 0 without error.",
+      "evidence": "Live: with a cursor only, set_selected_text_size(doc,24) returns 0, no exception.",
+      "expected_behavior": "ValueError when no characters are selected.",
+      "suggested_fix": "Check total selected characters (sum of len(getString())) and the selection type; for table-cell/other selections return a clear error.",
+      "tests_required": [
+        "Live test: nothing selected -> ValueError; selected word -> count."
+      ],
+      "docs_to_update": [
+        "LibreOffice/CHANGELOG.md"
+      ],
+      "verification_probe": "BUG-023",
+      "evidence_level": "live-verified",
+      "depends_on": [],
+      "decision_required": null,
+      "effort": "XS",
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "BUG-024",
+      "severity": "medium",
+      "category": "doc-inaccuracy",
+      "title": "remove_headers_and_footers is documented as reversible visibility suppression, but disabling discards the content",
+      "locations": [
+        "LibreOffice/python/vistatype_lp/conversions.py:959 (remove_headers_and_footers)"
+      ],
+      "vba_reference": [
+        "src/vba/LPandBrlMacros.bas:12733 (Lp_RemoveHeadAndFoot)"
+      ],
+      "description": "PORT_STATUS.md says disabled content 'remains stored and may reappear'. In LibreOffice 24.2 setting HeaderIsOn=False discards the header text; re-enabling shows an empty header. The function is therefore effectively destructive (matching VBA outcome) while the documentation and 'safety policy' claim otherwise. It also ignores first-page/left-right shared variants and only reports counts of properties toggled.",
+      "evidence": "Live: header 'HEADER' -> remove_headers_and_footers -> HeaderIsOn=True -> HeaderText '' .",
+      "expected_behavior": "Docs describe the real behavior and the function reports/handles all header/footer variants (HeaderIsShared, FirstIsShared, left/right).",
+      "suggested_fix": "Correct the documentation; rename or add a confirm/opt-in parameter; handle the page-style variants; consider text-level clearing only.",
+      "tests_required": [
+        "Live test per variant; docs updated."
+      ],
+      "docs_to_update": [
+        "LibreOffice/PORT_STATUS.md",
+        "LibreOffice/docs/port-status.md",
+        "LibreOffice/CHANGELOG.md"
+      ],
+      "verification_probe": "BUG-024",
+      "evidence_level": "live-verified",
+      "depends_on": [],
+      "decision_required": null,
+      "effort": "S",
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "BUG-025",
+      "severity": "medium",
+      "category": "behavior-divergence",
+      "title": "remove_empty_paragraphs(preserve_multiple=True) is a silent no-op and the default removes every empty paragraph",
+      "locations": [
+        "LibreOffice/python/vistatype_lp/conversions.py:975 (remove_empty_paragraphs)"
+      ],
+      "vba_reference": [
+        "src/vba/LPandBrlMacros.bas:9673 (Lp_Replace_Multiple_Para_Marks_No_Warning)",
+        "src/vba/LPandBrlMacros.bas:9709 (Lp_IsBlankParaMark)"
+      ],
+      "description": "VBA Lp_Replace_Multiple_Para_Marks_* collapses each run of blank paragraphs to ONE blank paragraph. remove_empty_paragraphs removes all of them, and passing preserve_multiple=True returns 0 without doing anything. The pure collapse_multiple_blank_paragraphs helper has no Writer adapter. The final empty paragraph of the document is never removed.",
+      "evidence": "Live: ['a','','','b'] with preserve_multiple=True is unchanged; default removes both blanks.",
+      "expected_behavior": "A paragraph-object adapter collapses runs of blank paragraphs (VBA blank predicate: spaces only, tabs/NBSP are not blank) and keeps one.",
+      "suggested_fix": "Enumerate paragraphs (BUG-014 iterator), apply is_blank_paragraph_mark_text, delete extras with a cursor selection of the paragraph break, skip table cells and the last paragraph. Rename the old function to make its all-removal behavior explicit.",
+      "tests_required": [
+        "Live tests: runs of 2, 3, 5; run at start/end; blanks with tabs; inside table cells."
+      ],
+      "docs_to_update": [
+        "LibreOffice/docs/api/conversions.md",
+        "LibreOffice/CHANGELOG.md"
+      ],
+      "verification_probe": "BUG-025",
+      "evidence_level": "live-verified",
+      "depends_on": [
+        "BUG-014"
+      ],
+      "decision_required": null,
+      "effort": "S",
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "BUG-026",
+      "severity": "low",
+      "category": "reporting",
+      "title": "Result counts report matches, not changes",
+      "locations": [
+        "LibreOffice/python/vistatype_lp/conversions.py:37 (_replace_all)",
+        "LibreOffice/python/vistatype_lp/conversions.py:1031 (normalize_dash_spacing)",
+        "LibreOffice/python/vistatype_lp/conversions.py:1039 (normalize_hyphen_spacing)"
+      ],
+      "vba_reference": [],
+      "description": "_replace_all returns replaceAll's match count even when the replacement equals the match (spaced dashes matched by ' *— *' and replaced by ' — '; every hyphen matched by ' *- *'). cleanup_text_artifacts therefore reports changes that did not happen.",
+      "evidence": "Live: normalize_dash_spacing on already normalized 'a — b' returns 1.",
+      "expected_behavior": "Counts reflect actual modifications.",
+      "suggested_fix": "Use lookarounds so the regex only matches text that needs change, or compare text before/after.",
+      "tests_required": [
+        "Live: second run of cleanup_text_artifacts reports all zeros."
+      ],
+      "docs_to_update": [
+        "LibreOffice/CHANGELOG.md"
+      ],
+      "verification_probe": "BUG-026",
+      "evidence_level": "live-verified",
+      "depends_on": [],
+      "decision_required": null,
+      "effort": "S",
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "BUG-027",
+      "severity": "low",
+      "category": "static-analysis",
+      "title": "'Sequence' is used in annotations but never imported; unused imports",
+      "locations": [
+        "LibreOffice/python/vistatype_lp/conversions.py:830 (reflow_table_cells)",
+        "LibreOffice/python/vistatype_lp/conversions.py:1341 (prepare_header_prefixed_table_list)",
+        "LibreOffice/python/vistatype_lp/conversions.py:1370 (table_cells_to_column_text)"
+      ],
+      "vba_reference": [],
+      "description": "from typing import Any, Callable omits Sequence (ruff F821 at conversions.py lines ~830, 1341, 1370). Safe at runtime only because of 'from __future__ import annotations'; typing.get_type_hints() fails. Also unused: Callable, unused local source_name (normalize_paragraph_styles), unused imports in tests, 100+ re-exports in __init__.py without __all__.",
+      "evidence": "ruff --select F: 107 findings (mostly F401 re-exports); real defects: F821 x4, F841 x1.",
+      "expected_behavior": "ruff/pyflakes clean apart from intentional re-exports.",
+      "suggested_fix": "Import Sequence, drop Callable, remove source_name, add __all__ to __init__.py, add ruff to CI.",
+      "tests_required": [
+        "CI step: ruff check LibreOffice/python LibreOffice/tests."
+      ],
+      "docs_to_update": [
+        "LibreOffice/docs/testing.md",
+        "LibreOffice/CHANGELOG.md"
+      ],
+      "verification_probe": "BUG-027",
+      "evidence_level": "static",
+      "depends_on": [],
+      "decision_required": null,
+      "effort": "XS",
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "BUG-028",
+      "severity": "high",
+      "category": "test-gap",
+      "title": "Unit tests and CI exercise only fakes, which hide the live failures above",
+      "locations": [
+        "LibreOffice/tests/test_conversions.py",
+        "LibreOffice/.github (see .github/workflows/libreoffice-tests.yml)"
+      ],
+      "vba_reference": [],
+      "description": "104 tests pass in 0.005 s because they use fake documents. Several fakes encode wrong UNO facts: ParaKeepWithNext (~line 310), initialize(cols, rows) (~519), styles named 'TOC 1'/'Normal' (~130, 597), string CaseMap values (~1027), a working getAnchor(). CI runs only these tests, so none of BUG-001..BUG-014 could be detected. docs/testing.md already says live tests are required.",
+      "evidence": "audit/live_probe.py: 28 live checks, 0 pass at audit time.",
+      "expected_behavior": "CI runs live UNO tests against a real headless LibreOffice on Linux (and Windows when possible) in addition to the mocks.",
+      "suggested_fix": "Add a workflow job that installs libreoffice-writer and python3-uno (and libreoffice-script-provider-python), starts soffice headless on a socket and runs audit/live_probe.py plus new tests/live/*. Fix the fakes so they reject unknown properties and wrong argument order. Convert each probe into a permanent test as its bug is fixed.",
+      "tests_required": [
+        "The CI job itself; every fixed BUG adds/keeps a live test."
+      ],
+      "docs_to_update": [
+        "LibreOffice/docs/testing.md",
+        ".github/workflows/libreoffice-tests.yml (outside LibreOffice/: ask owner before editing)",
+        "LibreOffice/CHANGELOG.md"
+      ],
+      "verification_probe": null,
+      "evidence_level": "live-verified",
+      "depends_on": [],
+      "decision_required": null,
+      "effort": "M",
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "BUG-029",
+      "severity": "medium",
+      "category": "pipeline-wiring",
+      "title": "run_large_print_conversion does not call the legacy normalizers and uses a different heading scheme",
+      "locations": [
+        "LibreOffice/python/vistatype_lp/conversions.py:1123 (run_large_print_conversion)",
+        "LibreOffice/python/vistatype_lp/conversions.py:577 (set_large_print_styles)",
+        "LibreOffice/python/vistatype_lp/conversions.py:1873 (set_legacy_heading_styles)",
+        "LibreOffice/python/vistatype_lp/conversions.py:1833 (set_legacy_unified_style_font_sizes)",
+        "LibreOffice/python/vistatype_lp/conversions.py:1904 (set_legacy_style_character_spacing)",
+        "LibreOffice/python/vistatype_lp/conversions.py:1931 (set_legacy_list_paragraph_indents)",
+        "LibreOffice/python/vistatype_lp/conversions.py:628 (legacy_box_paragraph_border_spec)",
+        "LibreOffice/python/vistatype_lp/conversions.py:645 (legacy_print_page_border_spec)"
+      ],
+      "vba_reference": [
+        "src/vba/LPandBrlMacros.bas:14515 (Lp_Normalize_Styles)",
+        "src/vba/LPandBrlMacros.bas:10943 (Lp_Get_Doc_Setup_Params)"
+      ],
+      "description": "The pipeline sets heading sizes as multipliers (1.45/1.25/1.12/1.05/1.0 x base) while the legacy-parity function set_legacy_heading_styles uses base +10/+8/+6/+4/+2 and bold. Character spacing, list indents, unified style sizes and the box/Print Pg Num border specs exist but are never applied by the pipeline (the border specs are pure dicts with no UNO setter). apply_large_print also only edits three headings and only the page style under the view cursor.",
+      "evidence": "Live (line-spacing patched): run_large_print_conversion returns styles_updated=8 and applies multipliers; legacy functions are separate calls.",
+      "expected_behavior": "One documented pipeline equivalent to Lp_Normalize_Styles driven by the legacy tables.",
+      "suggested_fix": "Decide the heading scheme, wire set_legacy_* into the pipeline (after BUG-010/012 are fixed), implement paragraph-border setters from the specs, apply page setup to all page styles used by the document.",
+      "tests_required": [
+        "Live test: after conversion at 14/18/24/42 pt every value matches the legacy tables."
+      ],
+      "docs_to_update": [
+        "LibreOffice/docs/api/large-print.md",
+        "LibreOffice/docs/api/conversions.md",
+        "LibreOffice/CHANGELOG.md"
+      ],
+      "verification_probe": null,
+      "evidence_level": "live-verified",
+      "depends_on": [
+        "BUG-001",
+        "BUG-010",
+        "BUG-012"
+      ],
+      "decision_required": "Which heading size scheme is authoritative for the LibreOffice port?",
+      "effort": "L",
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "BUG-030",
+      "severity": "medium",
+      "category": "behavior-divergence",
+      "title": "remove_hyperlink_formatting only edits two character styles and leaves the hyperlinks",
+      "locations": [
+        "LibreOffice/python/vistatype_lp/conversions.py:400 (remove_hyperlink_formatting)"
+      ],
+      "vba_reference": [
+        "src/vba/LPandBrlMacros.bas:13327 (Sh_Remove_Hyperlinks)",
+        "src/vba/LPandBrlMacros.bas:8744 (Lp_Kill_The_Hyperlinks)"
+      ],
+      "description": "Sh_Remove_Hyperlinks/Lp_Kill_The_Hyperlinks remove the hyperlink objects themselves and the blue underline. Python only changes the 'Internet Link' and 'Visited Internet Link' character styles (underline none, automatic color); links stay active, and directly formatted blue/underline runs are untouched.",
+      "evidence": "Live: after the call HyperLinkURL on the linked run is still 'https://example.org/x'.",
+      "expected_behavior": "Links are removed (visible text kept) and hyperlink formatting cleared.",
+      "suggested_fix": "Clear HyperLinkURL/Name/Target on every portion (BUG-009 iterator) and reset CharStyleName 'Internet Link'; optionally keep style edits.",
+      "tests_required": [
+        "Live test with attribute links in body and table cell."
+      ],
+      "docs_to_update": [
+        "LibreOffice/docs/api/conversions.md",
+        "LibreOffice/CHANGELOG.md"
+      ],
+      "verification_probe": "BUG-030",
+      "evidence_level": "live-verified",
+      "depends_on": [
+        "BUG-009"
+      ],
+      "decision_required": null,
+      "effort": "S",
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "DOC-001",
+      "severity": "low",
+      "category": "documentation",
+      "title": "Two broken links in the generated documentation site",
+      "locations": [
+        "LibreOffice/docs/port-status.md",
+        "LibreOffice/docs/api/conversions.md"
+      ],
+      "description": "docs/port-status.md and docs/api/conversions.md linked to ../PORT_STATUS.md, which lives outside docs_dir; 'zensical build' reported '2 issues found: page does not exist'.",
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-21",
+      "resolution": "Links now point to the file on GitHub; zensical build reports no issues.",
+      "commit": null,
+      "changelog_entry": "CHANGELOG 2026-12-21 / Fixed / DOC-001",
+      "vba_reference": [],
+      "evidence": "static",
+      "evidence_level": "static",
+      "suggested_fix": null,
+      "tests_required": [],
+      "docs_to_update": [
+        "LibreOffice/docs/port-status.md",
+        "LibreOffice/docs/api/conversions.md"
+      ],
+      "verification_probe": null,
+      "depends_on": [],
+      "decision_required": null,
+      "effort": "XS",
+      "expected_behavior": null
+    },
+    {
+      "id": "DOC-002",
+      "severity": "low",
+      "category": "documentation",
+      "title": "Literal backslash-n sequences rendered in docs",
+      "locations": [
+        "LibreOffice/docs/port-status.md",
+        "LibreOffice/docs/guides/table-conversions.md"
+      ],
+      "description": "docs/port-status.md line 23 and docs/guides/table-conversions.md line 21 contained the two characters backslash+n instead of paragraph breaks.",
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-21",
+      "resolution": "Replaced with real paragraph breaks.",
+      "commit": null,
+      "changelog_entry": "CHANGELOG 2026-12-21 / Fixed / DOC-002",
+      "vba_reference": [],
+      "evidence": "static",
+      "evidence_level": "static",
+      "suggested_fix": null,
+      "tests_required": [],
+      "docs_to_update": [
+        "LibreOffice/docs/port-status.md",
+        "LibreOffice/docs/guides/table-conversions.md"
+      ],
+      "verification_probe": null,
+      "depends_on": [],
+      "decision_required": null,
+      "effort": "XS",
+      "expected_behavior": null
+    },
+    {
+      "id": "DOC-003",
+      "severity": "low",
+      "category": "documentation",
+      "title": "Stale Pages URL and 'workflow must be added' text",
+      "locations": [
+        "LibreOffice/docs/getting-started.md"
+      ],
+      "description": "docs/getting-started.md gave site URL .../vistatype-lp/ (config uses .../vistatype-lp-for-libreoffice/) and said the deployment workflow still had to be added although .github/workflows/docs.yml exists.",
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-21",
+      "resolution": "URL and workflow description corrected.",
+      "commit": null,
+      "changelog_entry": "CHANGELOG 2026-12-21 / Fixed / DOC-003",
+      "vba_reference": [],
+      "evidence": "static",
+      "evidence_level": "static",
+      "suggested_fix": null,
+      "tests_required": [],
+      "docs_to_update": [
+        "LibreOffice/docs/getting-started.md"
+      ],
+      "verification_probe": null,
+      "depends_on": [],
+      "decision_required": null,
+      "effort": "XS",
+      "expected_behavior": null
+    },
+    {
+      "id": "DOC-004",
+      "severity": "medium",
+      "category": "documentation",
+      "title": "PORT_STATUS claims no runtime was available and calls header/footer removal reversible",
+      "locations": [
+        "LibreOffice/PORT_STATUS.md",
+        "LibreOffice/docs/port-status.md"
+      ],
+      "description": "PORT_STATUS.md validation blockers said no LibreOffice runtime was available; a live audit has now been run (see docs/parity-audit.md) and showed that many 'Initial implementation' rows do not work. The header/footer reversibility claim is also wrong (BUG-024).",
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-21",
+      "resolution": "Status docs now state live-audit results and link to bug_remediation.json. Row-by-row status values must still be re-labelled as each BUG is fixed.",
+      "commit": null,
+      "changelog_entry": "CHANGELOG 2026-12-21 / Changed / DOC-004",
+      "vba_reference": [],
+      "evidence": "static",
+      "evidence_level": "static",
+      "suggested_fix": null,
+      "tests_required": [],
+      "docs_to_update": [
+        "LibreOffice/PORT_STATUS.md",
+        "LibreOffice/docs/port-status.md"
+      ],
+      "verification_probe": null,
+      "depends_on": [],
+      "decision_required": null,
+      "effort": "XS",
+      "expected_behavior": null
+    },
+    {
+      "id": "DOC-005",
+      "severity": "low",
+      "category": "documentation",
+      "title": "IMPLEMENTATION_PLAN.md and ARCHITECTURE.md reference the wrong repository/layout",
+      "locations": [
+        "LibreOffice/IMPLEMENTATION_PLAN.md",
+        "LibreOffice/ARCHITECTURE.md"
+      ],
+      "description": "Plan says repository mrhunsaker/vistatype-lp and proposes LibreOffice/src/python/vistatype/... while the code lives in LibreOffice/python/vistatype_lp in repo mrhunsaker/vistatype-lp-for-libreoffice.",
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null,
+      "vba_reference": [],
+      "evidence": "static",
+      "evidence_level": "static",
+      "suggested_fix": null,
+      "tests_required": [],
+      "docs_to_update": [
+        "LibreOffice/IMPLEMENTATION_PLAN.md",
+        "LibreOffice/ARCHITECTURE.md"
+      ],
+      "verification_probe": null,
+      "depends_on": [],
+      "decision_required": null,
+      "effort": "XS",
+      "expected_behavior": null
+    },
+    {
+      "id": "DOC-006",
+      "severity": "low",
+      "category": "documentation",
+      "title": "Build output and bytecode are not ignored",
+      "locations": [
+        "LibreOffice/.gitignore"
+      ],
+      "description": "LibreOffice/site/ (zensical output) and __pycache__ directories show up as untracked files; docs say site/ must not be committed.",
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-21",
+      "resolution": "Added LibreOffice/.gitignore for site/, __pycache__/ and *.pyc.",
+      "commit": null,
+      "changelog_entry": "CHANGELOG 2026-12-21 / Added / DOC-006",
+      "vba_reference": [],
+      "evidence": "static",
+      "evidence_level": "static",
+      "suggested_fix": null,
+      "tests_required": [],
+      "docs_to_update": [
+        "LibreOffice/.gitignore"
+      ],
+      "verification_probe": null,
+      "depends_on": [],
+      "decision_required": null,
+      "effort": "XS",
+      "expected_behavior": null
+    }
+  ],
+  "gaps": [
+    {
+      "id": "GAP-Sh_GetLastDocEvent",
+      "vba": "Sh_GetLastDocEvent",
+      "vba_line": 126,
+      "priority": "P2",
+      "coverage": "not-ported",
+      "description": "Document event handlers; Writer equivalent is a document-event listener registered by the extension",
+      "python_foundation": [],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Sh_HandleDocumentNew",
+      "vba": "Sh_HandleDocumentNew",
+      "vba_line": 135,
+      "priority": "P1",
+      "coverage": "not-ported",
+      "description": "Document event handlers; Writer equivalent is a document-event listener registered by the extension",
+      "python_foundation": [],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Sh_HandleDocumentOpened",
+      "vba": "Sh_HandleDocumentOpened",
+      "vba_line": 145,
+      "priority": "P1",
+      "coverage": "not-ported",
+      "description": "Document event handlers; Writer equivalent is a document-event listener registered by the extension",
+      "python_foundation": [],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Sh_HandleDocumentClosing",
+      "vba": "Sh_HandleDocumentClosing",
+      "vba_line": 235,
+      "priority": "P2",
+      "coverage": "not-ported",
+      "description": "Document event handlers; Writer equivalent is a document-event listener registered by the extension",
+      "python_foundation": [],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Lp_Attach_Lp_Template",
+      "vba": "Lp_Attach_Lp_Template",
+      "vba_line": 6246,
+      "priority": "P0",
+      "coverage": "not-ported",
+      "description": "Template attach/detect/style import (P0: template/profile)",
+      "python_foundation": [],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Lp_Remove_Box_Bullets_Bullets_and_Numbers",
+      "vba": "Lp_Remove_Box_Bullets_Bullets_and_Numbers",
+      "vba_line": 6322,
+      "priority": "P1",
+      "coverage": "not-ported",
+      "description": "Box bullet/number removal (143 lines)",
+      "python_foundation": [],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Lp_Add_Hidden_PN_to_Page_Number_Bar",
+      "vba": "Lp_Add_Hidden_PN_to_Page_Number_Bar",
+      "vba_line": 6466,
+      "priority": "P1",
+      "coverage": "not-ported",
+      "description": "Hidden pn in page number bar",
+      "python_foundation": [],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Lp_Fix_Common_File_Errors",
+      "vba": "Lp_Fix_Common_File_Errors",
+      "vba_line": 6587,
+      "priority": "P2",
+      "coverage": "not-ported",
+      "description": "",
+      "python_foundation": [],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Lp_Italics_To_Dashed_Underline",
+      "vba": "Lp_Italics_To_Dashed_Underline",
+      "vba_line": 6771,
+      "priority": "P0",
+      "coverage": "not-ported",
+      "description": "Italics -> dashed underline (265 lines); part of Lp_Fix_Common_File_Errors",
+      "python_foundation": [],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Lp_Set_Page_To_Black",
+      "vba": "Lp_Set_Page_To_Black",
+      "vba_line": 7663,
+      "priority": "P2",
+      "coverage": "not-ported",
+      "description": "Page color/display configuration",
+      "python_foundation": [],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Lp_Set_Page_To_White",
+      "vba": "Lp_Set_Page_To_White",
+      "vba_line": 7767,
+      "priority": "P2",
+      "coverage": "not-ported",
+      "description": "Page color/display configuration",
+      "python_foundation": [],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Lp_AutoTag_Page_Numbers",
+      "vba": "Lp_AutoTag_Page_Numbers",
+      "vba_line": 8257,
+      "priority": "P1",
+      "coverage": "pure-only",
+      "description": "Review aid only; no auto-tagging",
+      "python_foundation": [
+        "find_reference_page_candidates",
+        "is_reference_page_candidate",
+        "normalize_publisher_page_markers"
+      ],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Lp_Manual_Tag_with_Dollar_pg",
+      "vba": "Lp_Manual_Tag_with_Dollar_pg",
+      "vba_line": 8714,
+      "priority": "P2",
+      "coverage": "pure-only",
+      "description": "No Writer adapter / selection handling",
+      "python_foundation": [
+        "tag_reference_page_text"
+      ],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Lp_Fix_Para_Space_Errors",
+      "vba": "Lp_Fix_Para_Space_Errors",
+      "vba_line": 8790,
+      "priority": "P0",
+      "coverage": "not-ported",
+      "description": "Removes spaces before/after paragraph marks (and 1 point style handling). Python fix_paragraph_spacing is an unrelated margin setter with a confusingly similar name; BUG-012",
+      "python_foundation": [],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Lp_Toggle_Page_Color",
+      "vba": "Lp_Toggle_Page_Color",
+      "vba_line": 9148,
+      "priority": "P2",
+      "coverage": "not-ported",
+      "description": "Page color/display configuration",
+      "python_foundation": [],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Lp_Selected_File_CleanUp",
+      "vba": "Lp_Selected_File_CleanUp",
+      "vba_line": 9164,
+      "priority": "P1",
+      "coverage": "not-ported",
+      "description": "Selection-scoped cleanup; the Word macros use a temp-document copy workflow; Writer needs text-range scoping",
+      "python_foundation": [],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Lp_Remove_Txt_Bxs_And_Frames",
+      "vba": "Lp_Remove_Txt_Bxs_And_Frames",
+      "vba_line": 9269,
+      "priority": "P0",
+      "coverage": "not-ported",
+      "description": "Text-box/frame removal; part of common cleanup",
+      "python_foundation": [],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Lp_Replace_Section_Break_With_Page_Break",
+      "vba": "Lp_Replace_Section_Break_With_Page_Break",
+      "vba_line": 9624,
+      "priority": "P2",
+      "coverage": "not-ported",
+      "description": "",
+      "python_foundation": [],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Lp_IsEmptyPara",
+      "vba": "Lp_IsEmptyPara",
+      "vba_line": 9719,
+      "priority": "P2",
+      "coverage": "not-ported",
+      "description": "",
+      "python_foundation": [],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Lp_Format_Exercise_Lv_1_and_Lv_2",
+      "vba": "Lp_Format_Exercise_Lv_1_and_Lv_2",
+      "vba_line": 9786,
+      "priority": "P1",
+      "coverage": "not-ported",
+      "description": "422-line exercise formatting",
+      "python_foundation": [],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Lp_Validate_Dollar_PG",
+      "vba": "Lp_Validate_Dollar_PG",
+      "vba_line": 10293,
+      "priority": "P2",
+      "coverage": "pure-only",
+      "description": "No dialog",
+      "python_foundation": [
+        "inspect_reference_page_tags",
+        "count_reference_page_tags",
+        "remove_empty_reference_page_tags"
+      ],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Lp_Set_Display_For_Large_Print",
+      "vba": "Lp_Set_Display_For_Large_Print",
+      "vba_line": 10659,
+      "priority": "P2",
+      "coverage": "not-ported",
+      "description": "",
+      "python_foundation": [],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Lp_Is_Lp_Template_Attached",
+      "vba": "Lp_Is_Lp_Template_Attached",
+      "vba_line": 10683,
+      "priority": "P0",
+      "coverage": "not-ported",
+      "description": "",
+      "python_foundation": [],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Lp_Is_The_Attached_Template_LP",
+      "vba": "Lp_Is_The_Attached_Template_LP",
+      "vba_line": 10695,
+      "priority": "P0",
+      "coverage": "not-ported",
+      "description": "",
+      "python_foundation": [],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Lp_Para_To_Next_Page",
+      "vba": "Lp_Para_To_Next_Page",
+      "vba_line": 10719,
+      "priority": "P2",
+      "coverage": "not-ported",
+      "description": "",
+      "python_foundation": [],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Lp_Compress_Linear_Math",
+      "vba": "Lp_Compress_Linear_Math",
+      "vba_line": 10724,
+      "priority": "P2",
+      "coverage": "not-ported",
+      "description": "Linear math compression",
+      "python_foundation": [],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Lp_Add_Para_After_Image",
+      "vba": "Lp_Add_Para_After_Image",
+      "vba_line": 10905,
+      "priority": "P0",
+      "coverage": "not-ported",
+      "description": "Paragraph mark after every image (DAISY/NIMAS fix); part of common cleanup",
+      "python_foundation": [],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Lp_Check_Compatibility",
+      "vba": "Lp_Check_Compatibility",
+      "vba_line": 11016,
+      "priority": "P2",
+      "coverage": "not-ported",
+      "description": "",
+      "python_foundation": [],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Lp_Toggle_Space_After_Current_Para",
+      "vba": "Lp_Toggle_Space_After_Current_Para",
+      "vba_line": 11378,
+      "priority": "P1",
+      "coverage": "not-ported",
+      "description": "Sets space after = style font size / 0; not the same as toggle_paragraph_space_after",
+      "python_foundation": [],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Lp_Write_Lp_Template_Path_Into_Document_Header",
+      "vba": "Lp_Write_Lp_Template_Path_Into_Document_Header",
+      "vba_line": 11401,
+      "priority": "P2",
+      "coverage": "not-ported",
+      "description": "",
+      "python_foundation": [],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Lp_Attach_The_Template",
+      "vba": "Lp_Attach_The_Template",
+      "vba_line": 11430,
+      "priority": "P0",
+      "coverage": "not-ported",
+      "description": "296-line template attach with style changes",
+      "python_foundation": [],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Lp_Make_All_Pictures_In_Selected_Table_Inline",
+      "vba": "Lp_Make_All_Pictures_In_Selected_Table_Inline",
+      "vba_line": 11727,
+      "priority": "P1",
+      "coverage": "not-ported",
+      "description": "",
+      "python_foundation": [],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Lp_Set_TOC_and_Print_Page_Num_Tab_Stops",
+      "vba": "Lp_Set_TOC_and_Print_Page_Num_Tab_Stops",
+      "vba_line": 11792,
+      "priority": "P0",
+      "coverage": "not-ported",
+      "description": "Tab stops by paper size; needed by TOC/page-number formatting",
+      "python_foundation": [],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Lp_Replace_Strong_With_Bold",
+      "vba": "Lp_Replace_Strong_With_Bold",
+      "vba_line": 12328,
+      "priority": "P0",
+      "coverage": "not-ported",
+      "description": "Strong char style -> bold; part of common cleanup",
+      "python_foundation": [],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Lp_SetSelectedTableBorderWeight",
+      "vba": "Lp_SetSelectedTableBorderWeight",
+      "vba_line": 12752,
+      "priority": "P1",
+      "coverage": "not-ported",
+      "description": "Selected-table variant",
+      "python_foundation": [],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Lp_Table_Apply_Character_Case_To_Row_Headers",
+      "vba": "Lp_Table_Apply_Character_Case_To_Row_Headers",
+      "vba_line": 13203,
+      "priority": "P2",
+      "coverage": "not-ported",
+      "description": "",
+      "python_foundation": [],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Lp_Table_Apply_Character_Case_To_Column_Headers",
+      "vba": "Lp_Table_Apply_Character_Case_To_Column_Headers",
+      "vba_line": 13238,
+      "priority": "P2",
+      "coverage": "not-ported",
+      "description": "",
+      "python_foundation": [],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Sh_Color_Dollar_PG_Red",
+      "vba": "Sh_Color_Dollar_PG_Red",
+      "vba_line": 13373,
+      "priority": "P0",
+      "coverage": "not-ported",
+      "description": "Colors $pg tags red; part of common cleanup",
+      "python_foundation": [],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Sh_Apply_Title_Case_Capitalization",
+      "vba": "Sh_Apply_Title_Case_Capitalization",
+      "vba_line": 13407,
+      "priority": "P2",
+      "coverage": "not-ported",
+      "description": "",
+      "python_foundation": [],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Lp_Table_Row_Column_Header_Setup",
+      "vba": "Lp_Table_Row_Column_Header_Setup",
+      "vba_line": 13450,
+      "priority": "P1",
+      "coverage": "not-ported",
+      "description": "Row/column header workflow (116 lines)",
+      "python_foundation": [],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Lp_ValidateTableIntegrityForListOrRotation",
+      "vba": "Lp_ValidateTableIntegrityForListOrRotation",
+      "vba_line": 13915,
+      "priority": "P1",
+      "coverage": "not-ported",
+      "description": "",
+      "python_foundation": [],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Lp_DoesRangeHaveATOCStyle",
+      "vba": "Lp_DoesRangeHaveATOCStyle",
+      "vba_line": 13988,
+      "priority": "P2",
+      "coverage": "not-ported",
+      "description": "",
+      "python_foundation": [],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Lp_Table_Insert_Transcriber_Note",
+      "vba": "Lp_Table_Insert_Transcriber_Note",
+      "vba_line": 14013,
+      "priority": "P1",
+      "coverage": "pure-only",
+      "description": "Text only; no insertion/styling",
+      "python_foundation": [
+        "build_table_transcriber_note"
+      ],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Lp_Table_Is_R1C1_Empty",
+      "vba": "Lp_Table_Is_R1C1_Empty",
+      "vba_line": 14040,
+      "priority": "P2",
+      "coverage": "pure-only",
+      "description": "Predicate on Word-style raw text",
+      "python_foundation": [
+        "legacy_table_header_cell_is_empty"
+      ],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Lp_Table_Convert_RC_Table_To_List",
+      "vba": "Lp_Table_Convert_RC_Table_To_List",
+      "vba_line": 14069,
+      "priority": "P1",
+      "coverage": "pure-only",
+      "description": "Text model only; no Writer adapter",
+      "python_foundation": [
+        "prepare_header_prefixed_table_list"
+      ],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Lp_Table_Style_InCell_Para_And_Image",
+      "vba": "Lp_Table_Style_InCell_Para_And_Image",
+      "vba_line": 14314,
+      "priority": "P1",
+      "coverage": "not-ported",
+      "description": "",
+      "python_foundation": [],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Lp_Table_Mark_Keep_With_Next",
+      "vba": "Lp_Table_Mark_Keep_With_Next",
+      "vba_line": 14411,
+      "priority": "P1",
+      "coverage": "not-ported",
+      "description": "",
+      "python_foundation": [],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Sh_Para_Before_Dollar",
+      "vba": "Sh_Para_Before_Dollar",
+      "vba_line": 15769,
+      "priority": "P0",
+      "coverage": "not-ported",
+      "description": "Paragraph before each $pg; part of common cleanup",
+      "python_foundation": [],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Sh_Text_Frame_Warning_To_Red",
+      "vba": "Sh_Text_Frame_Warning_To_Red",
+      "vba_line": 15998,
+      "priority": "P2",
+      "coverage": "not-ported",
+      "description": "",
+      "python_foundation": [],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Sh_Remove_DollarPG_For_Retag",
+      "vba": "Sh_Remove_DollarPG_For_Retag",
+      "vba_line": 16449,
+      "priority": "P2",
+      "coverage": "not-ported",
+      "description": "",
+      "python_foundation": [],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Sh_Replace_White_Text_With_Automatic",
+      "vba": "Sh_Replace_White_Text_With_Automatic",
+      "vba_line": 16484,
+      "priority": "P0",
+      "coverage": "not-ported",
+      "description": "White text/shading -> automatic; part of common cleanup",
+      "python_foundation": [],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Sh_Write_Document_Variables",
+      "vba": "Sh_Write_Document_Variables",
+      "vba_line": 16528,
+      "priority": "P2",
+      "coverage": "not-ported",
+      "description": "",
+      "python_foundation": [],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Sh_Read_Document_Variables",
+      "vba": "Sh_Read_Document_Variables",
+      "vba_line": 16542,
+      "priority": "P2",
+      "coverage": "not-ported",
+      "description": "",
+      "python_foundation": [],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Sh_Move_Paragraph_To_Next_Page",
+      "vba": "Sh_Move_Paragraph_To_Next_Page",
+      "vba_line": 16567,
+      "priority": "P2",
+      "coverage": "not-ported",
+      "description": "",
+      "python_foundation": [],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Sh_Keep_Lines_Of_Para_Together",
+      "vba": "Sh_Keep_Lines_Of_Para_Together",
+      "vba_line": 16572,
+      "priority": "P2",
+      "coverage": "not-ported",
+      "description": "",
+      "python_foundation": [],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Sh_Fix_Ref_Pages_Before_and_After_Tables",
+      "vba": "Sh_Fix_Ref_Pages_Before_and_After_Tables",
+      "vba_line": 16577,
+      "priority": "P1",
+      "coverage": "not-ported",
+      "description": "Reference page tags adjacent to tables",
+      "python_foundation": [],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Sh_Remove_Empty_Para_Before_Tables",
+      "vba": "Sh_Remove_Empty_Para_Before_Tables",
+      "vba_line": 16623,
+      "priority": "P1",
+      "coverage": "not-ported",
+      "description": "Pre-table empty paragraph cleanup",
+      "python_foundation": [],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    },
+    {
+      "id": "GAP-Sh_Copy_Ref_Pg_Tags_To_Temp_File",
+      "vba": "Sh_Copy_Ref_Pg_Tags_To_Temp_File",
+      "vba_line": 16677,
+      "priority": "P2",
+      "coverage": "not-ported",
+      "description": "",
+      "python_foundation": [],
+      "status": "open",
+      "completed": false,
+      "completed_at": null,
+      "resolution": null,
+      "commit": null,
+      "changelog_entry": null
+    }
+  ],
+  "vba_coverage": [
+    {
+      "vba": "Sh_GetLastDocEvent",
+      "line": 126,
+      "status": "not-ported",
+      "python": [],
+      "issue_ids": [],
+      "priority": "P2",
+      "note": "Document event handlers; Writer equivalent is a document-event listener registered by the extension"
+    },
+    {
+      "vba": "Sh_HandleDocumentNew",
+      "line": 135,
+      "status": "not-ported",
+      "python": [],
+      "issue_ids": [],
+      "priority": "P1",
+      "note": "Document event handlers; Writer equivalent is a document-event listener registered by the extension"
+    },
+    {
+      "vba": "Sh_HandleDocumentOpened",
+      "line": 145,
+      "status": "not-ported",
+      "python": [],
+      "issue_ids": [],
+      "priority": "P1",
+      "note": "Document event handlers; Writer equivalent is a document-event listener registered by the extension"
+    },
+    {
+      "vba": "Sh_HandleDocumentClosing",
+      "line": 235,
+      "status": "not-ported",
+      "python": [],
+      "issue_ids": [],
+      "priority": "P2",
+      "note": "Document event handlers; Writer equivalent is a document-event listener registered by the extension"
+    },
+    {
+      "vba": "Lp_Attach_Lp_Template",
+      "line": 6246,
+      "status": "not-ported",
+      "python": [],
+      "issue_ids": [],
+      "priority": "P0",
+      "note": "Template attach/detect/style import (P0: template/profile)"
+    },
+    {
+      "vba": "Lp_Remove_Box_Bullets_Bullets_and_Numbers",
+      "line": 6322,
+      "status": "not-ported",
+      "python": [],
+      "issue_ids": [],
+      "priority": "P1",
+      "note": "Box bullet/number removal (143 lines)"
+    },
+    {
+      "vba": "Lp_Add_Hidden_PN_to_Page_Number_Bar",
+      "line": 6466,
+      "status": "not-ported",
+      "python": [],
+      "issue_ids": [],
+      "priority": "P1",
+      "note": "Hidden pn in page number bar"
+    },
+    {
+      "vba": "Lp_Fix_Common_File_Errors",
+      "line": 6587,
+      "status": "not-ported",
+      "python": [],
+      "issue_ids": [],
+      "priority": "P2",
+      "note": ""
+    },
+    {
+      "vba": "Lp_Convert_Hyperliks_To_Text",
+      "line": 6716,
+      "status": "ported-broken",
+      "python": [
+        "convert_hyperlinks_to_text"
+      ],
+      "issue_ids": [
+        "BUG-009"
+      ],
+      "priority": "P2",
+      "note": "No-op on real hyperlinks"
+    },
+    {
+      "vba": "Lp_Italics_To_Dashed_Underline",
+      "line": 6771,
+      "status": "not-ported",
+      "python": [],
+      "issue_ids": [],
+      "priority": "P0",
+      "note": "Italics -> dashed underline (265 lines); part of Lp_Fix_Common_File_Errors"
+    },
+    {
+      "vba": "Lp_Fix_Hyphen_Errors",
+      "line": 7037,
+      "status": "ported-working",
+      "python": [
+        "normalize_legacy_hyphens"
+      ],
+      "issue_ids": [
+        "BUG-016"
+      ],
+      "priority": null,
+      "note": "Live-verified; pipeline uses normalize_hyphen_spacing instead (no soft-hyphen removal)"
+    },
+    {
+      "vba": "Lp_Fix_EnDash_Errors",
+      "line": 7124,
+      "status": "ported-working",
+      "python": [
+        "normalize_legacy_dashes"
+      ],
+      "issue_ids": [
+        "BUG-016"
+      ],
+      "priority": null,
+      "note": "Live-verified; not used by the pipeline, which uses normalize_dash_spacing"
+    },
+    {
+      "vba": "Lp_Fix_Normal_Styles",
+      "line": 7191,
+      "status": "ported-broken",
+      "python": [
+        "normalize_paragraph_styles"
+      ],
+      "issue_ids": [
+        "BUG-011",
+        "BUG-010"
+      ],
+      "priority": "P2",
+      "note": "Reassigns nothing; VBA also removes left indent from Normal and has 451 lines of other style repair"
+    },
+    {
+      "vba": "Lp_Is_Text_Selected",
+      "line": 7643,
+      "status": "out-of-scope",
+      "python": [],
+      "issue_ids": [],
+      "priority": null,
+      "note": "UI/menu/helper plumbing; re-implement with the Writer UI layer"
+    },
+    {
+      "vba": "Lp_Set_Page_To_Black",
+      "line": 7663,
+      "status": "not-ported",
+      "python": [],
+      "issue_ids": [],
+      "priority": "P2",
+      "note": "Page color/display configuration"
+    },
+    {
+      "vba": "Lp_Set_Page_To_White",
+      "line": 7767,
+      "status": "not-ported",
+      "python": [],
+      "issue_ids": [],
+      "priority": "P2",
+      "note": "Page color/display configuration"
+    },
+    {
+      "vba": "Lp_Convert_Auto_List_To_Text",
+      "line": 7871,
+      "status": "partial",
+      "python": [
+        "convert_writer_lists_to_text",
+        "normalize_legacy_list_item_text",
+        "materialize_list_items"
+      ],
+      "issue_ids": [
+        "BUG-020",
+        "BUG-014"
+      ],
+      "priority": "P2",
+      "note": "Works for simple lists; loses formatting"
+    },
+    {
+      "vba": "Lp_About",
+      "line": 8034,
+      "status": "out-of-scope",
+      "python": [],
+      "issue_ids": [],
+      "priority": null,
+      "note": "UI/menu/helper plumbing; re-implement with the Writer UI layer"
+    },
+    {
+      "vba": "Lp_Video_Links",
+      "line": 8053,
+      "status": "out-of-scope",
+      "python": [],
+      "issue_ids": [],
+      "priority": null,
+      "note": "UI/menu/helper plumbing; re-implement with the Writer UI layer"
+    },
+    {
+      "vba": "Lp_Format_Page_Numbers",
+      "line": 8062,
+      "status": "partial",
+      "python": [
+        "format_tagged_reference_page_paragraphs",
+        "format_tagged_reference_page_text",
+        "format_print_page_number_paragraphs"
+      ],
+      "issue_ids": [
+        "BUG-014",
+        "BUG-015"
+      ],
+      "priority": "P1",
+      "note": "No colors, tab stops, base-font normalization, pre-table cleanup, bookmark restore"
+    },
+    {
+      "vba": "Lp_AutoTag_Page_Numbers",
+      "line": 8257,
+      "status": "pure-only",
+      "python": [
+        "find_reference_page_candidates",
+        "is_reference_page_candidate",
+        "normalize_publisher_page_markers"
+      ],
+      "issue_ids": [],
+      "priority": "P1",
+      "note": "Review aid only; no auto-tagging"
+    },
+    {
+      "vba": "Lp_Manual_Tag_with_Dollar_pg",
+      "line": 8714,
+      "status": "pure-only",
+      "python": [
+        "tag_reference_page_text"
+      ],
+      "issue_ids": [],
+      "priority": "P2",
+      "note": "No Writer adapter / selection handling"
+    },
+    {
+      "vba": "Lp_Kill_The_Hyperlinks",
+      "line": 8744,
+      "status": "partial",
+      "python": [
+        "remove_hyperlink_formatting"
+      ],
+      "issue_ids": [
+        "BUG-030"
+      ],
+      "priority": "P2",
+      "note": "Edits two char styles only"
+    },
+    {
+      "vba": "Lp_Fix_Para_Space_Errors",
+      "line": 8790,
+      "status": "not-ported",
+      "python": [],
+      "issue_ids": [],
+      "priority": "P0",
+      "note": "Removes spaces before/after paragraph marks (and 1 point style handling). Python fix_paragraph_spacing is an unrelated margin setter with a confusingly similar name; BUG-012"
+    },
+    {
+      "vba": "Lp_Fix_Em_Dash_Space_Errors",
+      "line": 8920,
+      "status": "ported-working",
+      "python": [
+        "normalize_legacy_dashes"
+      ],
+      "issue_ids": [
+        "BUG-016"
+      ],
+      "priority": null,
+      "note": "Live-verified; not used by the pipeline, which uses normalize_dash_spacing"
+    },
+    {
+      "vba": "Lp_Remove_Multi_Spaces",
+      "line": 8978,
+      "status": "ported-working",
+      "python": [
+        "remove_multiple_spaces"
+      ],
+      "issue_ids": [],
+      "priority": null,
+      "note": "Whole-document only; selection-scoped mode not ported"
+    },
+    {
+      "vba": "Lp_Copy_To_Temp_Doc",
+      "line": 9037,
+      "status": "out-of-scope",
+      "python": [],
+      "issue_ids": [],
+      "priority": null,
+      "note": "Word selection/temp-doc plumbing; replace with text-range scoping"
+    },
+    {
+      "vba": "Lp_Copy_From_Temp_Doc",
+      "line": 9105,
+      "status": "out-of-scope",
+      "python": [],
+      "issue_ids": [],
+      "priority": null,
+      "note": "Word selection/temp-doc plumbing; replace with text-range scoping"
+    },
+    {
+      "vba": "Lp_Toggle_Page_Color",
+      "line": 9148,
+      "status": "not-ported",
+      "python": [],
+      "issue_ids": [],
+      "priority": "P2",
+      "note": "Page color/display configuration"
+    },
+    {
+      "vba": "Lp_Selected_File_CleanUp",
+      "line": 9164,
+      "status": "not-ported",
+      "python": [],
+      "issue_ids": [],
+      "priority": "P1",
+      "note": "Selection-scoped cleanup; the Word macros use a temp-document copy workflow; Writer needs text-range scoping"
+    },
+    {
+      "vba": "Lp_Convert_Hyper_To_Addresses",
+      "line": 9181,
+      "status": "ported-broken",
+      "python": [
+        "convert_hyperlinks_to_addresses"
+      ],
+      "issue_ids": [
+        "BUG-009"
+      ],
+      "priority": "P2",
+      "note": "No-op; no relink step"
+    },
+    {
+      "vba": "Lp_Remove_Txt_Bxs_And_Frames",
+      "line": 9269,
+      "status": "not-ported",
+      "python": [],
+      "issue_ids": [],
+      "priority": "P0",
+      "note": "Text-box/frame removal; part of common cleanup"
+    },
+    {
+      "vba": "Lp_Replace_Manual_Line_Break",
+      "line": 9367,
+      "status": "partial",
+      "python": [
+        "replace_manual_line_breaks"
+      ],
+      "issue_ids": [],
+      "priority": "P2",
+      "note": "Space replacement only; paragraph-mark option and multi-space collapse missing"
+    },
+    {
+      "vba": "Lp_Replace_Tabs_With_Single_Space",
+      "line": 9479,
+      "status": "ported-working",
+      "python": [
+        "replace_tabs_with_single_space"
+      ],
+      "issue_ids": [
+        "BUG-016"
+      ],
+      "priority": null,
+      "note": "Whole document; VBA pipeline does not run it automatically"
+    },
+    {
+      "vba": "Lp_Replace_Small_Caps_With_All_Caps",
+      "line": 9548,
+      "status": "ported-broken",
+      "python": [
+        "convert_small_caps_to_uppercase"
+      ],
+      "issue_ids": [
+        "BUG-008",
+        "BUG-014"
+      ],
+      "priority": "P2",
+      "note": "Always returns 0"
+    },
+    {
+      "vba": "Lp_Replace_Section_Break_With_Page_Break",
+      "line": 9624,
+      "status": "not-ported",
+      "python": [],
+      "issue_ids": [],
+      "priority": "P2",
+      "note": ""
+    },
+    {
+      "vba": "Lp_Replace_Multiple_Para_Marks_With_Warning",
+      "line": 9638,
+      "status": "partial",
+      "python": [
+        "collapse_multiple_blank_paragraphs",
+        "remove_empty_paragraphs"
+      ],
+      "issue_ids": [
+        "BUG-025"
+      ],
+      "priority": "P2",
+      "note": "Pure helper only; Writer adapter removes all blanks"
+    },
+    {
+      "vba": "Lp_Replace_Multiple_Para_Marks_No_Warning",
+      "line": 9673,
+      "status": "partial",
+      "python": [
+        "collapse_multiple_blank_paragraphs",
+        "remove_empty_paragraphs"
+      ],
+      "issue_ids": [
+        "BUG-025"
+      ],
+      "priority": "P2",
+      "note": "Pure helper only; Writer adapter removes all blanks"
+    },
+    {
+      "vba": "Lp_IsBlankParaMark",
+      "line": 9709,
+      "status": "ported-working",
+      "python": [
+        "is_blank_paragraph_mark_text"
+      ],
+      "issue_ids": [],
+      "priority": null,
+      "note": "Pure"
+    },
+    {
+      "vba": "Lp_IsEmptyPara",
+      "line": 9719,
+      "status": "not-ported",
+      "python": [],
+      "issue_ids": [],
+      "priority": "P2",
+      "note": ""
+    },
+    {
+      "vba": "Lp_Turn_on_Styles_Pane",
+      "line": 9737,
+      "status": "out-of-scope",
+      "python": [],
+      "issue_ids": [],
+      "priority": null,
+      "note": "UI/menu/helper plumbing; re-implement with the Writer UI layer"
+    },
+    {
+      "vba": "Lp_Type_Fill_In_Line",
+      "line": 9750,
+      "status": "out-of-scope",
+      "python": [],
+      "issue_ids": [],
+      "priority": null,
+      "note": "UI/menu/helper plumbing; re-implement with the Writer UI layer"
+    },
+    {
+      "vba": "Lp_Format_Exercise_Lv_1_and_Lv_2",
+      "line": 9786,
+      "status": "not-ported",
+      "python": [],
+      "issue_ids": [],
+      "priority": "P1",
+      "note": "422-line exercise formatting"
+    },
+    {
+      "vba": "Lp_Remove_Tabs_Before_and_After_Para_Marks",
+      "line": 10208,
+      "status": "ported-working",
+      "python": [
+        "remove_tabs_before_after_paragraph_marks"
+      ],
+      "issue_ids": [],
+      "priority": null,
+      "note": "Live-verified on body paragraphs"
+    },
+    {
+      "vba": "Lp_Remove_Tab_Plus_Space_Combos",
+      "line": 10253,
+      "status": "ported-unverified-live",
+      "python": [
+        "remove_tab_space_combinations"
+      ],
+      "issue_ids": [],
+      "priority": null,
+      "note": "Simple regex pair; mock-tested only"
+    },
+    {
+      "vba": "Lp_Validate_Dollar_PG",
+      "line": 10293,
+      "status": "pure-only",
+      "python": [
+        "inspect_reference_page_tags",
+        "count_reference_page_tags",
+        "remove_empty_reference_page_tags"
+      ],
+      "issue_ids": [],
+      "priority": "P2",
+      "note": "No dialog"
+    },
+    {
+      "vba": "Lp_Horz_List_To_Vertical",
+      "line": 10329,
+      "status": "ported-broken",
+      "python": [
+        "convert_horizontal_lists_to_vertical"
+      ],
+      "issue_ids": [
+        "BUG-003",
+        "BUG-005"
+      ],
+      "priority": "P2",
+      "note": "Silent no-op"
+    },
+    {
+      "vba": "Lp_Table_Tools",
+      "line": 10349,
+      "status": "out-of-scope",
+      "python": [],
+      "issue_ids": [],
+      "priority": null,
+      "note": "UI/menu/helper plumbing; re-implement with the Writer UI layer"
+    },
+    {
+      "vba": "Lp_Fix_Abbyy_Text_and_Headers",
+      "line": 10393,
+      "status": "partial",
+      "python": [
+        "abbyy_style_replacement",
+        "fix_abbyy_text_and_headers"
+      ],
+      "issue_ids": [
+        "BUG-010",
+        "BUG-014"
+      ],
+      "priority": "P2",
+      "note": "Heading mapping works; Body text/Other -> 'Normal' fails"
+    },
+    {
+      "vba": "Lp_File_Fix_Sequence",
+      "line": 10458,
+      "status": "partial",
+      "python": [
+        "run_large_print_conversion",
+        "cleanup_text_artifacts"
+      ],
+      "issue_ids": [
+        "BUG-001",
+        "BUG-016"
+      ],
+      "priority": "P2",
+      "note": "Menu/dialog flow not ported; orchestration differs"
+    },
+    {
+      "vba": "Lp_Type_Fill_In_Line_To_Margin",
+      "line": 10479,
+      "status": "partial",
+      "python": [
+        "insert_fill_in_to_margin",
+        "insert_counted_fill_in_line",
+        "insert_fill_in_line"
+      ],
+      "issue_ids": [
+        "BUG-005",
+        "BUG-021"
+      ],
+      "priority": "P2",
+      "note": "Divergent"
+    },
+    {
+      "vba": "Lp_Type_Counted_Fill_In_Lines",
+      "line": 10604,
+      "status": "partial",
+      "python": [
+        "insert_fill_in_to_margin",
+        "insert_counted_fill_in_line",
+        "insert_fill_in_line"
+      ],
+      "issue_ids": [
+        "BUG-005",
+        "BUG-021"
+      ],
+      "priority": "P2",
+      "note": "Divergent"
+    },
+    {
+      "vba": "Lp_Set_Display_For_Large_Print",
+      "line": 10659,
+      "status": "not-ported",
+      "python": [],
+      "issue_ids": [],
+      "priority": "P2",
+      "note": ""
+    },
+    {
+      "vba": "Lp_Is_Lp_Template_Attached",
+      "line": 10683,
+      "status": "not-ported",
+      "python": [],
+      "issue_ids": [],
+      "priority": "P0",
+      "note": ""
+    },
+    {
+      "vba": "Lp_Is_The_Attached_Template_LP",
+      "line": 10695,
+      "status": "not-ported",
+      "python": [],
+      "issue_ids": [],
+      "priority": "P0",
+      "note": ""
+    },
+    {
+      "vba": "Lp_Para_To_Next_Page",
+      "line": 10719,
+      "status": "not-ported",
+      "python": [],
+      "issue_ids": [],
+      "priority": "P2",
+      "note": ""
+    },
+    {
+      "vba": "Lp_Compress_Linear_Math",
+      "line": 10724,
+      "status": "not-ported",
+      "python": [],
+      "issue_ids": [],
+      "priority": "P2",
+      "note": "Linear math compression"
+    },
+    {
+      "vba": "Lp_Add_Para_After_Image",
+      "line": 10905,
+      "status": "not-ported",
+      "python": [],
+      "issue_ids": [],
+      "priority": "P0",
+      "note": "Paragraph mark after every image (DAISY/NIMAS fix); part of common cleanup"
+    },
+    {
+      "vba": "Lp_Get_Doc_Setup_Params",
+      "line": 10943,
+      "status": "partial",
+      "python": [
+        "inspect_document"
+      ],
+      "issue_ids": [],
+      "priority": "P2",
+      "note": "Reads font/page only"
+    },
+    {
+      "vba": "Lp_Check_Compatibility",
+      "line": 11016,
+      "status": "not-ported",
+      "python": [],
+      "issue_ids": [],
+      "priority": "P2",
+      "note": ""
+    },
+    {
+      "vba": "Lp_Table_Convert_Table_Format_Error",
+      "line": 11046,
+      "status": "out-of-scope",
+      "python": [],
+      "issue_ids": [],
+      "priority": null,
+      "note": "UI/menu/helper plumbing; re-implement with the Writer UI layer"
+    },
+    {
+      "vba": "Lp_Table_Convert_R_Only_Table_To_List",
+      "line": 11064,
+      "status": "ported-broken",
+      "python": [
+        "convert_table_to_accessible_list"
+      ],
+      "issue_ids": [
+        "BUG-003",
+        "BUG-005"
+      ],
+      "priority": "P1",
+      "note": "Raises; different output model (one line per row) than VBA R-only workflow"
+    },
+    {
+      "vba": "Lp_Convert_Table_To_Pseudo_Columns",
+      "line": 11136,
+      "status": "ported-broken",
+      "python": [
+        "reflow_writer_table",
+        "reflow_table_cells"
+      ],
+      "issue_ids": [
+        "BUG-003",
+        "BUG-004"
+      ],
+      "priority": "P2",
+      "note": "Raises; formatting not preserved by design"
+    },
+    {
+      "vba": "Lp_Convert_Table_To_Real_Columns",
+      "line": 11292,
+      "status": "ported-broken",
+      "python": [
+        "writer_table_to_column_text"
+      ],
+      "issue_ids": [
+        "BUG-003",
+        "BUG-005"
+      ],
+      "priority": "P1",
+      "note": "Raises; section/column stage not implemented"
+    },
+    {
+      "vba": "Lp_Toggle_Space_After_Current_Para",
+      "line": 11378,
+      "status": "not-ported",
+      "python": [],
+      "issue_ids": [],
+      "priority": "P1",
+      "note": "Sets space after = style font size / 0; not the same as toggle_paragraph_space_after"
+    },
+    {
+      "vba": "Lp_Write_Lp_Template_Path_Into_Document_Header",
+      "line": 11401,
+      "status": "not-ported",
+      "python": [],
+      "issue_ids": [],
+      "priority": "P2",
+      "note": ""
+    },
+    {
+      "vba": "Lp_Attach_The_Template",
+      "line": 11430,
+      "status": "not-ported",
+      "python": [],
+      "issue_ids": [],
+      "priority": "P0",
+      "note": "296-line template attach with style changes"
+    },
+    {
+      "vba": "Lp_Make_All_Pictures_In_Selected_Table_Inline",
+      "line": 11727,
+      "status": "not-ported",
+      "python": [],
+      "issue_ids": [],
+      "priority": "P1",
+      "note": ""
+    },
+    {
+      "vba": "Lp_Keep_With_Next_Para",
+      "line": 11758,
+      "status": "ported-broken",
+      "python": [
+        "toggle_paragraph_keep_with_next"
+      ],
+      "issue_ids": [
+        "BUG-007"
+      ],
+      "priority": "P2",
+      "note": "Raises"
+    },
+    {
+      "vba": "Lp_Remove_Space_After_Para",
+      "line": 11765,
+      "status": "ported-broken",
+      "python": [
+        "toggle_paragraph_space_after"
+      ],
+      "issue_ids": [
+        "BUG-007"
+      ],
+      "priority": "P2",
+      "note": "Raises, partial mutation"
+    },
+    {
+      "vba": "Lp_Picture_Tools_Menu_Starter",
+      "line": 11784,
+      "status": "out-of-scope",
+      "python": [],
+      "issue_ids": [],
+      "priority": null,
+      "note": "UI/menu/helper plumbing; re-implement with the Writer UI layer"
+    },
+    {
+      "vba": "Lp_Set_TOC_and_Print_Page_Num_Tab_Stops",
+      "line": 11792,
+      "status": "not-ported",
+      "python": [],
+      "issue_ids": [],
+      "priority": "P0",
+      "note": "Tab stops by paper size; needed by TOC/page-number formatting"
+    },
+    {
+      "vba": "Lp_Set_Table_Border_Weights",
+      "line": 11828,
+      "status": "ported-broken",
+      "python": [
+        "set_table_border_weights"
+      ],
+      "issue_ids": [
+        "BUG-002"
+      ],
+      "priority": "P2",
+      "note": "Removes borders"
+    },
+    {
+      "vba": "Lp_Replace_Compact_Fractions_With_Fraction_Text",
+      "line": 12034,
+      "status": "ported-unverified-live",
+      "python": [
+        "replace_compact_fractions"
+      ],
+      "issue_ids": [],
+      "priority": null,
+      "note": "18 glyphs match VBA (static)"
+    },
+    {
+      "vba": "Lp_Replace_Strong_With_Bold",
+      "line": 12328,
+      "status": "not-ported",
+      "python": [],
+      "issue_ids": [],
+      "priority": "P0",
+      "note": "Strong char style -> bold; part of common cleanup"
+    },
+    {
+      "vba": "Lp_Remove_All_Styles_Except_Lp_Styles",
+      "line": 12356,
+      "status": "ported-broken",
+      "python": [
+        "remove_unused_custom_styles"
+      ],
+      "issue_ids": [
+        "BUG-013"
+      ],
+      "priority": "P2",
+      "note": "No-op and not equivalent"
+    },
+    {
+      "vba": "Sh_Set_Prodnote_Style_Visibility",
+      "line": 12442,
+      "status": "out-of-scope",
+      "python": [],
+      "issue_ids": [],
+      "priority": null,
+      "note": "DAISY/NIMAS; excluded by port scope"
+    },
+    {
+      "vba": "Sh_Delete_Prodnote_Paragraphs",
+      "line": 12510,
+      "status": "out-of-scope",
+      "python": [],
+      "issue_ids": [],
+      "priority": null,
+      "note": "DAISY/NIMAS; excluded by port scope"
+    },
+    {
+      "vba": "Lp_RemoveHeadAndFoot",
+      "line": 12733,
+      "status": "partial",
+      "python": [
+        "remove_headers_and_footers"
+      ],
+      "issue_ids": [
+        "BUG-024"
+      ],
+      "priority": "P2",
+      "note": ""
+    },
+    {
+      "vba": "Lp_SetSelectedTableBorderWeight",
+      "line": 12752,
+      "status": "not-ported",
+      "python": [],
+      "issue_ids": [
+        "BUG-002"
+      ],
+      "priority": "P1",
+      "note": "Selected-table variant"
+    },
+    {
+      "vba": "Lp_Convert_Ordinal_Numbers",
+      "line": 12924,
+      "status": "partial",
+      "python": [
+        "convert_superscript_ordinals_to_text"
+      ],
+      "issue_ids": [
+        "BUG-014"
+      ],
+      "priority": "P2",
+      "note": "Works in body paragraphs only"
+    },
+    {
+      "vba": "Lp_ResizePicturesAndShapesToFitPageWidthAndPageHeight",
+      "line": 13020,
+      "status": "ported-broken",
+      "python": [
+        "resize_images_to_page",
+        "resize_images_to_page_style"
+      ],
+      "issue_ids": [
+        "BUG-006"
+      ],
+      "priority": "P2",
+      "note": "Never finds graphics"
+    },
+    {
+      "vba": "Lp_Resize_Images",
+      "line": 13067,
+      "status": "ported-broken",
+      "python": [
+        "resize_images_to_page",
+        "resize_images_to_page_style"
+      ],
+      "issue_ids": [
+        "BUG-006"
+      ],
+      "priority": "P2",
+      "note": "Never finds graphics"
+    },
+    {
+      "vba": "Lp_SetPicturesToInlineAndLockAspectRatio",
+      "line": 13155,
+      "status": "ported-broken",
+      "python": [
+        "set_images_inline"
+      ],
+      "issue_ids": [
+        "BUG-006"
+      ],
+      "priority": "P2",
+      "note": "Never finds graphics; aspect-ratio lock not set"
+    },
+    {
+      "vba": "Lp_Delete_Zero_Width_Spaces",
+      "line": 13181,
+      "status": "ported-unverified-live",
+      "python": [
+        "delete_zero_width_spaces"
+      ],
+      "issue_ids": [],
+      "priority": null,
+      "note": "Simple replaceAll"
+    },
+    {
+      "vba": "Lp_Table_Apply_Character_Case_To_Row_Headers",
+      "line": 13203,
+      "status": "not-ported",
+      "python": [],
+      "issue_ids": [],
+      "priority": "P2",
+      "note": ""
+    },
+    {
+      "vba": "Lp_Table_Apply_Character_Case_To_Column_Headers",
+      "line": 13238,
+      "status": "not-ported",
+      "python": [],
+      "issue_ids": [],
+      "priority": "P2",
+      "note": ""
+    },
+    {
+      "vba": "Sh_Remove_Hyperlinks",
+      "line": 13327,
+      "status": "partial",
+      "python": [
+        "remove_hyperlink_formatting"
+      ],
+      "issue_ids": [
+        "BUG-030"
+      ],
+      "priority": "P2",
+      "note": "Edits two char styles only"
+    },
+    {
+      "vba": "Sh_Color_Dollar_PG_Red",
+      "line": 13373,
+      "status": "not-ported",
+      "python": [],
+      "issue_ids": [],
+      "priority": "P0",
+      "note": "Colors $pg tags red; part of common cleanup"
+    },
+    {
+      "vba": "Sh_Apply_Title_Case_Capitalization",
+      "line": 13407,
+      "status": "not-ported",
+      "python": [],
+      "issue_ids": [],
+      "priority": "P2",
+      "note": ""
+    },
+    {
+      "vba": "Lp_Picture_Color_Change_Menu",
+      "line": 13440,
+      "status": "out-of-scope",
+      "python": [],
+      "issue_ids": [],
+      "priority": null,
+      "note": "UI/menu/helper plumbing; re-implement with the Writer UI layer"
+    },
+    {
+      "vba": "Lp_Table_Row_Column_Header_Setup",
+      "line": 13450,
+      "status": "not-ported",
+      "python": [],
+      "issue_ids": [],
+      "priority": "P1",
+      "note": "Row/column header workflow (116 lines)"
+    },
+    {
+      "vba": "Lp_Table_Convert_NoRC_Table_To_List",
+      "line": 13567,
+      "status": "ported-broken",
+      "python": [
+        "convert_table_to_accessible_list"
+      ],
+      "issue_ids": [
+        "BUG-003",
+        "BUG-005"
+      ],
+      "priority": "P2",
+      "note": "Raises; different output model (one line per row) than VBA R-only workflow"
+    },
+    {
+      "vba": "Lp_Table_Cleanup_For_Roation_And_List",
+      "line": 13648,
+      "status": "partial",
+      "python": [
+        "clean_table_cell_text",
+        "clean_writer_table_text",
+        "prepare_final_column_group_paragraphs"
+      ],
+      "issue_ids": [],
+      "priority": "P2",
+      "note": "Plain-text cleaning only"
+    },
+    {
+      "vba": "Lp_Table_Transpose_Table",
+      "line": 13813,
+      "status": "ported-broken",
+      "python": [
+        "transpose_writer_table",
+        "transpose_first_table"
+      ],
+      "issue_ids": [
+        "BUG-003"
+      ],
+      "priority": "P2",
+      "note": "Raises"
+    },
+    {
+      "vba": "Lp_Table_Fill_Empty_Cells",
+      "line": 13880,
+      "status": "ported-working",
+      "python": [
+        "fill_empty_table_cells",
+        "fill_empty_cells_in_table",
+        "fill_empty_cells_in_document"
+      ],
+      "issue_ids": [],
+      "priority": null,
+      "note": "Live-verified; predicate differs from legacy length<3 test (documented)"
+    },
+    {
+      "vba": "Lp_ValidateTableIntegrityForListOrRotation",
+      "line": 13915,
+      "status": "not-ported",
+      "python": [],
+      "issue_ids": [],
+      "priority": "P1",
+      "note": ""
+    },
+    {
+      "vba": "Lp_DoesRangeHaveATOCStyle",
+      "line": 13988,
+      "status": "not-ported",
+      "python": [],
+      "issue_ids": [],
+      "priority": "P2",
+      "note": ""
+    },
+    {
+      "vba": "Lp_Table_Insert_Transcriber_Note",
+      "line": 14013,
+      "status": "pure-only",
+      "python": [
+        "build_table_transcriber_note"
+      ],
+      "issue_ids": [],
+      "priority": "P1",
+      "note": "Text only; no insertion/styling"
+    },
+    {
+      "vba": "Lp_Table_Is_R1C1_Empty",
+      "line": 14040,
+      "status": "pure-only",
+      "python": [
+        "legacy_table_header_cell_is_empty"
+      ],
+      "issue_ids": [],
+      "priority": "P2",
+      "note": "Predicate on Word-style raw text"
+    },
+    {
+      "vba": "Lp_Table_Convert_RC_Table_To_List",
+      "line": 14069,
+      "status": "pure-only",
+      "python": [
+        "prepare_header_prefixed_table_list"
+      ],
+      "issue_ids": [],
+      "priority": "P1",
+      "note": "Text model only; no Writer adapter"
+    },
+    {
+      "vba": "Lp_Table_Style_InCell_Para_And_Image",
+      "line": 14314,
+      "status": "not-ported",
+      "python": [],
+      "issue_ids": [],
+      "priority": "P1",
+      "note": ""
+    },
+    {
+      "vba": "Lp_Table_Mark_Keep_With_Next",
+      "line": 14411,
+      "status": "not-ported",
+      "python": [],
+      "issue_ids": [],
+      "priority": "P1",
+      "note": ""
+    },
+    {
+      "vba": "Sh_IsValidRomanNumeral",
+      "line": 14488,
+      "status": "partial",
+      "python": [
+        "find_toc_page_number"
+      ],
+      "issue_ids": [
+        "BUG-019"
+      ],
+      "priority": "P2",
+      "note": "Different rule"
+    },
+    {
+      "vba": "Lp_Normalize_Styles",
+      "line": 14515,
+      "status": "partial",
+      "python": [
+        "set_legacy_unified_style_font_sizes",
+        "set_legacy_heading_styles",
+        "set_legacy_style_character_spacing",
+        "set_legacy_list_paragraph_indents",
+        "legacy_*_border_spec",
+        "table_border_width_hmm"
+      ],
+      "issue_ids": [
+        "BUG-029",
+        "BUG-010"
+      ],
+      "priority": "P2",
+      "note": "Adapters work live for the sizes tested; not wired into pipeline; box/Print Pg Num borders are pure specs only"
+    },
+    {
+      "vba": "Lp_TOC_CleanAndFormat_TOC",
+      "line": 14808,
+      "status": "partial",
+      "python": [
+        "clean_toc_text",
+        "format_toc_page_numbers",
+        "find_toc_page_number"
+      ],
+      "issue_ids": [
+        "BUG-010",
+        "BUG-014",
+        "BUG-018",
+        "BUG-019"
+      ],
+      "priority": "P2",
+      "note": "Document-wide; no bold map, tab stops, color, temp doc"
+    },
+    {
+      "vba": "Lp_Replace_Underline_Tab_With_Underlined_Underscore",
+      "line": 15194,
+      "status": "ported-working",
+      "python": [
+        "replace_underlined_tabs_with_underscores"
+      ],
+      "issue_ids": [
+        "BUG-014"
+      ],
+      "priority": null,
+      "note": "Matches any underline style, VBA only single; body paragraphs only"
+    },
+    {
+      "vba": "Lp_ReplaceNBSP_ExcludePrintPgNumbAndTables",
+      "line": 15221,
+      "status": "partial",
+      "python": [
+        "replace_nonbreaking_spaces"
+      ],
+      "issue_ids": [],
+      "priority": "P2",
+      "note": "Document-wide; table/Print Pg Num exclusion variant not ported (VBA exclusion also has a style-name typo)"
+    },
+    {
+      "vba": "Lp_Delete_Square_Bullet",
+      "line": 15272,
+      "status": "ported-unverified-live",
+      "python": [
+        "delete_square_bullet_characters"
+      ],
+      "issue_ids": [],
+      "priority": null,
+      "note": "Python removes more glyphs than VBA (which removes only ChrW(61623)); intentional superset"
+    },
+    {
+      "vba": "Sh_Is_Doc_Open",
+      "line": 15734,
+      "status": "out-of-scope",
+      "python": [],
+      "issue_ids": [],
+      "priority": null,
+      "note": "UI/menu/helper plumbing; re-implement with the Writer UI layer"
+    },
+    {
+      "vba": "Sh_RemoveHeadAndFoot",
+      "line": 15748,
+      "status": "partial",
+      "python": [
+        "remove_headers_and_footers"
+      ],
+      "issue_ids": [
+        "BUG-024"
+      ],
+      "priority": "P2",
+      "note": ""
+    },
+    {
+      "vba": "Sh_Para_Before_Dollar",
+      "line": 15769,
+      "status": "not-ported",
+      "python": [],
+      "issue_ids": [],
+      "priority": "P0",
+      "note": "Paragraph before each $pg; part of common cleanup"
+    },
+    {
+      "vba": "Sh_Doc_Info",
+      "line": 15846,
+      "status": "partial",
+      "python": [
+        "inspect_document"
+      ],
+      "issue_ids": [],
+      "priority": "P2",
+      "note": ""
+    },
+    {
+      "vba": "Sh_Text_Frame_Warning_To_Red",
+      "line": 15998,
+      "status": "not-ported",
+      "python": [],
+      "issue_ids": [],
+      "priority": "P2",
+      "note": ""
+    },
+    {
+      "vba": "Sh_Remove_Spaces_Before_Punctuation",
+      "line": 16043,
+      "status": "ported-working",
+      "python": [
+        "remove_spaces_before_punctuation"
+      ],
+      "issue_ids": [
+        "BUG-017"
+      ],
+      "priority": null,
+      "note": "Works, but different rule set"
+    },
+    {
+      "vba": "Sh_Move_To_And_Delete_Placeholder_Bookmark",
+      "line": 16344,
+      "status": "out-of-scope",
+      "python": [],
+      "issue_ids": [],
+      "priority": null,
+      "note": "Word selection/temp-doc plumbing; replace with text-range scoping"
+    },
+    {
+      "vba": "Sh_Create_Temp_Bookmark",
+      "line": 16366,
+      "status": "out-of-scope",
+      "python": [],
+      "issue_ids": [],
+      "priority": null,
+      "note": "Word selection/temp-doc plumbing; replace with text-range scoping"
+    },
+    {
+      "vba": "Sh_Is_End_Paragraph_Mark_Included",
+      "line": 16390,
+      "status": "out-of-scope",
+      "python": [],
+      "issue_ids": [],
+      "priority": null,
+      "note": "Word selection/temp-doc plumbing; replace with text-range scoping"
+    },
+    {
+      "vba": "Sh_Remove_Temp_Bookmark",
+      "line": 16439,
+      "status": "out-of-scope",
+      "python": [],
+      "issue_ids": [],
+      "priority": null,
+      "note": "Word selection/temp-doc plumbing; replace with text-range scoping"
+    },
+    {
+      "vba": "Sh_Remove_DollarPG_For_Retag",
+      "line": 16449,
+      "status": "not-ported",
+      "python": [],
+      "issue_ids": [],
+      "priority": "P2",
+      "note": ""
+    },
+    {
+      "vba": "Sh_Replace_White_Text_With_Automatic",
+      "line": 16484,
+      "status": "not-ported",
+      "python": [],
+      "issue_ids": [],
+      "priority": "P0",
+      "note": "White text/shading -> automatic; part of common cleanup"
+    },
+    {
+      "vba": "Sh_Sort_Ascending",
+      "line": 16511,
+      "status": "out-of-scope",
+      "python": [],
+      "issue_ids": [],
+      "priority": null,
+      "note": "UI/menu/helper plumbing; re-implement with the Writer UI layer"
+    },
+    {
+      "vba": "Sh_Write_Document_Variables",
+      "line": 16528,
+      "status": "not-ported",
+      "python": [],
+      "issue_ids": [],
+      "priority": "P2",
+      "note": ""
+    },
+    {
+      "vba": "Sh_Read_Document_Variables",
+      "line": 16542,
+      "status": "not-ported",
+      "python": [],
+      "issue_ids": [],
+      "priority": "P2",
+      "note": ""
+    },
+    {
+      "vba": "Sh_FileExists",
+      "line": 16552,
+      "status": "out-of-scope",
+      "python": [],
+      "issue_ids": [],
+      "priority": null,
+      "note": "UI/menu/helper plumbing; re-implement with the Writer UI layer"
+    },
+    {
+      "vba": "Sh_Move_Paragraph_To_Next_Page",
+      "line": 16567,
+      "status": "not-ported",
+      "python": [],
+      "issue_ids": [],
+      "priority": "P2",
+      "note": ""
+    },
+    {
+      "vba": "Sh_Keep_Lines_Of_Para_Together",
+      "line": 16572,
+      "status": "not-ported",
+      "python": [],
+      "issue_ids": [],
+      "priority": "P2",
+      "note": ""
+    },
+    {
+      "vba": "Sh_Fix_Ref_Pages_Before_and_After_Tables",
+      "line": 16577,
+      "status": "not-ported",
+      "python": [],
+      "issue_ids": [],
+      "priority": "P1",
+      "note": "Reference page tags adjacent to tables"
+    },
+    {
+      "vba": "Sh_Remove_Empty_Para_Before_Tables",
+      "line": 16623,
+      "status": "not-ported",
+      "python": [],
+      "issue_ids": [],
+      "priority": "P1",
+      "note": "Pre-table empty paragraph cleanup"
+    },
+    {
+      "vba": "Sh_Copy_Ref_Pg_Tags_To_Temp_File",
+      "line": 16677,
+      "status": "not-ported",
+      "python": [],
+      "issue_ids": [],
+      "priority": "P2",
+      "note": ""
+    },
+    {
+      "vba": "Sh_ReplaceNonBreakingSpacesWithNormalSpace",
+      "line": 16735,
+      "status": "partial",
+      "python": [
+        "replace_nonbreaking_spaces"
+      ],
+      "issue_ids": [],
+      "priority": "P2",
+      "note": "Document-wide; table/Print Pg Num exclusion variant not ported (VBA exclusion also has a style-name typo)"
+    },
+    {
+      "vba": "Sh_SleepForSeconds",
+      "line": 16756,
+      "status": "out-of-scope",
+      "python": [],
+      "issue_ids": [],
+      "priority": null,
+      "note": "UI/menu/helper plumbing; re-implement with the Writer UI layer"
+    },
+    {
+      "vba": "Sh_Convert_XML_File_To_Word_Document",
+      "line": 16769,
+      "status": "out-of-scope",
+      "python": [],
+      "issue_ids": [],
+      "priority": null,
+      "note": "DAISY/NIMAS; excluded by port scope"
+    },
+    {
+      "vba": "Sh_Tag_Prodnotes_As_Prodnote_Style",
+      "line": 17136,
+      "status": "out-of-scope",
+      "python": [],
+      "issue_ids": [],
+      "priority": null,
+      "note": "DAISY/NIMAS; excluded by port scope"
+    },
+    {
+      "vba": "Sh_PauseSeconds",
+      "line": 17195,
+      "status": "out-of-scope",
+      "python": [],
+      "issue_ids": [],
+      "priority": null,
+      "note": "UI/menu/helper plumbing; re-implement with the Writer UI layer"
+    }
+  ],
+  "legacy_vba_defects": [
+    {
+      "id": "VBA-001",
+      "vba": "Sh_IsValidRomanNumeral",
+      "line": 14488,
+      "note": "Whitelist omits XI, XII, XIII, XIV, XV and XXVI-XXIX, so those page numbers are never recognized. Do not port blindly; decide the intended set (see BUG-019)."
+    },
+    {
+      "id": "VBA-002",
+      "vba": "Lp_Convert_Hyperliks_To_Text",
+      "line": 6716,
+      "note": "Unlinks internal links with .Range.Fields(i) using the HYPERLINK index, which is wrong when other fields exist. Port the intent (internal links keep text), not the indexing."
+    },
+    {
+      "id": "VBA-003",
+      "vba": "Lp_ReplaceNBSP_ExcludePrintPgNumbAndTables",
+      "line": 15221,
+      "note": "Style exclusion compares to 'Print Pg Numb' (typo) so Print Pg Num paragraphs are not actually protected. The Python docs already note this."
+    },
+    {
+      "id": "VBA-004",
+      "vba": "Sh_Remove_Spaces_Before_Punctuation",
+      "line": 16043,
+      "note": "Contains duplicate rules for the right single quote and strips the space before apostrophes (e.g. \"dogs ’ bone\"). Decide whether to keep (BUG-017)."
+    },
+    {
+      "id": "VBA-005",
+      "vba": "Lp_Fix_Para_Space_Errors",
+      "line": 8790,
+      "note": "Uses 'On Error GoTo Next1' around the '1 point' style search, hiding failure when that style is missing."
+    }
+  ],
+  "summary": {
+    "issues_total": 36,
+    "issues_open": 31,
+    "issues_complete": 5,
+    "gaps_total": 58,
+    "gaps_open": 58,
+    "gaps_complete": 0
+  }
+}

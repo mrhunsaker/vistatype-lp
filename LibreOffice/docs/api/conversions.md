@@ -124,4 +124,4 @@ The implementation lives in `python/vistatype_lp/conversions.py`. All functions 
 |---|---|
 | `run_large_print_conversion(doc, ...)` | Apply the non-destructive/default large-print conversion pipeline. |
 
-**Important:** This reference describes the current intended behavior. For implementation caveats and runtime validation status, see [port status](../port-status.md) and [the detailed inventory](../../PORT_STATUS.md).
+**Important:** This reference describes the current intended behavior. For implementation caveats and runtime validation status, see [port status](../port-status.md) and [the detailed inventory](https://github.com/mrhunsaker/vistatype-lp-for-libreoffice/blob/main/LibreOffice/PORT_STATUS.md).

@@ -57,6 +57,8 @@ These tests validate pure helpers only. Actual Writer behavior must also be test
 
 ## Known limitations
 
+- **Live audit (2026-12-21):** against LibreOffice 24.2.7 the default conversion pipeline raises, and many documented functions do nothing or fail. See `docs/parity-audit.md` and `bug_remediation.json`; the function lists above describe intended behavior, not verified behavior.
+
 - Existing direct character formatting is not forcibly overwritten. The style-based conversion does not yet normalize every direct-formatting run from imported Word documents.
 - Page geometry is applied to the current page style. Multi-section documents and documents with multiple page styles need a later page-style policy.
 - Hyperlink field conversion and text portion mutation depend on UNO object behavior and need live Writer integration tests.
