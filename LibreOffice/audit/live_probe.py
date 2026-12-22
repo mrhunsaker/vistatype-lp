@@ -204,15 +204,19 @@ def _(doc):
     return True, "ok"
 
 
-@check("BUG-008", "small-caps runs are converted")
+@check("BUG-008", "small caps are turned off and all caps turned on (as the VBA does)")
 def _(doc):
     fill(doc, ["Hello world"])
     c = doc.getText().createTextCursor()
     c.gotoStart(False)
     c.goRight(5, True)
-    c.setPropertyValue("CharCaseMap", 4)
+    c.setPropertyValue("CharCaseMap", 4)  # SMALLCAPS
     n = C.convert_small_caps_to_uppercase(doc)
-    return n == 1 and para_texts(doc)[0].startswith("HELLO"), "changed=%d text=%r" % (n, para_texts(doc))
+    c = doc.getText().createTextCursor()
+    c.gotoStart(False)
+    c.goRight(5, True)
+    case = c.getPropertyValue("CharCaseMap")
+    return n == 1 and case == 1, "changed=%d CharCaseMap=%s (want 1 = UPPERCASE)" % (n, case)
 
 
 @check("BUG-009", "hyperlinks stored as HyperLinkURL character attributes are converted")
@@ -229,13 +233,15 @@ def _(doc):
 
 @check("BUG-010", "Word style names resolve to real Writer styles (Normal, TOC 1, Text Body)")
 def _(doc):
-    missing = [n for n in ("Text Body",) if not style_exists(doc, "ParagraphStyles", n)]
+    from vistatype_lp.writer_util import resolve_paragraph_style as resolve
+    resolved = {n: resolve(doc, n) for n in ("Normal", "TOC 1", "Text Body")}
     add_style(doc, "Body text (1)")
     fill(doc, ["hello"])
     body(doc)[0].setPropertyValue("ParaStyleName", "Body text (1)")
     C.fix_abbyy_text_and_headers(doc)
     now = body(doc)[0].getPropertyValue("ParaStyleName")
-    return now != "Body text (1)" and not missing, "abbyy paragraph style now %r; missing=%s" % (now, missing)
+    ok = all(resolved.values()) and now != "Body text (1)"
+    return ok, "resolved=%s; abbyy paragraph style now %r" % (resolved, now)
 
 
 @check("BUG-011", "normalize_paragraph_styles reassigns alias-styled paragraphs")
@@ -317,14 +323,19 @@ def _(doc):
     return t == ["say \u201chi\u201d now", "[x]"], "paragraphs=%r" % t
 
 
-@check("BUG-018", "clean_toc_text can be limited to a TOC range and does not alter body text")
+@check("BUG-018", "clean_toc_text cleans only the TOC paragraphs it is given")
 def _(doc):
-    fill(doc, ["Body \u2013 text *kept*"])
+    fill(doc, ["Body \u2013 text *kept*", "Intro \u2026 5"])
+    toc = [body(doc)[1]]
     try:
-        C.clean_toc_text(doc)
-    except TypeError:
-        pass
-    return para_texts(doc)[0] == "Body \u2013 text *kept*", "body now %r" % para_texts(doc)[0]
+        C.clean_toc_text(doc)  # no scope and no selection: must refuse
+        refused = False
+    except ValueError:
+        refused = True
+    C.clean_toc_text(doc, toc)
+    t = para_texts(doc)
+    ok = refused and t[0] == "Body \u2013 text *kept*" and t[1] == "Intro 5"
+    return ok, "refused without scope=%s, paragraphs=%r" % (refused, t)
 
 
 @check("BUG-019", "roman-numeral page detection does not match ordinary words")
@@ -359,21 +370,26 @@ def _(doc):
     c = doc.getText().createTextCursor()
     c.gotoStart(False)
     c.gotoEnd(True)
+    c.collapseToEnd()
+    c.goLeft(5, True)
     u = c.getPropertyValue("CharUnderline")
-    return u == 1, "CharUnderline=%s (want 1)" % u
+    return u == 1, "CharUnderline of the underscores=%s (want 1)" % u
 
 
-@check("BUG-022", "macros.py loads as a standalone LibreOffice script (no relative imports)")
+@check("BUG-022", "macros.py loads as a standalone script from a clean interpreter")
 def _(doc):
-    import types
-    src = open(os.path.join(HERE, "..", "python", "vistatype_lp", "macros.py"), encoding="utf-8").read()
-    mod = types.ModuleType("macros")
-    mod.__dict__["XSCRIPTCONTEXT"] = object()
-    try:
-        exec(compile(src, "macros.py", "exec"), mod.__dict__)
-    except Exception as exc:  # noqa: BLE001
-        return False, "%s: %s" % (type(exc).__name__, exc)
-    return True, "ok"
+    macros = os.path.abspath(os.path.join(HERE, "..", "python", "vistatype_lp", "macros.py"))
+    code = (
+        "import types,sys\n"
+        "src=open(%r,encoding='utf-8').read()\n"
+        "m=types.ModuleType('macros'); m.__file__=%r; m.XSCRIPTCONTEXT=object()\n"
+        "exec(compile(src,%r,'exec'),m.__dict__)\n"
+        "assert callable(m.ApplyLargePrint18pt)\n"
+    ) % (macros, macros, macros)
+    env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
+    run = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=env)
+    tail = (run.stderr.strip().splitlines() or ["ok"])[-1]
+    return run.returncode == 0, tail + " (loader emulated; re-verify with the real Python script provider)"
 
 
 @check("BUG-023", "set_selected_text_size rejects an empty selection")
@@ -386,15 +402,16 @@ def _(doc):
     return False, "no error with nothing selected"
 
 
-@check("BUG-024", "remove_headers_and_footers behavior matches its documentation")
+@check("BUG-024", "remove_headers_and_footers behaves as documented (content is discarded, as in VBA)")
 def _(doc):
     ps = doc.getStyleFamilies().getByName("PageStyles").getByName("Standard")
     ps.HeaderIsOn = True
     ps.HeaderText.setString("HEADER")
-    C.remove_headers_and_footers(doc)
+    n = C.remove_headers_and_footers(doc)
+    off = not ps.HeaderIsOn
     ps.HeaderIsOn = True
-    kept = ps.HeaderText.getString() == "HEADER"
-    return kept, "header text after disable+re-enable=%r (docs claim it is retained)" % ps.HeaderText.getString()
+    gone = ps.HeaderText.getString() == ""
+    return n >= 1 and off and gone, "disabled=%s, text after re-enable=%r" % (off, ps.HeaderText.getString())
 
 
 @check("BUG-025", "remove_empty_paragraphs(preserve_multiple=True) collapses runs to one blank")
@@ -419,6 +436,15 @@ def _(doc):
     except NameError as exc:
         return False, str(exc)
     return True, "ok"
+
+
+@check("BUG-031", "format_tagged_reference_page_paragraphs only rewrites the tagged paragraph")
+def _(doc):
+    add_style(doc, "Print Pg Num")
+    fill(doc, ["$pg23", "body one", "body two"])
+    C.format_tagged_reference_page_paragraphs(doc)
+    t = para_texts(doc)
+    return len(t) == 3 and t[1:] == ["body one", "body two"], "paragraphs=%r" % t
 
 
 @check("BUG-030", "remove_hyperlink_formatting also removes the link itself (Sh_Remove_Hyperlinks)")

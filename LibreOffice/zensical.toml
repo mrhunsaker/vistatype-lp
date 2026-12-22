@@ -4,6 +4,7 @@ nav = [
   { "Getting started" = "getting-started.md" },
   { "API reference" = [
     { "Conversion functions" = "api/conversions.md" },
+    { "Ported legacy routines" = "api/legacy-ports.md" },
     { "Large-print layout" = "api/large-print.md" }
   ] },
   { "Guides" = [

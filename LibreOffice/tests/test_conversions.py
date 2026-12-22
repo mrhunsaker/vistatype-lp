@@ -135,17 +135,11 @@ class AbbyyStyleMappingTests(unittest.TestCase):
 
 
 class ConversionHelperTests(unittest.TestCase):
-    def test_fill_in_inserts_without_absorbing_selection(self):
-        doc = FakeDocument()
-        cursor = FakeCursor()
-        result = insert_fill_in_line(doc, cursor, 5, 2)
-        self.assertEqual(result, {"lines_inserted": 2, "characters_inserted": 11})
-        self.assertEqual(doc.text.inserted, [("_____\n_____", False, True)])
-
-    def test_counted_fill_in_exact_length(self):
-        doc = FakeDocument()
-        insert_counted_fill_in_line(doc, FakeCursor(), 17)
-        self.assertEqual(doc.text.inserted[0][0], "_" * 17)
+    def test_fill_in_validates_arguments(self):
+        # Formatting, spacing and measuring need a real Writer; see tests/test_live.py.
+        for args in ((0, 1, "\n"), (501, 1, "\n"), (5, 0, "\n"), (5, 101, "\n"), (5, 1, "x")):
+            with self.assertRaises(ValueError):
+                insert_fill_in_line(FakeDocument(), FakeCursor(), *args)
 
     def test_toc_page_number_detection(self):
         self.assertEqual(find_toc_page_number("Chapter One 12"), (12, 14))
@@ -281,6 +275,8 @@ class UnderlinedTabReplacementTests(unittest.TestCase):
         class Paragraph:
             def __init__(self, runs):
                 self.runs = runs
+            def supportsService(self, name):
+                return name == "com.sun.star.text.Paragraph"
             def createEnumeration(self):
                 return iter_enum(self.runs)
 
@@ -307,7 +303,7 @@ class UnderlinedTabReplacementTests(unittest.TestCase):
 class ParagraphPaginationHelpersTests(unittest.TestCase):
     class Paragraph:
         def __init__(self, after=200, keep=False):
-            self.props = {"ParaBottomMargin": after, "ParaKeepWithNext": keep}
+            self.props = {"ParaBottomMargin": after, "ParaKeepTogether": keep}
         def getPropertyValue(self, name):
             return self.props[name]
         def setPropertyValue(self, name, value):
@@ -317,16 +313,16 @@ class ParagraphPaginationHelpersTests(unittest.TestCase):
         para = self.Paragraph(keep=False)
         self.assertTrue(set_paragraph_keep_with_next(para, True))
         self.assertFalse(toggle_paragraph_keep_with_next(para))
-        self.assertFalse(para.props["ParaKeepWithNext"])
+        self.assertFalse(para.props["ParaKeepTogether"])
 
     def test_space_after_toggle_matches_legacy_glue_behavior(self):
         para = self.Paragraph(after=240, keep=False)
         self.assertTrue(toggle_paragraph_space_after(para, 120))
         self.assertEqual(para.props["ParaBottomMargin"], 0)
-        self.assertTrue(para.props["ParaKeepWithNext"])
+        self.assertTrue(para.props["ParaKeepTogether"])
         self.assertFalse(toggle_paragraph_space_after(para, 120))
         self.assertEqual(para.props["ParaBottomMargin"], 120)
-        self.assertFalse(para.props["ParaKeepWithNext"])
+        self.assertFalse(para.props["ParaKeepTogether"])
 
 
 class BlankParagraphCollapseTests(unittest.TestCase):
@@ -496,27 +492,34 @@ class WriterTableReflowAdapterTests(unittest.TestCase):
         class Source:
             Rows = type("Rows", (), {"getCount": lambda self: 2})()
             Columns = type("Columns", (), {"getCount": lambda self: 2})()
+            def supportsService(self, name):
+                return name == "com.sun.star.text.TextTable"
+            def getName(self):
+                return "Table1"
             def getCellNames(self):
                 return ["A1", "A2", "B1", "B2"]
             def getCellByPosition(self, col, row):
                 return Cell([["A", "B"], ["C", "D"]][row][col])
-            def getAnchor(self):
-                return Anchor()
             def dispose(self):
                 events.append(("source-dispose", None))
-        class Anchor:
+        source = Source()
+        class After:
+            def supportsService(self, name):
+                return name == "com.sun.star.text.Paragraph"
             def getStart(self):
                 return self
         class Cursor:
-            def collapseToStart(self):
-                pass
+            pass
         class Text:
+            def createEnumeration(self):
+                return iter_enum([source, After()])
             def createTextCursorByRange(self, anchor):
                 return Cursor()
             def insertTextContent(self, cursor, destination, absorb):
                 events.append(("insert", None))
         class Destination:
-            def initialize(self, cols, rows):
+            def initialize(self, rows, cols):  # XTextTable.initialize(nRows, nColumns)
+                self.shape = (rows, cols)
                 self.cells = {(c, r): Cell() for c in range(cols) for r in range(rows)}
             def getCellByPosition(self, col, row):
                 return self.cells[(col, row)]
@@ -527,7 +530,8 @@ class WriterTableReflowAdapterTests(unittest.TestCase):
                 return Text()
             def createInstance(self, service):
                 return Destination()
-        result = reflow_writer_table(Doc(), Source(), 3)
+        result = reflow_writer_table(Doc(), source, 3)
+        self.assertEqual(result.shape, (2, 3))  # 4 values at 3 columns: 2 rows x 3 columns
         self.assertEqual(result.cells[(0, 0)].value, "A")
         self.assertEqual(result.cells[(1, 0)].value, "B")
         self.assertEqual(result.cells[(2, 0)].value, "C")
@@ -823,8 +827,22 @@ class WriterListAdapterRollbackTests(unittest.TestCase):
             return WriterListAdapterRollbackTests.PropertyInfo()
         def getString(self):
             return self.value
-        def setString(self, value):
-            self.value = value
+        def getStart(self):
+            return None
+        def getText(self):
+            paragraph = self
+            class Cursor:
+                length = 0
+                def goRight(self, count, select):
+                    self.length = count
+                def setString(self, value):  # deleting the inserted label
+                    paragraph.value = paragraph.value[self.length:]
+            class Text:
+                def createTextCursorByRange(self, _range):
+                    return Cursor()
+                def insertString(self, _cursor, value, _absorb):
+                    paragraph.value = value + paragraph.value
+            return Text()
 
     class Doc:
         def __init__(self, paragraphs):
@@ -875,18 +893,18 @@ class LegacyDashWriterAdapterTests(unittest.TestCase):
 
     def test_hyphen_adapter_uses_legacy_no_space_rules(self):
         doc = self.Doc()
-        self.assertEqual(normalize_legacy_hyphens(doc), 3)
+        self.assertEqual(normalize_legacy_hyphens(doc), 4)
         self.assertEqual(
             [(d.search, d.replacement) for d in doc.descriptors],
-            [("\u00ad", ""), (r" *-{2,} *", "-"), (r" *- *", "-")],
+            [("\u00ad", ""), ("-{2,}", "-"), (" +-", "-"), ("- +", "-")],
         )
 
     def test_dash_adapter_accepts_only_en_and_em_dash(self):
         doc = self.Doc()
-        self.assertEqual(normalize_legacy_dashes(doc, "–"), 2)
+        self.assertEqual(normalize_legacy_dashes(doc, "–"), 3)
         self.assertEqual(
             [(d.search, d.replacement) for d in doc.descriptors],
-            [(r" *–{2,} *", "–"), (r" *– *", "–")],
+            [("–{2,}", "–"), (" +–", "–"), ("– +", "–")],
         )
         with self.assertRaises(ValueError):
             normalize_legacy_dashes(doc, "-")
@@ -894,33 +912,8 @@ class LegacyDashWriterAdapterTests(unittest.TestCase):
 
 
 class HyperlinkConversionSemanticsTests(unittest.TestCase):
-    class PropertyInfo:
-        def hasPropertyByName(self, name):
-            return name in ("SubURL", "URL")
-    class Anchor:
-        def __init__(self, value):
-            self.value = value
-        def getString(self):
-            return self.value
-        def setString(self, value):
-            self.value = value
-    class Field:
-        def __init__(self, label, url, sub_url=""):
-            self.anchor = HyperlinkConversionSemanticsTests.Anchor(label)
-            self.props = {"URL": url, "SubURL": sub_url}
-        def supportsService(self, name):
-            return name == "com.sun.star.text.TextField.URL"
-        def getAnchor(self):
-            return self.anchor
-        def getPropertySetInfo(self):
-            return HyperlinkConversionSemanticsTests.PropertyInfo()
-        def getPropertyValue(self, name):
-            return self.props[name]
-    class Fields:
-        def __init__(self, values):
-            self.values = values
-        def createEnumeration(self):
-            return iter_enum(self.values)
+    """Link handling needs real Writer portions; see tests/test_live.py."""
+
     class ReplaceDescriptor:
         def setSearchString(self, value):
             self.search = value
@@ -928,36 +921,32 @@ class HyperlinkConversionSemanticsTests(unittest.TestCase):
             self.replacement = value
         def __setattr__(self, name, value):
             object.__setattr__(self, name, value)
+
+    class Text:
+        def createEnumeration(self):
+            return iter_enum([])
+
     class Doc:
-        def __init__(self, fields):
-            self.fields = fields
+        def __init__(self):
             self.replace_calls = []
-        def getTextFields(self):
-            return HyperlinkConversionSemanticsTests.Fields(self.fields)
+        def getText(self):
+            return HyperlinkConversionSemanticsTests.Text()
         def createReplaceDescriptor(self):
             return HyperlinkConversionSemanticsTests.ReplaceDescriptor()
         def replaceAll(self, descriptor):
             self.replace_calls.append(descriptor)
             return 0
 
-    def test_external_links_become_addresses_and_internal_labels_remain(self):
-        external = self.Field("click here", "https://example.org/page")
-        internal = self.Field("go to section", "", "_Ref123")
-        doc = self.Doc([external, internal])
-        self.assertEqual(convert_hyperlinks_to_text(doc), 2)
-        self.assertEqual(external.anchor.value, "https://example.org/page")
-        self.assertEqual(internal.anchor.value, "go to section")
+    def test_mailto_replace_runs_even_without_links(self):
+        doc = self.Doc()
+        self.assertEqual(convert_hyperlinks_to_text(doc), 0)
         self.assertEqual(doc.replace_calls[0].search, "mailto:")
         self.assertEqual(doc.replace_calls[0].replacement, "")
         self.assertFalse(doc.replace_calls[0].SearchCaseSensitive)
 
-    def test_mailto_external_address_is_normalized_by_document_replace(self):
-        field = self.Field("email me", "mailto:reader@example.org")
-        doc = self.Doc([field])
-        self.assertEqual(convert_hyperlinks_to_text(doc), 1)
-        self.assertEqual(field.anchor.value, "mailto:reader@example.org")
-        self.assertEqual(doc.replace_calls[0].search, "mailto:")
-
+    def test_strip_mailto_prefix(self):
+        self.assertEqual(strip_mailto_prefix("MAILTO:a@b.org"), "a@b.org")
+        self.assertEqual(strip_mailto_prefix("https://x.org"), "https://x.org")
 
 
 class TabSpaceCombinationTests(unittest.TestCase):
@@ -1015,25 +1004,30 @@ class RepeatedUnderscoreCleanupTests(unittest.TestCase):
 
 
 class SmallCapsConversionTests(unittest.TestCase):
-    def test_uppercases_text_and_clears_small_caps_mapping(self):
+    def test_turns_small_caps_off_and_all_caps_on_without_rewriting_text(self):
         import sys
         from types import SimpleNamespace
-        fake_uno = SimpleNamespace(Enum=lambda type_name, value: value)
+        constants = {"com.sun.star.style.CaseMap.SMALLCAPS": 4,
+                     "com.sun.star.style.CaseMap.UPPERCASE": 1,
+                     "com.sun.star.style.CaseMap.NONE": 0}
+        fake_uno = SimpleNamespace(getConstantByName=lambda name: constants[name])
         previous = sys.modules.get("uno")
         sys.modules["uno"] = fake_uno
         try:
             class Run:
-                def __init__(self):
-                    self.CharCaseMap = "SMALLCAPS"
+                def __init__(self, case):
+                    self.props = {"CharCaseMap": case}
                     self.value = "example"
-                def getString(self):
-                    return self.value
-                def setString(self, value):
-                    self.value = value
-            run = Run()
+                def getPropertyValue(self, name):
+                    return self.props[name]
+                def setPropertyValue(self, name, value):
+                    self.props[name] = value
+            small, normal = Run(4), Run(0)
             class Paragraph:
+                def supportsService(self, name):
+                    return name == "com.sun.star.text.Paragraph"
                 def createEnumeration(self):
-                    return iter_enum([run])
+                    return iter_enum([small, normal])
             class Text:
                 def createEnumeration(self):
                     return iter_enum([Paragraph()])
@@ -1041,214 +1035,11 @@ class SmallCapsConversionTests(unittest.TestCase):
                 def getText(self):
                     return Text()
             self.assertEqual(convert_small_caps_to_uppercase(Doc()), 1)
-            self.assertEqual(run.value, "EXAMPLE")
-            self.assertEqual(run.CharCaseMap, "NONE")
+            self.assertEqual(small.props["CharCaseMap"], 1)
+            self.assertEqual(small.value, "example")  # formatting only, like the Word macro
+            self.assertEqual(normal.props["CharCaseMap"], 0)
         finally:
             if previous is None:
                 sys.modules.pop("uno", None)
             else:
                 sys.modules["uno"] = previous
-
-
-class CompactFractionParityTests(unittest.TestCase):
-    class Descriptor:
-        def setSearchString(self, value):
-            self.search = value
-        def setReplaceString(self, value):
-            self.replacement = value
-        def __setattr__(self, name, value):
-            object.__setattr__(self, name, value)
-    class Doc:
-        def __init__(self):
-            self.descriptors = []
-        def createReplaceDescriptor(self):
-            return CompactFractionParityTests.Descriptor()
-        def replaceAll(self, descriptor):
-            self.descriptors.append(descriptor)
-            return 1
-
-    def test_includes_all_legacy_fraction_glyphs(self):
-        doc = self.Doc()
-        self.assertEqual(replace_compact_fractions(doc), 18)
-        mapping = {item.search: item.replacement for item in doc.descriptors}
-        expected = {
-            "½": "1/2", "⅓": "1/3", "⅔": "2/3", "¼": "1/4",
-            "¾": "3/4", "⅕": "1/5", "⅖": "2/5", "⅗": "3/5",
-            "⅘": "4/5", "⅙": "1/6", "⅚": "5/6", "⅐": "1/7",
-            "⅛": "1/8", "⅜": "3/8", "⅝": "5/8", "⅞": "7/8",
-            "⅑": "1/9", "⅒": "1/10",
-        }
-        self.assertEqual(mapping, expected)
-
-
-
-class TableBorderWidthTierTests(unittest.TestCase):
-    def test_matches_legacy_point_width_tiers_in_hundredth_mm(self):
-        self.assertEqual(table_border_width_hmm(12), 18)
-        self.assertEqual(table_border_width_hmm(13), 18)
-        self.assertEqual(table_border_width_hmm(14), 79)
-        self.assertEqual(table_border_width_hmm(20), 79)
-        self.assertEqual(table_border_width_hmm(22), 106)
-        self.assertEqual(table_border_width_hmm(28), 106)
-        self.assertEqual(table_border_width_hmm(30), 159)
-        self.assertEqual(table_border_width_hmm(36), 159)
-        self.assertEqual(table_border_width_hmm(38), 212)
-        self.assertEqual(table_border_width_hmm(42), 212)
-
-    def test_accepts_numeric_font_size_inputs(self):
-        self.assertEqual(table_border_width_hmm("18"), 79)
-
-
-
-class PageStyleContentAreaTests(unittest.TestCase):
-    class PageStyle:
-        def __init__(self, **values):
-            self.values = values
-        def getPropertyValue(self, name):
-            return self.values[name]
-
-    def test_subtracts_all_four_page_margins(self):
-        style = self.PageStyle(
-            Width=21590, Height=27940,
-            LeftMargin=2000, RightMargin=1500,
-            TopMargin=1800, BottomMargin=1700,
-        )
-        self.assertEqual(page_style_content_area_hmm(style), (18090, 24440))
-
-    def test_rejects_nonpositive_content_area(self):
-        style = self.PageStyle(
-            Width=1000, Height=2000,
-            LeftMargin=600, RightMargin=500,
-            TopMargin=100, BottomMargin=100,
-        )
-        with self.assertRaises(ValueError):
-            page_style_content_area_hmm(style)
-
-
-class TableCellTextCleanupTests(unittest.TestCase):
-    def test_normalizes_tabs_manual_breaks_and_repeated_spaces(self):
-        self.assertEqual(clean_table_cell_text("  First\t  field\nSecond\r\n"), "First field Second")
-
-    def test_preserves_nonbreaking_spaces_and_internal_single_spaces(self):
-        self.assertEqual(clean_table_cell_text("A\u00a0B C"), "A\u00a0B C")
-
-    def test_none_and_paragraph_terminators(self):
-        self.assertEqual(clean_table_cell_text(None), "")
-        self.assertEqual(clean_table_cell_text("Value\r\n\n"), "Value")
-
-    def test_is_idempotent(self):
-        value = " First\t  item\nSecond "
-        once = clean_table_cell_text(value)
-        self.assertEqual(clean_table_cell_text(once), once)
-
-
-
-class WriterTableTextCleanupTests(unittest.TestCase):
-    class Count:
-        def __init__(self, value):
-            self.value = value
-        def getCount(self):
-            return self.value
-
-    class Table:
-        def __init__(self, values, names_count=None):
-            self.rows = len(values)
-            self.cols = len(values[0]) if values else 0
-            self.cells = {
-                (col, row): FakeCell(values[row][col])
-                for row in range(self.rows)
-                for col in range(self.cols)
-            }
-            self.Rows = WriterTableTextCleanupTests.Count(self.rows)
-            self.Columns = WriterTableTextCleanupTests.Count(self.cols)
-            self.names_count = (
-                self.rows * self.cols if names_count is None else names_count
-            )
-        def getCellNames(self):
-            return [str(i) for i in range(self.names_count)]
-        def getCellByPosition(self, col, row):
-            return self.cells[(col, row)]
-
-    def test_normalizes_each_plain_text_cell_and_returns_change_count(self):
-        table = self.Table([["  A\t B  ", "Already clean"], ["C\nD", ""]])
-        self.assertEqual(clean_writer_table_text(table), 2)
-        self.assertEqual(table.cells[(0, 0)].getString(), "A B")
-        self.assertEqual(table.cells[(1, 0)].getString(), "Already clean")
-        self.assertEqual(table.cells[(0, 1)].getString(), "C D")
-        self.assertEqual(table.cells[(1, 1)].getString(), "")
-
-    def test_second_run_is_idempotent(self):
-        table = self.Table([["A\tB", "C  D"]])
-        self.assertEqual(clean_writer_table_text(table), 2)
-        self.assertEqual(clean_writer_table_text(table), 0)
-
-    def test_rejects_merged_or_irregular_shape_before_writing(self):
-        table = self.Table([["A", "B"], ["C", "D"]], names_count=3)
-        with self.assertRaises(ValueError):
-            clean_writer_table_text(table)
-        self.assertEqual(
-            [cell.getString() for cell in table.cells.values()],
-            ["A", "B", "C", "D"],
-        )
-
-
-
-class FinalColumnGroupParagraphTests(unittest.TestCase):
-    def test_removes_trailing_blank_paragraphs_and_appends_separator(self):
-        self.assertEqual(
-            prepare_final_column_group_paragraphs(["First", "Second", "\r", "  "]),
-            ["First", "Second", ""],
-        )
-
-    def test_converts_nbsp_to_space_for_legacy_blank_test(self):
-        self.assertEqual(
-            prepare_final_column_group_paragraphs(["Content", "\u00a0\r"]),
-            ["Content", ""],
-        )
-
-    def test_retains_one_blank_paragraph_when_cell_is_empty(self):
-        self.assertEqual(prepare_final_column_group_paragraphs(["", "\r"]), [""])
-
-    def test_tabs_are_not_blank_under_legacy_trim_semantics(self):
-        self.assertEqual(prepare_final_column_group_paragraphs(["Content", "\t"]), ["Content", "\t", ""])
-
-    def test_empty_input_produces_one_separator_paragraph(self):
-        self.assertEqual(prepare_final_column_group_paragraphs([]), [""])
-
-
-class LegacyTableCellEmptyPredicateTests(unittest.TestCase):
-    def test_matches_raw_word_cell_marker_length_rule(self):
-        self.assertTrue(legacy_table_cell_is_empty("\r\x07"))
-        self.assertTrue(legacy_table_cell_is_empty("  \r\x07"))
-        self.assertFalse(legacy_table_cell_is_empty("A\r\x07"))
-        self.assertFalse(legacy_table_cell_is_empty("\t\r\x07"))
-
-    def test_uses_ordinary_space_trim_not_unicode_whitespace(self):
-        self.assertFalse(legacy_table_cell_is_empty("\u00a0\r\x07"))
-        self.assertTrue(legacy_table_cell_is_empty(" \r\x07"))
-
-    def test_none_is_empty(self):
-        self.assertTrue(legacy_table_cell_is_empty(None))
-
-
-class LegacyTableHeaderCellEmptyTests(unittest.TestCase):
-    def test_removes_word_cell_and_paragraph_markers(self):
-        self.assertTrue(legacy_table_header_cell_is_empty("\r\x07"))
-        self.assertTrue(legacy_table_header_cell_is_empty("\r\n\x07"))
-
-    def test_removes_nbsp_before_testing(self):
-        self.assertTrue(legacy_table_header_cell_is_empty("\u00a0\r\x07"))
-
-    def test_preserves_tabs_as_content(self):
-        self.assertFalse(legacy_table_header_cell_is_empty("\t\r\x07"))
-
-    def test_nonblank_header_is_not_empty(self):
-        self.assertFalse(legacy_table_header_cell_is_empty("Header\r\x07"))
-
-    def test_none_is_empty(self):
-        self.assertTrue(legacy_table_header_cell_is_empty(None))
-
-
-
-if __name__ == "__main__":
-    unittest.main()

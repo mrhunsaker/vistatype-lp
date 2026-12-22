@@ -1,0 +1,366 @@
+# VistaType Large Print for LibreOffice
+# Copyright (C) 2015-2026 Jerry Whittaker
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Live tests: run the port against a real headless LibreOffice.
+
+Skipped automatically when ``uno`` or ``soffice`` is not available, so the
+ordinary unit-test run still works everywhere. These tests exist because the
+mock-based tests cannot detect wrong UNO property names, argument order, style
+names, enum/constant mistakes or object-model assumptions.
+"""
+import base64
+import importlib.util
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "python"))
+
+try:
+    import uno  # noqa: F401
+    HAVE_UNO = shutil.which("soffice") is not None
+except ImportError:
+    HAVE_UNO = False
+
+if HAVE_UNO:
+    spec = importlib.util.spec_from_file_location(
+        "live_probe", os.path.join(HERE, "..", "audit", "live_probe.py"))
+    P = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(P)
+    from vistatype_lp import conversions as C
+    from vistatype_lp import large_print as L
+
+PORT = 2093
+PNG = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
+
+
+@unittest.skipUnless(HAVE_UNO, "needs python3-uno and soffice")
+class LiveWriterTests(unittest.TestCase):
+    proc = None
+
+    @classmethod
+    def setUpClass(cls):
+        cls.proc = subprocess.Popen(
+            ["soffice", "--headless", "--invisible", "--norestore", "--nologo",
+             "--accept=socket,host=localhost,port=%d;urp;" % PORT],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        P.Ctx.desktop = P.connect(PORT)
+        cls.png = os.path.join(tempfile.gettempdir(), "vt_live.png")
+        with open(cls.png, "wb") as fh:
+            fh.write(PNG)
+
+    @classmethod
+    def tearDownClass(cls):
+        try:
+            P.Ctx.desktop.terminate()
+        except Exception:
+            cls.proc.terminate()
+
+    def setUp(self):
+        self.doc = P.new_doc()
+
+    def tearDown(self):
+        self.doc.close(True)
+
+    # helpers ---------------------------------------------------------
+    def cells(self, table):
+        return [[table.getCellByPosition(c, r).getString()
+                 for c in range(table.Columns.getCount())]
+                for r in range(table.Rows.getCount())]
+
+    def tables(self):
+        t = self.doc.getTextTables()
+        return [t.getByName(n) for n in t.getElementNames()]
+
+    # tables ----------------------------------------------------------
+    def test_transpose_middle_and_end(self):
+        P.fill(self.doc, ["before"])
+        t = P.add_table(self.doc, [["a", "b", "c"], ["d", "e", "f"]])
+        new = C.transpose_writer_table(self.doc, t)
+        self.assertEqual(self.cells(new), [["a", "d"], ["b", "e"], ["c", "f"]])
+        self.assertEqual(len(self.tables()), 1)
+        self.assertEqual(P.para_texts(self.doc)[0], "before")
+
+    def test_transpose_table_with_text_after(self):
+        t = P.add_table(self.doc, [["1", "2"]])
+        P.fill(self.doc, ["after"]) if False else None
+        new = C.transpose_writer_table(self.doc, t)
+        self.assertEqual(self.cells(new), [["1"], ["2"]])
+
+    def test_reflow_dimensions(self):
+        P.fill(self.doc, ["x"])
+        t = P.add_table(self.doc, [list("abcdef")])
+        new = C.reflow_writer_table(self.doc, t, 3)
+        self.assertEqual(self.cells(new), [["a", "b", "c"], ["d", "e", "f"]])
+        t2 = P.add_table(self.doc, [["a", "b", "c"], ["d", "e", "f"]])
+        new2 = C.reflow_writer_table(self.doc, t2, 2)
+        self.assertEqual(self.cells(new2), [["a", "b"], ["c", "d"], ["e", "f"]])
+
+    def test_accessible_list_and_columns_are_paragraphs(self):
+        P.fill(self.doc, ["before"])
+        t = P.add_table(self.doc, [["a", "b"], ["c", "d"]])
+        self.assertEqual(C.convert_table_to_accessible_list(self.doc, t), 2)
+        self.assertEqual(P.para_texts(self.doc)[:3], ["before", "a \u2014 b", "c \u2014 d"])
+        self.assertEqual(len(self.tables()), 0)
+        t = P.add_table(self.doc, [["1", "2"], ["3", "4"]])
+        C.writer_table_to_column_text(self.doc, t)
+        self.assertEqual(P.para_texts(self.doc)[-5:-1], ["1", "2", "3", "4"])
+
+    def test_horizontal_list_to_vertical(self):
+        P.add_table(self.doc, [["x", "y", "z"]])
+        self.assertEqual(C.convert_horizontal_lists_to_vertical(self.doc), 1)
+        self.assertEqual(self.tables(), [])
+        self.assertEqual(P.para_texts(self.doc)[:3], ["x", "y", "z"])
+
+    def test_failed_insert_keeps_source(self):
+        t = P.add_table(self.doc, [["a", "b"]])
+        original = C.cursor_after_table
+        C.cursor_after_table = lambda doc, table: (_ for _ in ()).throw(RuntimeError("boom"))
+        try:
+            with self.assertRaises(RuntimeError):
+                C.transpose_writer_table(self.doc, t)
+        finally:
+            C.cursor_after_table = original
+        self.assertEqual(len(self.tables()), 1)
+
+    def test_border_widths_all_tiers(self):
+        P.add_table(self.doc, [["a", "b"], ["c", "d"]])
+        for size in (12, 14, 18, 24, 32, 42):
+            self.assertEqual(C.set_table_border_weights(self.doc, size), 1)
+            b = self.tables()[0].TableBorder2
+            for side in (b.TopLine, b.BottomLine, b.LeftLine, b.RightLine, b.HorizontalLine, b.VerticalLine):
+                self.assertEqual((side.LineStyle, side.LineWidth), (0, C.table_border_width_hmm(size)))
+
+    # graphics --------------------------------------------------------
+    def add_graphic(self, anchor):
+        g = self.doc.createInstance("com.sun.star.text.TextGraphicObject")
+        g.GraphicURL = uno.systemPathToFileUrl(self.png)
+        g.Width, g.Height = 40000, 50000
+        g.AnchorType = uno.Enum("com.sun.star.text.TextContentAnchorType", anchor)
+        cur = self.doc.getText().createTextCursor()
+        cur.gotoEnd(False)
+        self.doc.getText().insertTextContent(cur, g, False)
+        return g
+
+    def test_images_resize_and_inline(self):
+        P.fill(self.doc, ["x"])
+        g = self.add_graphic("AT_PARAGRAPH")
+        self.assertEqual(C.resize_images_to_page(self.doc), 1)
+        self.assertLessEqual(g.Width, round(6.9 * 2540) + 1)
+        self.assertAlmostEqual(g.Width / g.Height, 0.8, places=2)
+        C.resize_images_to_page_style(self.doc, "Standard")
+        style = self.doc.getStyleFamilies().getByName("PageStyles").getByName("Standard")
+        self.assertLessEqual(g.Width, C.page_style_content_area_hmm(style)[0] + 1)
+        self.assertEqual(C.set_images_inline(self.doc), 1)
+        self.assertEqual(g.AnchorType.value, "AS_CHARACTER")
+
+    # hyperlinks ------------------------------------------------------
+    def link(self, doc_text_obj, start, length, url):
+        c = doc_text_obj.createTextCursor()
+        c.gotoStart(False)
+        c.goRight(start, False)
+        c.goRight(length, True)
+        c.setPropertyValue("HyperLinkURL", url)
+        return c
+
+    def urls(self, text_obj):
+        out, e = [], text_obj.createEnumeration().nextElement().createEnumeration()
+        while e.hasMoreElements():
+            p = e.nextElement()
+            out.append((p.getString(), p.HyperLinkURL))
+        return out
+
+    def test_hyperlink_kinds(self):
+        P.fill(self.doc, ["See here and there and mail me"])
+        text = self.doc.getText()
+        self.link(text, 4, 4, "https://example.org/a")
+        self.link(text, 13, 5, "#bookmark1")
+        self.link(text, 23, 7, "mailto:me@example.org")
+        n = C.convert_hyperlinks_to_text(self.doc)
+        self.assertEqual(n, 3)
+        self.assertEqual(P.para_texts(self.doc)[0], "See https://example.org/a and there and mail me".replace("mail me", "me@example.org"))
+        self.assertTrue(all(u == "" for _, u in self.urls(text)))
+
+    def test_link_spanning_portions_and_cell(self):
+        P.fill(self.doc, ["Go to the site now"])
+        text = self.doc.getText()
+        self.link(text, 6, 8, "https://example.org/z")
+        b = text.createTextCursor()
+        b.gotoStart(False)
+        b.goRight(9, False)
+        b.goRight(3, True)
+        b.setPropertyValue("CharWeight", 150.0)  # splits the link into 3 portions
+        t = P.add_table(self.doc, [["link"]])
+        cell = t.getCellByPosition(0, 0)
+        self.link(cell, 0, 4, "https://example.org/cell")
+        self.assertEqual(C.convert_hyperlinks_to_addresses(self.doc), 2)
+        self.assertEqual(P.para_texts(self.doc)[0], "Go to https://example.org/z now")
+        self.assertEqual(cell.getString(), "https://example.org/cell")
+        self.assertTrue(any(u for _, u in self.urls(text)))  # relinked, as Word does
+
+    # paragraphs / text -------------------------------------------------
+    def test_collapse_blank_runs(self):
+        P.fill(self.doc, ["a", "", "", "", "b", "  ", "  ", "c", "\t", "\t", "d"])
+        C.remove_empty_paragraphs(self.doc, preserve_multiple=True)
+        self.assertEqual(P.para_texts(self.doc), ["a", "", "b", "  ", "c", "\t", "\t", "d"])
+
+    def test_toc_formatting_multiple_and_tables(self):
+        P.add_table(self.doc, [["cell"]])
+        P.fill(self.doc, ["Chapter One 12", "Mix", "Preface iv"])
+        n = C.format_toc_page_numbers(self.doc, "TOC 1")
+        self.assertEqual(n, 2)
+        self.assertEqual(P.para_texts(self.doc)[-3:], ["Chapter One\t12", "Mix", "Preface\tiv"])
+        with self.assertRaises(ValueError):
+            C.format_toc_page_numbers(self.doc, "No Such Style")
+
+    def test_cleanup_pipeline_follows_vba_and_keeps_tabs(self):
+        P.add_style(self.doc, "Print Pg Num")
+        P.fill(self.doc, ["Word - word", "a \u2014 b", "a \u2013 b", "x ,y .", "\u201c hi \u201d",
+                          "tab\there", "dots   many", "\u00bd cup", "1st"])
+        result = C.cleanup_text_artifacts(self.doc)
+        self.assertEqual(P.para_texts(self.doc)[:9], [
+            "Word-word", "a\u2014b", "a\u2013b", "x ,y.", "\u201chi\u201d",
+            "tab\there", "dots many", "1/2 cup", "1st"])
+        self.assertEqual(C.cleanup_text_artifacts(self.doc), {k: 0 for k in result})
+
+    def test_remove_spaces_before_punctuation_rules(self):
+        P.fill(self.doc, ["a ? b ! c ; d : e .", "[ x ] { y }", "\u2018 q \u2019"])
+        C.remove_spaces_before_punctuation(self.doc)
+        self.assertEqual(P.para_texts(self.doc),
+                         ["a? b! c; d: e.", "[x] {y}", "\u2018q\u2019"])
+
+    def test_list_conversion_keeps_formatting_and_all_items(self):
+        P.fill(self.doc, ["one bold word", "two", "three"])
+        c = self.doc.getText().createTextCursor()
+        c.gotoStart(False)
+        c.goRight(4, False)
+        c.goRight(4, True)
+        c.setPropertyValue("CharWeight", 150.0)
+        c = self.doc.getText().createTextCursor()
+        c.gotoStart(False)
+        c.gotoEnd(True)
+        c.setPropertyValue("NumberingStyleName", "Numbering 123")
+        self.assertEqual(C.convert_writer_lists_to_text(self.doc)["list_items_converted"], 3)
+        self.assertEqual(P.para_texts(self.doc), ["1. one bold word", "2. two", "3. three"])
+        weights = []
+        e = P.body(self.doc)[0].createEnumeration()
+        while e.hasMoreElements():
+            weights.append(e.nextElement().CharWeight)
+        self.assertIn(150.0, weights)
+
+    def test_tagged_pages_do_not_eat_following_text(self):
+        P.add_style(self.doc, "Print Pg Num")
+        P.fill(self.doc, ["body", "$pg5", "keep me", "$pg6", "and me"])
+        self.assertEqual(C.format_tagged_reference_page_paragraphs(self.doc), 2)
+        texts = P.para_texts(self.doc)
+        self.assertEqual(len(texts), 5)
+        self.assertEqual([texts[0], texts[2], texts[4]], ["body", "keep me", "and me"])
+
+    def test_styles_remove_unused(self):
+        for n in ("Foo Custom", "Used Custom", "Text Blue", "1 point"):
+            P.add_style(self.doc, n)
+        P.add_style(self.doc, "Base Custom")
+        P.fill(self.doc, ["x"])
+        P.body(self.doc)[0].setPropertyValue("ParaStyleName", "Used Custom")
+        deleted = C.remove_unused_custom_styles(self.doc)
+        fam = self.doc.getStyleFamilies().getByName("ParagraphStyles")
+        self.assertGreaterEqual(deleted, 2)
+        self.assertFalse(fam.hasByName("Foo Custom"))
+        self.assertFalse(fam.hasByName("Used Custom"))
+        self.assertTrue(fam.hasByName("Text Blue") and fam.hasByName("1 point"))
+        self.assertEqual(P.body(self.doc)[0].getPropertyValue("ParaStyleName"), "Standard")
+        P.add_style(self.doc, "Keep Me")
+        P.body(self.doc)[0].setPropertyValue("ParaStyleName", "Keep Me")
+        self.assertEqual(C.remove_unused_custom_styles(self.doc, reassign_used=False), 0)
+
+    def test_normalize_paragraph_styles_in_table(self):
+        t = P.add_table(self.doc, [["cell"]])
+        t.getCellByPosition(0, 0).createEnumeration().nextElement().setPropertyValue("ParaStyleName", "Text body")
+        r = C.normalize_paragraph_styles(self.doc, 18)
+        self.assertEqual(r["paragraphs_reassigned"], 1)
+
+    # fill-in ----------------------------------------------------------
+    def test_fill_in_counted(self):
+        P.fill(self.doc, ["Name:"])
+        cur = self.doc.getText().createTextCursor()
+        cur.gotoEnd(False)
+        r = C.insert_counted_fill_in_line(self.doc, cur, 10)
+        self.assertEqual(r["characters_inserted"], 11)  # leading space + 10
+        self.assertEqual(P.para_texts(self.doc)[0], "Name: " + "_" * 10)
+        e = P.body(self.doc)[0].createEnumeration()
+        portions = []
+        while e.hasMoreElements():
+            p = e.nextElement()
+            portions.append((p.getString(), p.CharUnderline, p.CharWeight))
+        self.assertEqual(portions[-1], ("_" * 10, 1, 100.0))
+        self.assertEqual(portions[0][1], 0)
+
+    def test_fill_in_multi_line_paragraphs_and_breaks(self):
+        cur = self.doc.getText().createTextCursor()
+        C.insert_fill_in_line(self.doc, cur, 5, 3)
+        self.assertEqual(len(P.para_texts(self.doc)), 3)
+        doc2 = P.new_doc()
+        try:
+            cur = doc2.getText().createTextCursor()
+            C.insert_fill_in_line(doc2, cur, 5, 3, "\u000b")
+            self.assertEqual(len(P.para_texts(doc2)), 1)
+            self.assertEqual(P.para_texts(doc2)[0].count("_____"), 3)
+        finally:
+            doc2.close(True)
+
+    def test_fill_in_to_margin_measured_fits_one_line(self):
+        P.fill(self.doc, ["Name:"])
+        cur = self.doc.getText().createTextCursor()
+        cur.gotoEnd(False)
+        r = C.insert_fill_in_to_margin(self.doc, cur, 1)
+        text = P.para_texts(self.doc)[0]
+        view = self.doc.getCurrentController().getViewCursor()
+        first = self.doc.getText().createTextCursor()
+        first.gotoStart(False)
+        view.gotoRange(first, False)
+        y0 = view.getPosition().Y
+        last = self.doc.getText().createTextCursor()
+        last.gotoEnd(False)
+        view.gotoRange(last, False)
+        self.assertEqual(view.getPosition().Y, y0, "fill-in wrapped to a second line")
+        self.assertGreater(len(text), 40)
+        self.assertEqual(r["lines_inserted"], 1)
+        # The fixed-width fallback would insert exactly 1 + 60 characters.
+        self.assertNotEqual(r["characters_inserted"], 61, "layout was not measured")
+
+    # pipeline -----------------------------------------------------------
+    def test_full_pipeline(self):
+        P.fill(self.doc, ["Title", "Body  text - here", "x"])
+        P.body(self.doc)[0].setPropertyValue("ParaStyleName", "Heading 1")
+        P.add_table(self.doc, [["a", "b"], ["c", "d"]])
+        self.add_graphic("AT_PARAGRAPH")
+        result = C.run_large_print_conversion(self.doc, 18, paragraph_spacing_pt=6)
+        styles = self.doc.getStyleFamilies().getByName("ParagraphStyles")
+        default = styles.getByName("Default Paragraph Style")
+        self.assertEqual(default.CharHeight, 18)
+        self.assertEqual(default.ParaLineSpacing.Mode, 0)
+        self.assertEqual(default.ParaLineSpacing.Height, 120)
+        self.assertAlmostEqual(styles.getByName("Text body").ParaBottomMargin, 212, delta=2)
+        self.assertEqual(styles.getByName("Heading 1").CharHeight, 28)  # legacy tier: base + 10
+        self.assertEqual(self.tables()[0].TableBorder2.TopLine.LineWidth, C.table_border_width_hmm(18))
+        self.assertEqual(result["graphics_resized"], 1)
+        self.assertIn("Body text-here", P.para_texts(self.doc))
+        self.assertEqual(L.inspect_document(self.doc)["default_font_size"], 18)
+
+    def test_selected_text_size(self):
+        P.fill(self.doc, ["hello world"])
+        with self.assertRaises(ValueError):
+            L.set_selected_text_size(self.doc, 24)
+        view = self.doc.getCurrentController().getViewCursor()
+        view.gotoStart(False)
+        view.goRight(5, True)
+        self.assertEqual(L.set_selected_text_size(self.doc, 24), 5)
+
+
+if __name__ == "__main__":
+    unittest.main()

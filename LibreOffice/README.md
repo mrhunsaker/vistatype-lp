@@ -57,6 +57,7 @@ These tests validate pure helpers only. Actual Writer behavior must also be test
 
 ## Known limitations
 
+- **Ported routines:** `legacy_ports.py` adds 51 more VBA routines (see `docs/api/legacy-ports.md`); `Lp_Format_Exercise_Lv_1_and_Lv_2` and `Lp_Selected_File_CleanUp` are still not ported.
 - **Live audit (2026-12-21):** against LibreOffice 24.2.7 the default conversion pipeline raises, and many documented functions do nothing or fail. See `docs/parity-audit.md` and `bug_remediation.json`; the function lists above describe intended behavior, not verified behavior.
 
 - Existing direct character formatting is not forcibly overwritten. The style-based conversion does not yet normalize every direct-formatting run from imported Word documents.

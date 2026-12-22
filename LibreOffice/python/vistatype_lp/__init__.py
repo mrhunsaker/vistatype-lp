@@ -7,6 +7,7 @@
 __version__ = "0.3.0"
 
 from .large_print import apply_large_print, inspect_document, set_selected_text_size
+from . import legacy_ports, writer_util  # noqa: F401
 from .conversions import (
     cleanup_text_artifacts,
     collapse_repeated_underscores,

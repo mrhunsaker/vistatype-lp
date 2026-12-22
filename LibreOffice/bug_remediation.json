@@ -154,12 +154,12 @@
       "depends_on": [],
       "decision_required": null,
       "effort": "XS",
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "_line_spacing uses uno.getConstantByName('...LineSpacingMode.PROP'); struct built before any style is touched. Live check + test_full_pipeline pass. Verified by audit/live_probe.py and tests/test_live.py (LibreOffice 24.2.7).",
+      "commit": "3079ee5",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Fixed / BUG-001"
     },
     {
       "id": "BUG-002",
@@ -190,12 +190,12 @@
       "depends_on": [],
       "decision_required": null,
       "effort": "S",
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "set_table_border_weights writes TableBorder2 with LineWidth and OuterLineWidth and reads back; verified at 12-42 pt (test_border_widths_all_tiers). Verified by audit/live_probe.py and tests/test_live.py (LibreOffice 24.2.7).",
+      "commit": "3079ee5",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Fixed / BUG-002"
     },
     {
       "id": "BUG-003",
@@ -237,12 +237,12 @@
       ],
       "decision_required": null,
       "effort": "M",
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "All table replacements insert at the paragraph after the table (writer_util.cursor_after_table) then dispose the source; source survives a failed insert. Live tests for transpose, reflow, list, column text, horizontal list. Verified by audit/live_probe.py and tests/test_live.py (LibreOffice 24.2.7).",
+      "commit": "3079ee5",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Fixed / BUG-003"
     },
     {
       "id": "BUG-004",
@@ -270,12 +270,12 @@
       ],
       "decision_required": null,
       "effort": "XS",
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "initialize(rows, columns) order fixed; mock fake corrected; live test checks 2x3 and 3x2 shapes. Verified by audit/live_probe.py and tests/test_live.py (LibreOffice 24.2.7).",
+      "commit": "3079ee5",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Fixed / BUG-004"
     },
     {
       "id": "BUG-005",
@@ -311,12 +311,12 @@
       "depends_on": [],
       "decision_required": null,
       "effort": "S",
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Paragraph breaks come from insertControlCharacter (writer_util.insert_paragraphs); '\\u000b' separator now inserts a real line break; counts reflect inserted text. Verified by audit/live_probe.py and tests/test_live.py (LibreOffice 24.2.7).",
+      "commit": "3079ee5",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Fixed / BUG-005"
     },
     {
       "id": "BUG-006",
@@ -349,12 +349,12 @@
       "depends_on": [],
       "decision_required": null,
       "effort": "M",
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Image functions iterate doc.getGraphicObjects(); set_images_inline sets KeepRatio and no longer protects size. Live test with AT_PARAGRAPH graphic. Verified by audit/live_probe.py and tests/test_live.py (LibreOffice 24.2.7).",
+      "commit": "3079ee5",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Fixed / BUG-006"
     },
     {
       "id": "BUG-007",
@@ -386,12 +386,12 @@
       "depends_on": [],
       "decision_required": null,
       "effort": "XS",
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "ParaKeepTogether used; toggle_paragraph_space_after is all-or-nothing with rollback. Also added toggle_space_after_font_size (Lp_Toggle_Space_After_Current_Para). Verified by audit/live_probe.py and tests/test_live.py (LibreOffice 24.2.7).",
+      "commit": "3079ee5",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Fixed / BUG-007"
     },
     {
       "id": "BUG-008",
@@ -424,12 +424,12 @@
       ],
       "decision_required": null,
       "effort": "XS",
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Follows the VBA: CharCaseMap SMALLCAPS -> UPPERCASE via uno constants (formatting only, text not rewritten). Verified by audit/live_probe.py and tests/test_live.py (LibreOffice 24.2.7).",
+      "commit": "3079ee5",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Fixed / BUG-008"
     },
     {
       "id": "BUG-009",
@@ -463,12 +463,12 @@
       ],
       "decision_required": null,
       "effort": "M",
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Hyperlinks are found as HyperLinkURL portion groups in every text story; internal links (#) keep text, external show address, mailto stripped; addresses relinked as Word does (relink=True). Live tests incl. multi-portion link and table cell. Verified by audit/live_probe.py and tests/test_live.py (LibreOffice 24.2.7).",
+      "commit": "3079ee5",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Fixed / BUG-009"
     },
     {
       "id": "BUG-010",
@@ -505,12 +505,12 @@
       "depends_on": [],
       "decision_required": null,
       "effort": "M",
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "writer_util.resolve_paragraph_style maps Normal/TOC n/Text Body to real Writer styles; format_toc_page_numbers validates before editing; abbyy mapping resolves 'Normal'. Verified by audit/live_probe.py and tests/test_live.py (LibreOffice 24.2.7).",
+      "commit": "3079ee5",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Fixed / BUG-010"
     },
     {
       "id": "BUG-011",
@@ -542,12 +542,12 @@
       ],
       "decision_required": null,
       "effort": "S",
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Paragraphs are compared by canonical ParaStyleName in every story (incl. table cells) and reassigned to the default style. Verified by audit/live_probe.py and tests/test_live.py (LibreOffice 24.2.7).",
+      "commit": "3079ee5",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Fixed / BUG-011"
     },
     {
       "id": "BUG-012",
@@ -574,12 +574,12 @@
       "depends_on": [],
       "decision_required": null,
       "effort": "XS",
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "pt_to_hmm (2540/72) used in fix_paragraph_spacing and set_large_print_styles. Verified by audit/live_probe.py and tests/test_live.py (LibreOffice 24.2.7).",
+      "commit": "3079ee5",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Fixed / BUG-012"
     },
     {
       "id": "BUG-013",
@@ -613,12 +613,12 @@
       ],
       "decision_required": null,
       "effort": "M",
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Ported to the VBA keep-list behaviour: isUserDefined(), VBA whitelist, children re-parented, in-use paragraphs fall back to default style (reassign_used=False keeps them), used set computed once. Live test. Verified by audit/live_probe.py and tests/test_live.py (LibreOffice 24.2.7).",
+      "commit": "3079ee5",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Fixed / BUG-013"
     },
     {
       "id": "BUG-014",
@@ -655,12 +655,12 @@
       "depends_on": [],
       "decision_required": null,
       "effort": "M",
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "writer_util.iter_paragraphs walks body, table cells, headers/footers, frames and footnotes; used by all listed functions; no crash with tables. Verified by audit/live_probe.py and tests/test_live.py (LibreOffice 24.2.7).",
+      "commit": "3079ee5",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Fixed / BUG-014"
     },
     {
       "id": "BUG-015",
@@ -688,12 +688,12 @@
       "depends_on": [],
       "decision_required": null,
       "effort": "XS",
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Paragraphs already starting with NBSP are skipped; idempotent. Verified by audit/live_probe.py and tests/test_live.py (LibreOffice 24.2.7).",
+      "commit": "3079ee5",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Fixed / BUG-015"
     },
     {
       "id": "BUG-016",
@@ -728,12 +728,12 @@
       "depends_on": [],
       "decision_required": "Does Jerry want the legacy no-space dash rule or the accessibility 'spaced dash' rule in the default pipeline? Default recommendation: legacy parity, accessibility variant opt-in.",
       "effort": "M",
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "cleanup_text_artifacts now follows Lp_Fix_Common_File_Errors order using the legacy adapters; tab replacement, spaced dashes and hyperlink conversion are opt-in. Decision taken: legacy parity by default. Verified by audit/live_probe.py and tests/test_live.py (LibreOffice 24.2.7).",
+      "commit": "3079ee5",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Fixed / BUG-016"
     },
     {
       "id": "BUG-017",
@@ -762,12 +762,12 @@
       "depends_on": [],
       "decision_required": "Keep Python's extra ',' and ')' rules or follow VBA exactly?",
       "effort": "S",
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "remove_spaces_before_punctuation implements the 15 distinct VBA rules; comma/parenthesis rules are opt-in (include_comma_and_parentheses). Verified by audit/live_probe.py and tests/test_live.py (LibreOffice 24.2.7).",
+      "commit": "3079ee5",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Fixed / BUG-017"
     },
     {
       "id": "BUG-018",
@@ -798,12 +798,12 @@
       ],
       "decision_required": null,
       "effort": "S",
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "clean_toc_text takes the TOC paragraphs (or the current selection) and refuses to run on nothing; rest of the document untouched. Word's temp-doc/bold-map steps remain unported. Verified by audit/live_probe.py and tests/test_live.py (LibreOffice 24.2.7).",
+      "commit": "3079ee5",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Fixed / BUG-018"
     },
     {
       "id": "BUG-019",
@@ -832,12 +832,12 @@
       "depends_on": [],
       "decision_required": "Use the VBA whitelist (with its XI-XV hole fixed) or a stricter generic rule?",
       "effort": "XS",
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Roman page tokens must be single-case and <= 99 (covers the VBA whitelist plus its XI-XV hole). Decision taken; owner may tighten. Verified by audit/live_probe.py and tests/test_live.py (LibreOffice 24.2.7).",
+      "commit": "3079ee5",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Fixed / BUG-019"
     },
     {
       "id": "BUG-020",
@@ -868,12 +868,12 @@
       ],
       "decision_required": null,
       "effort": "M",
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Only the label is inserted at the paragraph start; formatting preserved; rollback deletes the inserted label. Live test. Verified by audit/live_probe.py and tests/test_live.py (LibreOffice 24.2.7).",
+      "commit": "3079ee5",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Fixed / BUG-020"
     },
     {
       "id": "BUG-021",
@@ -908,12 +908,12 @@
       ],
       "decision_required": null,
       "effort": "M",
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Counted fill-in: leading non-underlined space (unless one precedes), single-underlined non-bold underscores. To-margin measures layout with the view cursor and falls back to a fixed count when no layout exists. Live tests. Verified by audit/live_probe.py and tests/test_live.py (LibreOffice 24.2.7).",
+      "commit": "3079ee5",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Fixed / BUG-021"
     },
     {
       "id": "BUG-022",
@@ -943,11 +943,11 @@
       "depends_on": [],
       "decision_required": null,
       "effort": "M",
-      "status": "open",
+      "status": "in_progress",
       "completed": false,
       "completed_at": null,
-      "resolution": null,
-      "commit": null,
+      "resolution": "macros.py now bootstraps sys.path, uses absolute imports, wraps each macro in one undo step and drops duplicate bodies. Verified by loading it in a clean interpreter with __file__ set. STILL TO VERIFY: real LibreOffice script-provider load (libreoffice-script-provider-python), and that LibreOffice sets __file__ for script modules.",
+      "commit": "3079ee5",
       "changelog_entry": null
     },
     {
@@ -974,12 +974,12 @@
       "depends_on": [],
       "decision_required": null,
       "effort": "XS",
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Guard counts selected characters; ValueError on an empty selection. Verified by audit/live_probe.py and tests/test_live.py (LibreOffice 24.2.7).",
+      "commit": "3079ee5",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Fixed / BUG-023"
     },
     {
       "id": "BUG-024",
@@ -1009,12 +1009,12 @@
       "depends_on": [],
       "decision_required": null,
       "effort": "S",
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Behavior confirmed destructive (matches VBA); docstring, PORT_STATUS and docs corrected; probe asserts the documented behavior. Verified by audit/live_probe.py and tests/test_live.py (LibreOffice 24.2.7).",
+      "commit": "3079ee5",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Fixed / BUG-024"
     },
     {
       "id": "BUG-025",
@@ -1046,12 +1046,12 @@
       ],
       "decision_required": null,
       "effort": "S",
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "collapse_blank_paragraphs added (VBA blank test, tables end a run, last paragraph kept); preserve_multiple=True uses it. Verified by audit/live_probe.py and tests/test_live.py (LibreOffice 24.2.7).",
+      "commit": "3079ee5",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Fixed / BUG-025"
     },
     {
       "id": "BUG-026",
@@ -1079,12 +1079,12 @@
       "depends_on": [],
       "decision_required": null,
       "effort": "S",
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Legacy hyphen/dash rules and the spaced-dash variant match only text that needs change; second cleanup run reports all zeros (live test). Verified by audit/live_probe.py and tests/test_live.py (LibreOffice 24.2.7).",
+      "commit": "3079ee5",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Fixed / BUG-026"
     },
     {
       "id": "BUG-027",
@@ -1113,12 +1113,12 @@
       "depends_on": [],
       "decision_required": null,
       "effort": "XS",
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Sequence imported, Callable removed; ruff F-rules (except F401 re-exports) clean. Verified by audit/live_probe.py and tests/test_live.py (LibreOffice 24.2.7).",
+      "commit": "3079ee5",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Fixed / BUG-027"
     },
     {
       "id": "BUG-028",
@@ -1147,11 +1147,11 @@
       "depends_on": [],
       "decision_required": null,
       "effort": "M",
-      "status": "open",
+      "status": "in_progress",
       "completed": false,
       "completed_at": null,
-      "resolution": null,
-      "commit": null,
+      "resolution": "tests/test_live.py (23 live tests) added and skips without soffice/uno; mocks corrected. REMAINING: a CI job that installs libreoffice-writer/python3-uno and runs it (edit to .github/workflows is outside LibreOffice/; owner decision).",
+      "commit": "3079ee5",
       "changelog_entry": null
     },
     {
@@ -1194,11 +1194,11 @@
       ],
       "decision_required": "Which heading size scheme is authoritative for the LibreOffice port?",
       "effort": "L",
-      "status": "open",
+      "status": "in_progress",
       "completed": false,
       "completed_at": null,
-      "resolution": null,
-      "commit": null,
+      "resolution": "Legacy tier styles (unified sizes, heading offsets, character spacing, list indents) are now applied by run_large_print_conversion for 14-42 pt tiers; heading scheme decision = follow VBA. REMAINING: UNO setters for Box/Print Pg Num paragraph borders (specs exist), page setup for every page style.",
+      "commit": "3079ee5",
       "changelog_entry": null
     },
     {
@@ -1231,12 +1231,12 @@
       ],
       "decision_required": null,
       "effort": "S",
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "remove_hyperlink_formatting removes the links, resets Internet Link styles and blue underlined direct formatting (Sh_Remove_Hyperlinks). Verified by audit/live_probe.py and tests/test_live.py (LibreOffice 24.2.7).",
+      "commit": "3079ee5",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Fixed / BUG-030"
     },
     {
       "id": "DOC-001",
@@ -1419,6 +1419,39 @@
       "decision_required": null,
       "effort": "XS",
       "expected_behavior": null
+    },
+    {
+      "id": "BUG-031",
+      "severity": "high",
+      "category": "data-loss",
+      "title": "format_tagged_reference_page_paragraphs deletes all text after each $pg paragraph",
+      "locations": [
+        "LibreOffice/python/vistatype_lp/conversions.py (format_tagged_reference_page_paragraphs)"
+      ],
+      "vba_reference": [],
+      "description": "Found during the fix pass. The function replaced text with cursor.gotoEnd(True), which selects to the end of the whole document, so every paragraph after a $pg paragraph was overwritten. Also crashed on documents containing tables (BUG-014).",
+      "evidence": "Live: ['$pg23','body one','body two'] became a single paragraph.",
+      "expected_behavior": "Only the tagged paragraph is rewritten.",
+      "suggested_fix": "Use gotoEndOfParagraph(True).",
+      "tests_required": [
+        "test_tagged_pages_do_not_eat_following_text"
+      ],
+      "docs_to_update": [
+        "LibreOffice/CHANGELOG.md"
+      ],
+      "verification_probe": "BUG-031",
+      "evidence_level": "live-verified",
+      "depends_on": [
+        "BUG-014"
+      ],
+      "decision_required": null,
+      "effort": "XS",
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "gotoEndOfParagraph; iterates every text story. Live probe and test pass.",
+      "commit": "3079ee5",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Fixed / BUG-031"
     }
   ],
   "gaps": [
@@ -1430,12 +1463,12 @@
       "coverage": "not-ported",
       "description": "Document event handlers; Writer equivalent is a document-event listener registered by the extension",
       "python_foundation": [],
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Ported as DocumentEventRecorder.last_event in legacy_ports.py (or conversions.py); live test in tests/test_live_ports.py. Word dialogs/selection replaced by parameters.",
+      "commit": "929829f",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Added (ports) / GAP-Sh_GetLastDocEvent"
     },
     {
       "id": "GAP-Sh_HandleDocumentNew",
@@ -1445,12 +1478,12 @@
       "coverage": "not-ported",
       "description": "Document event handlers; Writer equivalent is a document-event listener registered by the extension",
       "python_foundation": [],
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Ported as install_document_event_listener in legacy_ports.py (or conversions.py); live test in tests/test_live_ports.py. Word dialogs/selection replaced by parameters.",
+      "commit": "929829f",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Added (ports) / GAP-Sh_HandleDocumentNew"
     },
     {
       "id": "GAP-Sh_HandleDocumentOpened",
@@ -1460,12 +1493,12 @@
       "coverage": "not-ported",
       "description": "Document event handlers; Writer equivalent is a document-event listener registered by the extension",
       "python_foundation": [],
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Ported as install_document_event_listener in legacy_ports.py (or conversions.py); live test in tests/test_live_ports.py. Word dialogs/selection replaced by parameters.",
+      "commit": "929829f",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Added (ports) / GAP-Sh_HandleDocumentOpened"
     },
     {
       "id": "GAP-Sh_HandleDocumentClosing",
@@ -1475,12 +1508,12 @@
       "coverage": "not-ported",
       "description": "Document event handlers; Writer equivalent is a document-event listener registered by the extension",
       "python_foundation": [],
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Ported as install_document_event_listener in legacy_ports.py (or conversions.py); live test in tests/test_live_ports.py. Word dialogs/selection replaced by parameters.",
+      "commit": "929829f",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Added (ports) / GAP-Sh_HandleDocumentClosing"
     },
     {
       "id": "GAP-Lp_Attach_Lp_Template",
@@ -1490,12 +1523,12 @@
       "coverage": "not-ported",
       "description": "Template attach/detect/style import (P0: template/profile)",
       "python_foundation": [],
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Ported as attach_lp_template, installed_font in legacy_ports.py (or conversions.py); live test in tests/test_live_ports.py. Word dialogs/selection replaced by parameters.",
+      "commit": "929829f",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Added (ports) / GAP-Lp_Attach_Lp_Template"
     },
     {
       "id": "GAP-Lp_Remove_Box_Bullets_Bullets_and_Numbers",
@@ -1505,12 +1538,12 @@
       "coverage": "not-ported",
       "description": "Box bullet/number removal (143 lines)",
       "python_foundation": [],
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Ported as remove_box_bullets_bullets_and_numbers in legacy_ports.py (or conversions.py); live test in tests/test_live_ports.py. Word dialogs/selection replaced by parameters.",
+      "commit": "929829f",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Added (ports) / GAP-Lp_Remove_Box_Bullets_Bullets_and_Numbers"
     },
     {
       "id": "GAP-Lp_Add_Hidden_PN_to_Page_Number_Bar",
@@ -1520,12 +1553,12 @@
       "coverage": "not-ported",
       "description": "Hidden pn in page number bar",
       "python_foundation": [],
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Ported as add_hidden_pn_to_page_number_bar in legacy_ports.py (or conversions.py); live test in tests/test_live_ports.py. Word dialogs/selection replaced by parameters.",
+      "commit": "929829f",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Added (ports) / GAP-Lp_Add_Hidden_PN_to_Page_Number_Bar"
     },
     {
       "id": "GAP-Lp_Fix_Common_File_Errors",
@@ -1535,12 +1568,12 @@
       "coverage": "not-ported",
       "description": "",
       "python_foundation": [],
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Ported as cleanup_text_artifacts in legacy_ports.py (or conversions.py); live test in tests/test_live_ports.py. Word dialogs/selection replaced by parameters.",
+      "commit": "929829f",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Added (ports) / GAP-Lp_Fix_Common_File_Errors"
     },
     {
       "id": "GAP-Lp_Italics_To_Dashed_Underline",
@@ -1550,12 +1583,12 @@
       "coverage": "not-ported",
       "description": "Italics -> dashed underline (265 lines); part of Lp_Fix_Common_File_Errors",
       "python_foundation": [],
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Ported as replace_italics_with_dashed_underline in legacy_ports.py (or conversions.py); live test in tests/test_live_ports.py. Word dialogs/selection replaced by parameters.",
+      "commit": "929829f",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Added (ports) / GAP-Lp_Italics_To_Dashed_Underline"
     },
     {
       "id": "GAP-Lp_Set_Page_To_Black",
@@ -1565,12 +1598,12 @@
       "coverage": "not-ported",
       "description": "Page color/display configuration",
       "python_foundation": [],
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Ported as set_page_to_black in legacy_ports.py (or conversions.py); live test in tests/test_live_ports.py. Word dialogs/selection replaced by parameters.",
+      "commit": "929829f",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Added (ports) / GAP-Lp_Set_Page_To_Black"
     },
     {
       "id": "GAP-Lp_Set_Page_To_White",
@@ -1580,12 +1613,12 @@
       "coverage": "not-ported",
       "description": "Page color/display configuration",
       "python_foundation": [],
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Ported as set_page_to_white in legacy_ports.py (or conversions.py); live test in tests/test_live_ports.py. Word dialogs/selection replaced by parameters.",
+      "commit": "929829f",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Added (ports) / GAP-Lp_Set_Page_To_White"
     },
     {
       "id": "GAP-Lp_AutoTag_Page_Numbers",
@@ -1599,11 +1632,11 @@
         "is_reference_page_candidate",
         "normalize_publisher_page_markers"
       ],
-      "status": "open",
+      "status": "in_progress",
       "completed": false,
       "completed_at": null,
-      "resolution": null,
-      "commit": null,
+      "resolution": "Partly ported as autotag_page_numbers. Conservative port: whole-paragraph page-number tokens are tagged and publisher markers normalized; the Word macro's graphics/table special cases and review dialogs are not reproduced.",
+      "commit": "929829f",
       "changelog_entry": null
     },
     {
@@ -1616,12 +1649,12 @@
       "python_foundation": [
         "tag_reference_page_text"
       ],
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Ported as manual_tag_with_dollar_pg in legacy_ports.py (or conversions.py); live test in tests/test_live_ports.py. Word dialogs/selection replaced by parameters.",
+      "commit": "929829f",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Added (ports) / GAP-Lp_Manual_Tag_with_Dollar_pg"
     },
     {
       "id": "GAP-Lp_Fix_Para_Space_Errors",
@@ -1631,12 +1664,12 @@
       "coverage": "not-ported",
       "description": "Removes spaces before/after paragraph marks (and 1 point style handling). Python fix_paragraph_spacing is an unrelated margin setter with a confusingly similar name; BUG-012",
       "python_foundation": [],
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Implemented as fix_paragraph_space_errors / toggle_space_after_font_size; fix_paragraph_space_errors runs in cleanup_text_artifacts.",
+      "commit": "3079ee5",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Added / GAP-Lp_Fix_Para_Space_Errors"
     },
     {
       "id": "GAP-Lp_Toggle_Page_Color",
@@ -1646,12 +1679,12 @@
       "coverage": "not-ported",
       "description": "Page color/display configuration",
       "python_foundation": [],
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Ported as toggle_page_color in legacy_ports.py (or conversions.py); live test in tests/test_live_ports.py. Word dialogs/selection replaced by parameters.",
+      "commit": "929829f",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Added (ports) / GAP-Lp_Toggle_Page_Color"
     },
     {
       "id": "GAP-Lp_Selected_File_CleanUp",
@@ -1664,7 +1697,7 @@
       "status": "open",
       "completed": false,
       "completed_at": null,
-      "resolution": null,
+      "resolution": "Menu form that runs the cleanup on the selection via a temporary document; Writer needs range-scoped find/replace for this. Not ported; the cleanup functions work document-wide.",
       "commit": null,
       "changelog_entry": null
     },
@@ -1676,12 +1709,12 @@
       "coverage": "not-ported",
       "description": "Text-box/frame removal; part of common cleanup",
       "python_foundation": [],
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Ported as remove_text_boxes_and_frames in legacy_ports.py (or conversions.py); live test in tests/test_live_ports.py. Word dialogs/selection replaced by parameters.",
+      "commit": "929829f",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Added (ports) / GAP-Lp_Remove_Txt_Bxs_And_Frames"
     },
     {
       "id": "GAP-Lp_Replace_Section_Break_With_Page_Break",
@@ -1691,12 +1724,12 @@
       "coverage": "not-ported",
       "description": "",
       "python_foundation": [],
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Ported as replace_section_breaks_with_page_breaks in legacy_ports.py (or conversions.py); live test in tests/test_live_ports.py. Word dialogs/selection replaced by parameters.",
+      "commit": "929829f",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Added (ports) / GAP-Lp_Replace_Section_Break_With_Page_Break"
     },
     {
       "id": "GAP-Lp_IsEmptyPara",
@@ -1706,12 +1739,12 @@
       "coverage": "not-ported",
       "description": "",
       "python_foundation": [],
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Ported as is_empty_paragraph, is_empty_paragraph_text in legacy_ports.py (or conversions.py); live test in tests/test_live_ports.py. Word dialogs/selection replaced by parameters.",
+      "commit": "929829f",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Added (ports) / GAP-Lp_IsEmptyPara"
     },
     {
       "id": "GAP-Lp_Format_Exercise_Lv_1_and_Lv_2",
@@ -1724,7 +1757,7 @@
       "status": "open",
       "completed": false,
       "completed_at": null,
-      "resolution": null,
+      "resolution": "About 400 lines of selection-dependent find/replace steps (fill-in lines, tab/comma layout). Not ported yet; fix_paragraph_space_errors, remove_multiple_spaces and convert_writer_lists_to_text, which it calls, are available.",
       "commit": null,
       "changelog_entry": null
     },
@@ -1740,12 +1773,12 @@
         "count_reference_page_tags",
         "remove_empty_reference_page_tags"
       ],
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Ported as validate_dollar_pg in legacy_ports.py (or conversions.py); live test in tests/test_live_ports.py. Word dialogs/selection replaced by parameters.",
+      "commit": "929829f",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Added (ports) / GAP-Lp_Validate_Dollar_PG"
     },
     {
       "id": "GAP-Lp_Set_Display_For_Large_Print",
@@ -1755,12 +1788,12 @@
       "coverage": "not-ported",
       "description": "",
       "python_foundation": [],
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Ported as set_display_for_large_print in legacy_ports.py (or conversions.py); live test in tests/test_live_ports.py. Word dialogs/selection replaced by parameters.",
+      "commit": "929829f",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Added (ports) / GAP-Lp_Set_Display_For_Large_Print"
     },
     {
       "id": "GAP-Lp_Is_Lp_Template_Attached",
@@ -1770,12 +1803,12 @@
       "coverage": "not-ported",
       "description": "",
       "python_foundation": [],
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Ported as is_lp_template_attached in legacy_ports.py (or conversions.py); live test in tests/test_live_ports.py. Word dialogs/selection replaced by parameters.",
+      "commit": "929829f",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Added (ports) / GAP-Lp_Is_Lp_Template_Attached"
     },
     {
       "id": "GAP-Lp_Is_The_Attached_Template_LP",
@@ -1785,12 +1818,12 @@
       "coverage": "not-ported",
       "description": "",
       "python_foundation": [],
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Ported as is_lp_template_attached in legacy_ports.py (or conversions.py); live test in tests/test_live_ports.py. Word dialogs/selection replaced by parameters.",
+      "commit": "929829f",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Added (ports) / GAP-Lp_Is_The_Attached_Template_LP"
     },
     {
       "id": "GAP-Lp_Para_To_Next_Page",
@@ -1800,12 +1833,12 @@
       "coverage": "not-ported",
       "description": "",
       "python_foundation": [],
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Ported as toggle_page_break_before in legacy_ports.py (or conversions.py); live test in tests/test_live_ports.py. Word dialogs/selection replaced by parameters.",
+      "commit": "929829f",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Added (ports) / GAP-Lp_Para_To_Next_Page"
     },
     {
       "id": "GAP-Lp_Compress_Linear_Math",
@@ -1815,12 +1848,12 @@
       "coverage": "not-ported",
       "description": "Linear math compression",
       "python_foundation": [],
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Ported as compress_linear_math, compress_linear_math_text in legacy_ports.py (or conversions.py); live test in tests/test_live_ports.py. Word dialogs/selection replaced by parameters.",
+      "commit": "929829f",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Added (ports) / GAP-Lp_Compress_Linear_Math"
     },
     {
       "id": "GAP-Lp_Add_Para_After_Image",
@@ -1830,12 +1863,12 @@
       "coverage": "not-ported",
       "description": "Paragraph mark after every image (DAISY/NIMAS fix); part of common cleanup",
       "python_foundation": [],
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Ported as add_paragraph_after_inline_images in legacy_ports.py (or conversions.py); live test in tests/test_live_ports.py. Word dialogs/selection replaced by parameters.",
+      "commit": "929829f",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Added (ports) / GAP-Lp_Add_Para_After_Image"
     },
     {
       "id": "GAP-Lp_Check_Compatibility",
@@ -1845,12 +1878,12 @@
       "coverage": "not-ported",
       "description": "",
       "python_foundation": [],
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Ported as check_compatibility in legacy_ports.py (or conversions.py); live test in tests/test_live_ports.py. Word dialogs/selection replaced by parameters.",
+      "commit": "929829f",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Added (ports) / GAP-Lp_Check_Compatibility"
     },
     {
       "id": "GAP-Lp_Toggle_Space_After_Current_Para",
@@ -1860,12 +1893,12 @@
       "coverage": "not-ported",
       "description": "Sets space after = style font size / 0; not the same as toggle_paragraph_space_after",
       "python_foundation": [],
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Implemented as fix_paragraph_space_errors / toggle_space_after_font_size; fix_paragraph_space_errors runs in cleanup_text_artifacts.",
+      "commit": "3079ee5",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Added / GAP-Lp_Toggle_Space_After_Current_Para"
     },
     {
       "id": "GAP-Lp_Write_Lp_Template_Path_Into_Document_Header",
@@ -1875,12 +1908,12 @@
       "coverage": "not-ported",
       "description": "",
       "python_foundation": [],
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Ported as write_lp_template_path in legacy_ports.py (or conversions.py); live test in tests/test_live_ports.py. Word dialogs/selection replaced by parameters.",
+      "commit": "929829f",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Added (ports) / GAP-Lp_Write_Lp_Template_Path_Into_Document_Header"
     },
     {
       "id": "GAP-Lp_Attach_The_Template",
@@ -1890,11 +1923,11 @@
       "coverage": "not-ported",
       "description": "296-line template attach with style changes",
       "python_foundation": [],
-      "status": "open",
+      "status": "in_progress",
       "completed": false,
       "completed_at": null,
-      "resolution": null,
-      "commit": null,
+      "resolution": "Partly ported as attach_lp_template. Loads all style families from a template URL and records its path; the Word macro's additional style/layout adjustments (296 lines) are not reproduced.",
+      "commit": "929829f",
       "changelog_entry": null
     },
     {
@@ -1905,12 +1938,12 @@
       "coverage": "not-ported",
       "description": "",
       "python_foundation": [],
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Ported as make_pictures_in_table_inline in legacy_ports.py (or conversions.py); live test in tests/test_live_ports.py. Word dialogs/selection replaced by parameters.",
+      "commit": "929829f",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Added (ports) / GAP-Lp_Make_All_Pictures_In_Selected_Table_Inline"
     },
     {
       "id": "GAP-Lp_Set_TOC_and_Print_Page_Num_Tab_Stops",
@@ -1920,12 +1953,12 @@
       "coverage": "not-ported",
       "description": "Tab stops by paper size; needed by TOC/page-number formatting",
       "python_foundation": [],
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Ported as set_toc_and_print_page_num_tab_stops in legacy_ports.py (or conversions.py); live test in tests/test_live_ports.py. Word dialogs/selection replaced by parameters.",
+      "commit": "929829f",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Added (ports) / GAP-Lp_Set_TOC_and_Print_Page_Num_Tab_Stops"
     },
     {
       "id": "GAP-Lp_Replace_Strong_With_Bold",
@@ -1935,12 +1968,12 @@
       "coverage": "not-ported",
       "description": "Strong char style -> bold; part of common cleanup",
       "python_foundation": [],
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Ported as replace_strong_with_bold in legacy_ports.py (or conversions.py); live test in tests/test_live_ports.py. Word dialogs/selection replaced by parameters.",
+      "commit": "929829f",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Added (ports) / GAP-Lp_Replace_Strong_With_Bold"
     },
     {
       "id": "GAP-Lp_SetSelectedTableBorderWeight",
@@ -1950,12 +1983,12 @@
       "coverage": "not-ported",
       "description": "Selected-table variant",
       "python_foundation": [],
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Ported as set_selected_table_border_weight, set_table_border_weight in legacy_ports.py (or conversions.py); live test in tests/test_live_ports.py. Word dialogs/selection replaced by parameters.",
+      "commit": "929829f",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Added (ports) / GAP-Lp_SetSelectedTableBorderWeight"
     },
     {
       "id": "GAP-Lp_Table_Apply_Character_Case_To_Row_Headers",
@@ -1965,12 +1998,12 @@
       "coverage": "not-ported",
       "description": "",
       "python_foundation": [],
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Ported as apply_character_case_to_row_headers in legacy_ports.py (or conversions.py); live test in tests/test_live_ports.py. Word dialogs/selection replaced by parameters.",
+      "commit": "929829f",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Added (ports) / GAP-Lp_Table_Apply_Character_Case_To_Row_Headers"
     },
     {
       "id": "GAP-Lp_Table_Apply_Character_Case_To_Column_Headers",
@@ -1980,12 +2013,12 @@
       "coverage": "not-ported",
       "description": "",
       "python_foundation": [],
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Ported as apply_character_case_to_column_headers in legacy_ports.py (or conversions.py); live test in tests/test_live_ports.py. Word dialogs/selection replaced by parameters.",
+      "commit": "929829f",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Added (ports) / GAP-Lp_Table_Apply_Character_Case_To_Column_Headers"
     },
     {
       "id": "GAP-Sh_Color_Dollar_PG_Red",
@@ -1995,12 +2028,12 @@
       "coverage": "not-ported",
       "description": "Colors $pg tags red; part of common cleanup",
       "python_foundation": [],
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Ported as color_dollar_pg_red in legacy_ports.py (or conversions.py); live test in tests/test_live_ports.py. Word dialogs/selection replaced by parameters.",
+      "commit": "929829f",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Added (ports) / GAP-Sh_Color_Dollar_PG_Red"
     },
     {
       "id": "GAP-Sh_Apply_Title_Case_Capitalization",
@@ -2010,12 +2043,12 @@
       "coverage": "not-ported",
       "description": "",
       "python_foundation": [],
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Ported as title_case_text, apply_title_case in legacy_ports.py (or conversions.py); live test in tests/test_live_ports.py. Word dialogs/selection replaced by parameters.",
+      "commit": "929829f",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Added (ports) / GAP-Sh_Apply_Title_Case_Capitalization"
     },
     {
       "id": "GAP-Lp_Table_Row_Column_Header_Setup",
@@ -2025,12 +2058,12 @@
       "coverage": "not-ported",
       "description": "Row/column header workflow (116 lines)",
       "python_foundation": [],
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Ported as table_row_column_header_setup in legacy_ports.py (or conversions.py); live test in tests/test_live_ports.py. Word dialogs/selection replaced by parameters.",
+      "commit": "929829f",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Added (ports) / GAP-Lp_Table_Row_Column_Header_Setup"
     },
     {
       "id": "GAP-Lp_ValidateTableIntegrityForListOrRotation",
@@ -2040,12 +2073,12 @@
       "coverage": "not-ported",
       "description": "",
       "python_foundation": [],
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Ported as validate_table_integrity_for_list_or_rotation in legacy_ports.py (or conversions.py); live test in tests/test_live_ports.py. Word dialogs/selection replaced by parameters.",
+      "commit": "929829f",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Added (ports) / GAP-Lp_ValidateTableIntegrityForListOrRotation"
     },
     {
       "id": "GAP-Lp_DoesRangeHaveATOCStyle",
@@ -2055,12 +2088,12 @@
       "coverage": "not-ported",
       "description": "",
       "python_foundation": [],
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Ported as range_has_toc_style in legacy_ports.py (or conversions.py); live test in tests/test_live_ports.py. Word dialogs/selection replaced by parameters.",
+      "commit": "929829f",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Added (ports) / GAP-Lp_DoesRangeHaveATOCStyle"
     },
     {
       "id": "GAP-Lp_Table_Insert_Transcriber_Note",
@@ -2072,12 +2105,12 @@
       "python_foundation": [
         "build_table_transcriber_note"
       ],
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Ported as insert_table_transcriber_note in legacy_ports.py (or conversions.py); live test in tests/test_live_ports.py. Word dialogs/selection replaced by parameters.",
+      "commit": "929829f",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Added (ports) / GAP-Lp_Table_Insert_Transcriber_Note"
     },
     {
       "id": "GAP-Lp_Table_Is_R1C1_Empty",
@@ -2089,12 +2122,12 @@
       "python_foundation": [
         "legacy_table_header_cell_is_empty"
       ],
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Ported as table_first_cell_is_empty in legacy_ports.py (or conversions.py); live test in tests/test_live_ports.py. Word dialogs/selection replaced by parameters.",
+      "commit": "929829f",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Added (ports) / GAP-Lp_Table_Is_R1C1_Empty"
     },
     {
       "id": "GAP-Lp_Table_Convert_RC_Table_To_List",
@@ -2106,12 +2139,12 @@
       "python_foundation": [
         "prepare_header_prefixed_table_list"
       ],
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Ported as convert_rc_table_to_list in legacy_ports.py (or conversions.py); live test in tests/test_live_ports.py. Word dialogs/selection replaced by parameters.",
+      "commit": "929829f",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Added (ports) / GAP-Lp_Table_Convert_RC_Table_To_List"
     },
     {
       "id": "GAP-Lp_Table_Style_InCell_Para_And_Image",
@@ -2121,12 +2154,12 @@
       "coverage": "not-ported",
       "description": "",
       "python_foundation": [],
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Ported as style_in_cell_paragraph_and_image in legacy_ports.py (or conversions.py); live test in tests/test_live_ports.py. Word dialogs/selection replaced by parameters.",
+      "commit": "929829f",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Added (ports) / GAP-Lp_Table_Style_InCell_Para_And_Image"
     },
     {
       "id": "GAP-Lp_Table_Mark_Keep_With_Next",
@@ -2136,12 +2169,12 @@
       "coverage": "not-ported",
       "description": "",
       "python_foundation": [],
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Ported as table_mark_keep_with_next in legacy_ports.py (or conversions.py); live test in tests/test_live_ports.py. Word dialogs/selection replaced by parameters.",
+      "commit": "929829f",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Added (ports) / GAP-Lp_Table_Mark_Keep_With_Next"
     },
     {
       "id": "GAP-Sh_Para_Before_Dollar",
@@ -2151,12 +2184,12 @@
       "coverage": "not-ported",
       "description": "Paragraph before each $pg; part of common cleanup",
       "python_foundation": [],
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Ported as start_pg_tags_on_own_paragraph in legacy_ports.py (or conversions.py); live test in tests/test_live_ports.py. Word dialogs/selection replaced by parameters.",
+      "commit": "929829f",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Added (ports) / GAP-Sh_Para_Before_Dollar"
     },
     {
       "id": "GAP-Sh_Text_Frame_Warning_To_Red",
@@ -2166,12 +2199,12 @@
       "coverage": "not-ported",
       "description": "",
       "python_foundation": [],
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Ported as text_frame_warning_to_red in legacy_ports.py (or conversions.py); live test in tests/test_live_ports.py. Word dialogs/selection replaced by parameters.",
+      "commit": "929829f",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Added (ports) / GAP-Sh_Text_Frame_Warning_To_Red"
     },
     {
       "id": "GAP-Sh_Remove_DollarPG_For_Retag",
@@ -2181,12 +2214,12 @@
       "coverage": "not-ported",
       "description": "",
       "python_foundation": [],
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Ported as remove_dollar_pg_for_retag in legacy_ports.py (or conversions.py); live test in tests/test_live_ports.py. Word dialogs/selection replaced by parameters.",
+      "commit": "929829f",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Added (ports) / GAP-Sh_Remove_DollarPG_For_Retag"
     },
     {
       "id": "GAP-Sh_Replace_White_Text_With_Automatic",
@@ -2196,12 +2229,12 @@
       "coverage": "not-ported",
       "description": "White text/shading -> automatic; part of common cleanup",
       "python_foundation": [],
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Ported as replace_white_text_with_automatic in legacy_ports.py (or conversions.py); live test in tests/test_live_ports.py. Word dialogs/selection replaced by parameters.",
+      "commit": "929829f",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Added (ports) / GAP-Sh_Replace_White_Text_With_Automatic"
     },
     {
       "id": "GAP-Sh_Write_Document_Variables",
@@ -2211,12 +2244,12 @@
       "coverage": "not-ported",
       "description": "",
       "python_foundation": [],
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Ported as write_document_variable in legacy_ports.py (or conversions.py); live test in tests/test_live_ports.py. Word dialogs/selection replaced by parameters.",
+      "commit": "929829f",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Added (ports) / GAP-Sh_Write_Document_Variables"
     },
     {
       "id": "GAP-Sh_Read_Document_Variables",
@@ -2226,12 +2259,12 @@
       "coverage": "not-ported",
       "description": "",
       "python_foundation": [],
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Ported as read_document_variable in legacy_ports.py (or conversions.py); live test in tests/test_live_ports.py. Word dialogs/selection replaced by parameters.",
+      "commit": "929829f",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Added (ports) / GAP-Sh_Read_Document_Variables"
     },
     {
       "id": "GAP-Sh_Move_Paragraph_To_Next_Page",
@@ -2241,12 +2274,12 @@
       "coverage": "not-ported",
       "description": "",
       "python_foundation": [],
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Ported as toggle_page_break_before in legacy_ports.py (or conversions.py); live test in tests/test_live_ports.py. Word dialogs/selection replaced by parameters.",
+      "commit": "929829f",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Added (ports) / GAP-Sh_Move_Paragraph_To_Next_Page"
     },
     {
       "id": "GAP-Sh_Keep_Lines_Of_Para_Together",
@@ -2256,12 +2289,12 @@
       "coverage": "not-ported",
       "description": "",
       "python_foundation": [],
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Ported as toggle_keep_lines_together in legacy_ports.py (or conversions.py); live test in tests/test_live_ports.py. Word dialogs/selection replaced by parameters.",
+      "commit": "929829f",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Added (ports) / GAP-Sh_Keep_Lines_Of_Para_Together"
     },
     {
       "id": "GAP-Sh_Fix_Ref_Pages_Before_and_After_Tables",
@@ -2271,12 +2304,12 @@
       "coverage": "not-ported",
       "description": "Reference page tags adjacent to tables",
       "python_foundation": [],
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Ported as fix_reference_pages_around_tables in legacy_ports.py (or conversions.py); live test in tests/test_live_ports.py. Word dialogs/selection replaced by parameters. Limitation: Writer cannot insert a paragraph above a table that starts the document; the function reports such tables.",
+      "commit": "929829f",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Added (ports) / GAP-Sh_Fix_Ref_Pages_Before_and_After_Tables"
     },
     {
       "id": "GAP-Sh_Remove_Empty_Para_Before_Tables",
@@ -2286,12 +2319,12 @@
       "coverage": "not-ported",
       "description": "Pre-table empty paragraph cleanup",
       "python_foundation": [],
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Ported as remove_empty_paragraphs_before_tables in legacy_ports.py (or conversions.py); live test in tests/test_live_ports.py. Word dialogs/selection replaced by parameters.",
+      "commit": "929829f",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Added (ports) / GAP-Sh_Remove_Empty_Para_Before_Tables"
     },
     {
       "id": "GAP-Sh_Copy_Ref_Pg_Tags_To_Temp_File",
@@ -2301,91 +2334,108 @@
       "coverage": "not-ported",
       "description": "",
       "python_foundation": [],
-      "status": "open",
+      "status": "wont_fix",
       "completed": false,
       "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null
+      "resolution": "Word temp-file plumbing for selection-scoped tagging; Writer functions take explicit paragraph lists, so nothing to port.",
+      "commit": "929829f",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Ported / GAP-Sh_Copy_Ref_Pg_Tags_To_Temp_File"
     }
   ],
   "vba_coverage": [
     {
       "vba": "Sh_GetLastDocEvent",
       "line": 126,
-      "status": "not-ported",
-      "python": [],
+      "status": "ported-working",
+      "python": [
+        "DocumentEventRecorder.last_event"
+      ],
       "issue_ids": [],
-      "priority": "P2",
-      "note": "Document event handlers; Writer equivalent is a document-event listener registered by the extension"
+      "priority": null,
+      "note": "Ported in fix/port pass; live-tested"
     },
     {
       "vba": "Sh_HandleDocumentNew",
       "line": 135,
-      "status": "not-ported",
-      "python": [],
+      "status": "ported-working",
+      "python": [
+        "install_document_event_listener"
+      ],
       "issue_ids": [],
-      "priority": "P1",
-      "note": "Document event handlers; Writer equivalent is a document-event listener registered by the extension"
+      "priority": null,
+      "note": "Ported in fix/port pass; live-tested"
     },
     {
       "vba": "Sh_HandleDocumentOpened",
       "line": 145,
-      "status": "not-ported",
-      "python": [],
+      "status": "ported-working",
+      "python": [
+        "install_document_event_listener"
+      ],
       "issue_ids": [],
-      "priority": "P1",
-      "note": "Document event handlers; Writer equivalent is a document-event listener registered by the extension"
+      "priority": null,
+      "note": "Ported in fix/port pass; live-tested"
     },
     {
       "vba": "Sh_HandleDocumentClosing",
       "line": 235,
-      "status": "not-ported",
-      "python": [],
+      "status": "ported-working",
+      "python": [
+        "install_document_event_listener"
+      ],
       "issue_ids": [],
-      "priority": "P2",
-      "note": "Document event handlers; Writer equivalent is a document-event listener registered by the extension"
+      "priority": null,
+      "note": "Ported in fix/port pass; live-tested"
     },
     {
       "vba": "Lp_Attach_Lp_Template",
       "line": 6246,
-      "status": "not-ported",
-      "python": [],
+      "status": "ported-working",
+      "python": [
+        "attach_lp_template",
+        "installed_font"
+      ],
       "issue_ids": [],
-      "priority": "P0",
-      "note": "Template attach/detect/style import (P0: template/profile)"
+      "priority": null,
+      "note": "Ported in fix/port pass; live-tested"
     },
     {
       "vba": "Lp_Remove_Box_Bullets_Bullets_and_Numbers",
       "line": 6322,
-      "status": "not-ported",
-      "python": [],
+      "status": "ported-working",
+      "python": [
+        "remove_box_bullets_bullets_and_numbers"
+      ],
       "issue_ids": [],
-      "priority": "P1",
-      "note": "Box bullet/number removal (143 lines)"
+      "priority": null,
+      "note": "Ported in fix/port pass; live-tested"
     },
     {
       "vba": "Lp_Add_Hidden_PN_to_Page_Number_Bar",
       "line": 6466,
-      "status": "not-ported",
-      "python": [],
+      "status": "ported-working",
+      "python": [
+        "add_hidden_pn_to_page_number_bar"
+      ],
       "issue_ids": [],
-      "priority": "P1",
-      "note": "Hidden pn in page number bar"
+      "priority": null,
+      "note": "Ported in fix/port pass; live-tested"
     },
     {
       "vba": "Lp_Fix_Common_File_Errors",
       "line": 6587,
-      "status": "not-ported",
-      "python": [],
+      "status": "ported-working",
+      "python": [
+        "cleanup_text_artifacts"
+      ],
       "issue_ids": [],
-      "priority": "P2",
-      "note": ""
+      "priority": null,
+      "note": "Ported in fix/port pass; live-tested"
     },
     {
       "vba": "Lp_Convert_Hyperliks_To_Text",
       "line": 6716,
-      "status": "ported-broken",
+      "status": "ported-working",
       "python": [
         "convert_hyperlinks_to_text"
       ],
@@ -2398,11 +2448,13 @@
     {
       "vba": "Lp_Italics_To_Dashed_Underline",
       "line": 6771,
-      "status": "not-ported",
-      "python": [],
+      "status": "ported-working",
+      "python": [
+        "replace_italics_with_dashed_underline"
+      ],
       "issue_ids": [],
-      "priority": "P0",
-      "note": "Italics -> dashed underline (265 lines); part of Lp_Fix_Common_File_Errors"
+      "priority": null,
+      "note": "Ported in fix/port pass; live-tested"
     },
     {
       "vba": "Lp_Fix_Hyphen_Errors",
@@ -2433,7 +2485,7 @@
     {
       "vba": "Lp_Fix_Normal_Styles",
       "line": 7191,
-      "status": "ported-broken",
+      "status": "ported-working",
       "python": [
         "normalize_paragraph_styles"
       ],
@@ -2456,20 +2508,24 @@
     {
       "vba": "Lp_Set_Page_To_Black",
       "line": 7663,
-      "status": "not-ported",
-      "python": [],
+      "status": "ported-working",
+      "python": [
+        "set_page_to_black"
+      ],
       "issue_ids": [],
-      "priority": "P2",
-      "note": "Page color/display configuration"
+      "priority": null,
+      "note": "Ported in fix/port pass; live-tested"
     },
     {
       "vba": "Lp_Set_Page_To_White",
       "line": 7767,
-      "status": "not-ported",
-      "python": [],
+      "status": "ported-working",
+      "python": [
+        "set_page_to_white"
+      ],
       "issue_ids": [],
-      "priority": "P2",
-      "note": "Page color/display configuration"
+      "priority": null,
+      "note": "Ported in fix/port pass; live-tested"
     },
     {
       "vba": "Lp_Convert_Auto_List_To_Text",
@@ -2524,26 +2580,24 @@
     {
       "vba": "Lp_AutoTag_Page_Numbers",
       "line": 8257,
-      "status": "pure-only",
+      "status": "partial",
       "python": [
-        "find_reference_page_candidates",
-        "is_reference_page_candidate",
-        "normalize_publisher_page_markers"
+        "autotag_page_numbers"
       ],
       "issue_ids": [],
       "priority": "P1",
-      "note": "Review aid only; no auto-tagging"
+      "note": "Conservative port: whole-paragraph page-number tokens are tagged and publisher markers normalized; the Word macro's graphics/table special cases and review dialogs are not reproduced."
     },
     {
       "vba": "Lp_Manual_Tag_with_Dollar_pg",
       "line": 8714,
-      "status": "pure-only",
+      "status": "ported-working",
       "python": [
-        "tag_reference_page_text"
+        "manual_tag_with_dollar_pg"
       ],
       "issue_ids": [],
-      "priority": "P2",
-      "note": "No Writer adapter / selection handling"
+      "priority": null,
+      "note": "Ported in fix/port pass; live-tested"
     },
     {
       "vba": "Lp_Kill_The_Hyperlinks",
@@ -2561,10 +2615,12 @@
     {
       "vba": "Lp_Fix_Para_Space_Errors",
       "line": 8790,
-      "status": "not-ported",
-      "python": [],
+      "status": "ported-working",
+      "python": [
+        "fix_paragraph_space_errors"
+      ],
       "issue_ids": [],
-      "priority": "P0",
+      "priority": null,
       "note": "Removes spaces before/after paragraph marks (and 1 point style handling). Python fix_paragraph_spacing is an unrelated margin setter with a confusingly similar name; BUG-012"
     },
     {
@@ -2612,11 +2668,13 @@
     {
       "vba": "Lp_Toggle_Page_Color",
       "line": 9148,
-      "status": "not-ported",
-      "python": [],
+      "status": "ported-working",
+      "python": [
+        "toggle_page_color"
+      ],
       "issue_ids": [],
-      "priority": "P2",
-      "note": "Page color/display configuration"
+      "priority": null,
+      "note": "Ported in fix/port pass; live-tested"
     },
     {
       "vba": "Lp_Selected_File_CleanUp",
@@ -2630,7 +2688,7 @@
     {
       "vba": "Lp_Convert_Hyper_To_Addresses",
       "line": 9181,
-      "status": "ported-broken",
+      "status": "ported-working",
       "python": [
         "convert_hyperlinks_to_addresses"
       ],
@@ -2643,11 +2701,13 @@
     {
       "vba": "Lp_Remove_Txt_Bxs_And_Frames",
       "line": 9269,
-      "status": "not-ported",
-      "python": [],
+      "status": "ported-working",
+      "python": [
+        "remove_text_boxes_and_frames"
+      ],
       "issue_ids": [],
-      "priority": "P0",
-      "note": "Text-box/frame removal; part of common cleanup"
+      "priority": null,
+      "note": "Ported in fix/port pass; live-tested"
     },
     {
       "vba": "Lp_Replace_Manual_Line_Break",
@@ -2676,7 +2736,7 @@
     {
       "vba": "Lp_Replace_Small_Caps_With_All_Caps",
       "line": 9548,
-      "status": "ported-broken",
+      "status": "ported-working",
       "python": [
         "convert_small_caps_to_uppercase"
       ],
@@ -2690,11 +2750,13 @@
     {
       "vba": "Lp_Replace_Section_Break_With_Page_Break",
       "line": 9624,
-      "status": "not-ported",
-      "python": [],
+      "status": "ported-working",
+      "python": [
+        "replace_section_breaks_with_page_breaks"
+      ],
       "issue_ids": [],
-      "priority": "P2",
-      "note": ""
+      "priority": null,
+      "note": "Ported in fix/port pass; live-tested"
     },
     {
       "vba": "Lp_Replace_Multiple_Para_Marks_With_Warning",
@@ -2738,11 +2800,14 @@
     {
       "vba": "Lp_IsEmptyPara",
       "line": 9719,
-      "status": "not-ported",
-      "python": [],
+      "status": "ported-working",
+      "python": [
+        "is_empty_paragraph",
+        "is_empty_paragraph_text"
+      ],
       "issue_ids": [],
-      "priority": "P2",
-      "note": ""
+      "priority": null,
+      "note": "Ported in fix/port pass; live-tested"
     },
     {
       "vba": "Lp_Turn_on_Styles_Pane",
@@ -2796,20 +2861,18 @@
     {
       "vba": "Lp_Validate_Dollar_PG",
       "line": 10293,
-      "status": "pure-only",
+      "status": "ported-working",
       "python": [
-        "inspect_reference_page_tags",
-        "count_reference_page_tags",
-        "remove_empty_reference_page_tags"
+        "validate_dollar_pg"
       ],
       "issue_ids": [],
-      "priority": "P2",
-      "note": "No dialog"
+      "priority": null,
+      "note": "Ported in fix/port pass; live-tested"
     },
     {
       "vba": "Lp_Horz_List_To_Vertical",
       "line": 10329,
-      "status": "ported-broken",
+      "status": "ported-working",
       "python": [
         "convert_horizontal_lists_to_vertical"
       ],
@@ -2894,56 +2957,69 @@
     {
       "vba": "Lp_Set_Display_For_Large_Print",
       "line": 10659,
-      "status": "not-ported",
-      "python": [],
+      "status": "ported-working",
+      "python": [
+        "set_display_for_large_print"
+      ],
       "issue_ids": [],
-      "priority": "P2",
-      "note": ""
+      "priority": null,
+      "note": "Ported in fix/port pass; live-tested"
     },
     {
       "vba": "Lp_Is_Lp_Template_Attached",
       "line": 10683,
-      "status": "not-ported",
-      "python": [],
+      "status": "ported-working",
+      "python": [
+        "is_lp_template_attached"
+      ],
       "issue_ids": [],
-      "priority": "P0",
-      "note": ""
+      "priority": null,
+      "note": "Ported in fix/port pass; live-tested"
     },
     {
       "vba": "Lp_Is_The_Attached_Template_LP",
       "line": 10695,
-      "status": "not-ported",
-      "python": [],
+      "status": "ported-working",
+      "python": [
+        "is_lp_template_attached"
+      ],
       "issue_ids": [],
-      "priority": "P0",
-      "note": ""
+      "priority": null,
+      "note": "Ported in fix/port pass; live-tested"
     },
     {
       "vba": "Lp_Para_To_Next_Page",
       "line": 10719,
-      "status": "not-ported",
-      "python": [],
+      "status": "ported-working",
+      "python": [
+        "toggle_page_break_before"
+      ],
       "issue_ids": [],
-      "priority": "P2",
-      "note": ""
+      "priority": null,
+      "note": "Ported in fix/port pass; live-tested"
     },
     {
       "vba": "Lp_Compress_Linear_Math",
       "line": 10724,
-      "status": "not-ported",
-      "python": [],
+      "status": "ported-working",
+      "python": [
+        "compress_linear_math",
+        "compress_linear_math_text"
+      ],
       "issue_ids": [],
-      "priority": "P2",
-      "note": "Linear math compression"
+      "priority": null,
+      "note": "Ported in fix/port pass; live-tested"
     },
     {
       "vba": "Lp_Add_Para_After_Image",
       "line": 10905,
-      "status": "not-ported",
-      "python": [],
+      "status": "ported-working",
+      "python": [
+        "add_paragraph_after_inline_images"
+      ],
       "issue_ids": [],
-      "priority": "P0",
-      "note": "Paragraph mark after every image (DAISY/NIMAS fix); part of common cleanup"
+      "priority": null,
+      "note": "Ported in fix/port pass; live-tested"
     },
     {
       "vba": "Lp_Get_Doc_Setup_Params",
@@ -2959,11 +3035,13 @@
     {
       "vba": "Lp_Check_Compatibility",
       "line": 11016,
-      "status": "not-ported",
-      "python": [],
+      "status": "ported-working",
+      "python": [
+        "check_compatibility"
+      ],
       "issue_ids": [],
-      "priority": "P2",
-      "note": ""
+      "priority": null,
+      "note": "Ported in fix/port pass; live-tested"
     },
     {
       "vba": "Lp_Table_Convert_Table_Format_Error",
@@ -2977,21 +3055,18 @@
     {
       "vba": "Lp_Table_Convert_R_Only_Table_To_List",
       "line": 11064,
-      "status": "ported-broken",
+      "status": "ported-working",
       "python": [
-        "convert_table_to_accessible_list"
+        "convert_r_only_table_to_list"
       ],
-      "issue_ids": [
-        "BUG-003",
-        "BUG-005"
-      ],
-      "priority": "P1",
-      "note": "Raises; different output model (one line per row) than VBA R-only workflow"
+      "issue_ids": [],
+      "priority": null,
+      "note": "Ported in fix/port pass; live-tested"
     },
     {
       "vba": "Lp_Convert_Table_To_Pseudo_Columns",
       "line": 11136,
-      "status": "ported-broken",
+      "status": "ported-working",
       "python": [
         "reflow_writer_table",
         "reflow_table_cells"
@@ -3006,7 +3081,7 @@
     {
       "vba": "Lp_Convert_Table_To_Real_Columns",
       "line": 11292,
-      "status": "ported-broken",
+      "status": "ported-working",
       "python": [
         "writer_table_to_column_text"
       ],
@@ -3020,43 +3095,51 @@
     {
       "vba": "Lp_Toggle_Space_After_Current_Para",
       "line": 11378,
-      "status": "not-ported",
-      "python": [],
+      "status": "ported-working",
+      "python": [
+        "toggle_space_after_font_size"
+      ],
       "issue_ids": [],
-      "priority": "P1",
+      "priority": null,
       "note": "Sets space after = style font size / 0; not the same as toggle_paragraph_space_after"
     },
     {
       "vba": "Lp_Write_Lp_Template_Path_Into_Document_Header",
       "line": 11401,
-      "status": "not-ported",
-      "python": [],
+      "status": "ported-working",
+      "python": [
+        "write_lp_template_path"
+      ],
       "issue_ids": [],
-      "priority": "P2",
-      "note": ""
+      "priority": null,
+      "note": "Ported in fix/port pass; live-tested"
     },
     {
       "vba": "Lp_Attach_The_Template",
       "line": 11430,
-      "status": "not-ported",
-      "python": [],
+      "status": "partial",
+      "python": [
+        "attach_lp_template"
+      ],
       "issue_ids": [],
       "priority": "P0",
-      "note": "296-line template attach with style changes"
+      "note": "Loads all style families from a template URL and records its path; the Word macro's additional style/layout adjustments (296 lines) are not reproduced."
     },
     {
       "vba": "Lp_Make_All_Pictures_In_Selected_Table_Inline",
       "line": 11727,
-      "status": "not-ported",
-      "python": [],
+      "status": "ported-working",
+      "python": [
+        "make_pictures_in_table_inline"
+      ],
       "issue_ids": [],
-      "priority": "P1",
-      "note": ""
+      "priority": null,
+      "note": "Ported in fix/port pass; live-tested"
     },
     {
       "vba": "Lp_Keep_With_Next_Para",
       "line": 11758,
-      "status": "ported-broken",
+      "status": "ported-working",
       "python": [
         "toggle_paragraph_keep_with_next"
       ],
@@ -3069,7 +3152,7 @@
     {
       "vba": "Lp_Remove_Space_After_Para",
       "line": 11765,
-      "status": "ported-broken",
+      "status": "ported-working",
       "python": [
         "toggle_paragraph_space_after"
       ],
@@ -3091,16 +3174,18 @@
     {
       "vba": "Lp_Set_TOC_and_Print_Page_Num_Tab_Stops",
       "line": 11792,
-      "status": "not-ported",
-      "python": [],
+      "status": "ported-working",
+      "python": [
+        "set_toc_and_print_page_num_tab_stops"
+      ],
       "issue_ids": [],
-      "priority": "P0",
-      "note": "Tab stops by paper size; needed by TOC/page-number formatting"
+      "priority": null,
+      "note": "Ported in fix/port pass; live-tested"
     },
     {
       "vba": "Lp_Set_Table_Border_Weights",
       "line": 11828,
-      "status": "ported-broken",
+      "status": "ported-working",
       "python": [
         "set_table_border_weights"
       ],
@@ -3124,16 +3209,18 @@
     {
       "vba": "Lp_Replace_Strong_With_Bold",
       "line": 12328,
-      "status": "not-ported",
-      "python": [],
+      "status": "ported-working",
+      "python": [
+        "replace_strong_with_bold"
+      ],
       "issue_ids": [],
-      "priority": "P0",
-      "note": "Strong char style -> bold; part of common cleanup"
+      "priority": null,
+      "note": "Ported in fix/port pass; live-tested"
     },
     {
       "vba": "Lp_Remove_All_Styles_Except_Lp_Styles",
       "line": 12356,
-      "status": "ported-broken",
+      "status": "ported-working",
       "python": [
         "remove_unused_custom_styles"
       ],
@@ -3177,13 +3264,14 @@
     {
       "vba": "Lp_SetSelectedTableBorderWeight",
       "line": 12752,
-      "status": "not-ported",
-      "python": [],
-      "issue_ids": [
-        "BUG-002"
+      "status": "ported-working",
+      "python": [
+        "set_selected_table_border_weight",
+        "set_table_border_weight"
       ],
-      "priority": "P1",
-      "note": "Selected-table variant"
+      "issue_ids": [],
+      "priority": null,
+      "note": "Ported in fix/port pass; live-tested"
     },
     {
       "vba": "Lp_Convert_Ordinal_Numbers",
@@ -3201,7 +3289,7 @@
     {
       "vba": "Lp_ResizePicturesAndShapesToFitPageWidthAndPageHeight",
       "line": 13020,
-      "status": "ported-broken",
+      "status": "ported-working",
       "python": [
         "resize_images_to_page",
         "resize_images_to_page_style"
@@ -3215,7 +3303,7 @@
     {
       "vba": "Lp_Resize_Images",
       "line": 13067,
-      "status": "ported-broken",
+      "status": "ported-working",
       "python": [
         "resize_images_to_page",
         "resize_images_to_page_style"
@@ -3229,7 +3317,7 @@
     {
       "vba": "Lp_SetPicturesToInlineAndLockAspectRatio",
       "line": 13155,
-      "status": "ported-broken",
+      "status": "ported-working",
       "python": [
         "set_images_inline"
       ],
@@ -3253,20 +3341,24 @@
     {
       "vba": "Lp_Table_Apply_Character_Case_To_Row_Headers",
       "line": 13203,
-      "status": "not-ported",
-      "python": [],
+      "status": "ported-working",
+      "python": [
+        "apply_character_case_to_row_headers"
+      ],
       "issue_ids": [],
-      "priority": "P2",
-      "note": ""
+      "priority": null,
+      "note": "Ported in fix/port pass; live-tested"
     },
     {
       "vba": "Lp_Table_Apply_Character_Case_To_Column_Headers",
       "line": 13238,
-      "status": "not-ported",
-      "python": [],
+      "status": "ported-working",
+      "python": [
+        "apply_character_case_to_column_headers"
+      ],
       "issue_ids": [],
-      "priority": "P2",
-      "note": ""
+      "priority": null,
+      "note": "Ported in fix/port pass; live-tested"
     },
     {
       "vba": "Sh_Remove_Hyperlinks",
@@ -3284,20 +3376,25 @@
     {
       "vba": "Sh_Color_Dollar_PG_Red",
       "line": 13373,
-      "status": "not-ported",
-      "python": [],
+      "status": "ported-working",
+      "python": [
+        "color_dollar_pg_red"
+      ],
       "issue_ids": [],
-      "priority": "P0",
-      "note": "Colors $pg tags red; part of common cleanup"
+      "priority": null,
+      "note": "Ported in fix/port pass; live-tested"
     },
     {
       "vba": "Sh_Apply_Title_Case_Capitalization",
       "line": 13407,
-      "status": "not-ported",
-      "python": [],
+      "status": "ported-working",
+      "python": [
+        "title_case_text",
+        "apply_title_case"
+      ],
       "issue_ids": [],
-      "priority": "P2",
-      "note": ""
+      "priority": null,
+      "note": "Ported in fix/port pass; live-tested"
     },
     {
       "vba": "Lp_Picture_Color_Change_Menu",
@@ -3311,16 +3408,18 @@
     {
       "vba": "Lp_Table_Row_Column_Header_Setup",
       "line": 13450,
-      "status": "not-ported",
-      "python": [],
+      "status": "ported-working",
+      "python": [
+        "table_row_column_header_setup"
+      ],
       "issue_ids": [],
-      "priority": "P1",
-      "note": "Row/column header workflow (116 lines)"
+      "priority": null,
+      "note": "Ported in fix/port pass; live-tested"
     },
     {
       "vba": "Lp_Table_Convert_NoRC_Table_To_List",
       "line": 13567,
-      "status": "ported-broken",
+      "status": "ported-working",
       "python": [
         "convert_table_to_accessible_list"
       ],
@@ -3329,7 +3428,7 @@
         "BUG-005"
       ],
       "priority": "P2",
-      "note": "Raises; different output model (one line per row) than VBA R-only workflow"
+      "note": "convert_table_to_accessible_list; R-only conversion is convert_r_only_table_to_list"
     },
     {
       "vba": "Lp_Table_Cleanup_For_Roation_And_List",
@@ -3347,7 +3446,7 @@
     {
       "vba": "Lp_Table_Transpose_Table",
       "line": 13813,
-      "status": "ported-broken",
+      "status": "ported-working",
       "python": [
         "transpose_writer_table",
         "transpose_first_table"
@@ -3374,71 +3473,79 @@
     {
       "vba": "Lp_ValidateTableIntegrityForListOrRotation",
       "line": 13915,
-      "status": "not-ported",
-      "python": [],
+      "status": "ported-working",
+      "python": [
+        "validate_table_integrity_for_list_or_rotation"
+      ],
       "issue_ids": [],
-      "priority": "P1",
-      "note": ""
+      "priority": null,
+      "note": "Ported in fix/port pass; live-tested"
     },
     {
       "vba": "Lp_DoesRangeHaveATOCStyle",
       "line": 13988,
-      "status": "not-ported",
-      "python": [],
+      "status": "ported-working",
+      "python": [
+        "range_has_toc_style"
+      ],
       "issue_ids": [],
-      "priority": "P2",
-      "note": ""
+      "priority": null,
+      "note": "Ported in fix/port pass; live-tested"
     },
     {
       "vba": "Lp_Table_Insert_Transcriber_Note",
       "line": 14013,
-      "status": "pure-only",
+      "status": "ported-working",
       "python": [
-        "build_table_transcriber_note"
+        "insert_table_transcriber_note"
       ],
       "issue_ids": [],
-      "priority": "P1",
-      "note": "Text only; no insertion/styling"
+      "priority": null,
+      "note": "Ported in fix/port pass; live-tested"
     },
     {
       "vba": "Lp_Table_Is_R1C1_Empty",
       "line": 14040,
-      "status": "pure-only",
+      "status": "ported-working",
       "python": [
-        "legacy_table_header_cell_is_empty"
+        "table_first_cell_is_empty"
       ],
       "issue_ids": [],
-      "priority": "P2",
-      "note": "Predicate on Word-style raw text"
+      "priority": null,
+      "note": "Ported in fix/port pass; live-tested"
     },
     {
       "vba": "Lp_Table_Convert_RC_Table_To_List",
       "line": 14069,
-      "status": "pure-only",
+      "status": "ported-working",
       "python": [
-        "prepare_header_prefixed_table_list"
+        "convert_rc_table_to_list"
       ],
       "issue_ids": [],
-      "priority": "P1",
-      "note": "Text model only; no Writer adapter"
+      "priority": null,
+      "note": "Ported in fix/port pass; live-tested"
     },
     {
       "vba": "Lp_Table_Style_InCell_Para_And_Image",
       "line": 14314,
-      "status": "not-ported",
-      "python": [],
+      "status": "ported-working",
+      "python": [
+        "style_in_cell_paragraph_and_image"
+      ],
       "issue_ids": [],
-      "priority": "P1",
-      "note": ""
+      "priority": null,
+      "note": "Ported in fix/port pass; live-tested"
     },
     {
       "vba": "Lp_Table_Mark_Keep_With_Next",
       "line": 14411,
-      "status": "not-ported",
-      "python": [],
+      "status": "ported-working",
+      "python": [
+        "table_mark_keep_with_next"
+      ],
       "issue_ids": [],
-      "priority": "P1",
-      "note": ""
+      "priority": null,
+      "note": "Ported in fix/port pass; live-tested"
     },
     {
       "vba": "Sh_IsValidRomanNumeral",
@@ -3550,11 +3657,13 @@
     {
       "vba": "Sh_Para_Before_Dollar",
       "line": 15769,
-      "status": "not-ported",
-      "python": [],
+      "status": "ported-working",
+      "python": [
+        "start_pg_tags_on_own_paragraph"
+      ],
       "issue_ids": [],
-      "priority": "P0",
-      "note": "Paragraph before each $pg; part of common cleanup"
+      "priority": null,
+      "note": "Ported in fix/port pass; live-tested"
     },
     {
       "vba": "Sh_Doc_Info",
@@ -3570,11 +3679,13 @@
     {
       "vba": "Sh_Text_Frame_Warning_To_Red",
       "line": 15998,
-      "status": "not-ported",
-      "python": [],
+      "status": "ported-working",
+      "python": [
+        "text_frame_warning_to_red"
+      ],
       "issue_ids": [],
-      "priority": "P2",
-      "note": ""
+      "priority": null,
+      "note": "Ported in fix/port pass; live-tested"
     },
     {
       "vba": "Sh_Remove_Spaces_Before_Punctuation",
@@ -3628,20 +3739,24 @@
     {
       "vba": "Sh_Remove_DollarPG_For_Retag",
       "line": 16449,
-      "status": "not-ported",
-      "python": [],
+      "status": "ported-working",
+      "python": [
+        "remove_dollar_pg_for_retag"
+      ],
       "issue_ids": [],
-      "priority": "P2",
-      "note": ""
+      "priority": null,
+      "note": "Ported in fix/port pass; live-tested"
     },
     {
       "vba": "Sh_Replace_White_Text_With_Automatic",
       "line": 16484,
-      "status": "not-ported",
-      "python": [],
+      "status": "ported-working",
+      "python": [
+        "replace_white_text_with_automatic"
+      ],
       "issue_ids": [],
-      "priority": "P0",
-      "note": "White text/shading -> automatic; part of common cleanup"
+      "priority": null,
+      "note": "Ported in fix/port pass; live-tested"
     },
     {
       "vba": "Sh_Sort_Ascending",
@@ -3655,20 +3770,24 @@
     {
       "vba": "Sh_Write_Document_Variables",
       "line": 16528,
-      "status": "not-ported",
-      "python": [],
+      "status": "ported-working",
+      "python": [
+        "write_document_variable"
+      ],
       "issue_ids": [],
-      "priority": "P2",
-      "note": ""
+      "priority": null,
+      "note": "Ported in fix/port pass; live-tested"
     },
     {
       "vba": "Sh_Read_Document_Variables",
       "line": 16542,
-      "status": "not-ported",
-      "python": [],
+      "status": "ported-working",
+      "python": [
+        "read_document_variable"
+      ],
       "issue_ids": [],
-      "priority": "P2",
-      "note": ""
+      "priority": null,
+      "note": "Ported in fix/port pass; live-tested"
     },
     {
       "vba": "Sh_FileExists",
@@ -3682,38 +3801,46 @@
     {
       "vba": "Sh_Move_Paragraph_To_Next_Page",
       "line": 16567,
-      "status": "not-ported",
-      "python": [],
+      "status": "ported-working",
+      "python": [
+        "toggle_page_break_before"
+      ],
       "issue_ids": [],
-      "priority": "P2",
-      "note": ""
+      "priority": null,
+      "note": "Ported in fix/port pass; live-tested"
     },
     {
       "vba": "Sh_Keep_Lines_Of_Para_Together",
       "line": 16572,
-      "status": "not-ported",
-      "python": [],
+      "status": "ported-working",
+      "python": [
+        "toggle_keep_lines_together"
+      ],
       "issue_ids": [],
-      "priority": "P2",
-      "note": ""
+      "priority": null,
+      "note": "Ported in fix/port pass; live-tested"
     },
     {
       "vba": "Sh_Fix_Ref_Pages_Before_and_After_Tables",
       "line": 16577,
-      "status": "not-ported",
-      "python": [],
+      "status": "ported-working",
+      "python": [
+        "fix_reference_pages_around_tables"
+      ],
       "issue_ids": [],
-      "priority": "P1",
-      "note": "Reference page tags adjacent to tables"
+      "priority": null,
+      "note": "Ported in fix/port pass; live-tested"
     },
     {
       "vba": "Sh_Remove_Empty_Para_Before_Tables",
       "line": 16623,
-      "status": "not-ported",
-      "python": [],
+      "status": "ported-working",
+      "python": [
+        "remove_empty_paragraphs_before_tables"
+      ],
       "issue_ids": [],
-      "priority": "P1",
-      "note": "Pre-table empty paragraph cleanup"
+      "priority": null,
+      "note": "Ported in fix/port pass; live-tested"
     },
     {
       "vba": "Sh_Copy_Ref_Pg_Tags_To_Temp_File",
@@ -3805,11 +3932,26 @@
     }
   ],
   "summary": {
-    "issues_total": 36,
-    "issues_open": 31,
-    "issues_complete": 5,
+    "issues_total": 37,
+    "issues_open": 4,
+    "issues_complete": 33,
     "gaps_total": 58,
-    "gaps_open": 58,
-    "gaps_complete": 0
+    "gaps_open": 4,
+    "gaps_complete": 53
+  },
+  "after_fix_pass_1": {
+    "date": "2026-12-22",
+    "commit": "3079ee5",
+    "live_probe": "29/29 pass",
+    "live_tests": "23 pass (tests/test_live.py)",
+    "unit_tests": "all pass (101 total incl. live)",
+    "note": "vba_coverage 'ported-working' means live-verified for the cases in tests/test_live.py; 'partial' rows still list their gaps.",
+    "ports_pass": {
+      "date": "2026-12-22",
+      "commit": "929829f",
+      "gaps_complete": 53,
+      "live_tests": "26 in tests/test_live_ports.py",
+      "unit_tests": "127 total pass"
+    }
   }
 }

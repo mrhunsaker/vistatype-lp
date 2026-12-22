@@ -125,3 +125,17 @@ The implementation lives in `python/vistatype_lp/conversions.py`. All functions 
 | `run_large_print_conversion(doc, ...)` | Apply the non-destructive/default large-print conversion pipeline. |
 
 **Important:** This reference describes the current intended behavior. For implementation caveats and runtime validation status, see [port status](../port-status.md) and [the detailed inventory](https://github.com/mrhunsaker/vistatype-lp-for-libreoffice/blob/main/LibreOffice/PORT_STATUS.md).
+
+
+## Behavior notes (fix pass 1, 2026-12-22)
+
+- `cleanup_text_artifacts(doc, spaced_dashes=False, replace_tabs=False, convert_links=False)` follows the order of `Lp_Fix_Common_File_Errors`; header/footer removal is not part of it.
+- `clean_toc_text(doc, paragraphs=None)` works only on the given TOC paragraphs or the current selection.
+- `convert_small_caps_to_uppercase` changes formatting (small caps off, all caps on), not the stored text.
+- `convert_hyperlinks_to_text`, `convert_hyperlinks_to_addresses(doc, relink=True)` and `remove_hyperlink_formatting` operate on hyperlink text attributes in every text story.
+- `remove_spaces_before_punctuation(doc, include_comma_and_parentheses=False)` implements the Word rule set.
+- `remove_unused_custom_styles(doc, keep=None, reassign_used=True)` deletes user-defined styles not on the VistaType keep-list; paragraphs using a deleted style fall back to the default style.
+- `remove_headers_and_footers` is destructive: Writer discards header/footer text when it is switched off.
+- `remove_empty_paragraphs(doc, preserve_multiple=True)` collapses runs of blank paragraphs to one; new helpers `fix_paragraph_space_errors`, `toggle_space_after_font_size`, `collapse_blank_paragraphs`.
+- `insert_fill_in_to_margin(doc, cursor, line_count, character_count, measure=True)` measures the real line; `insert_fill_in_line` types single-underlined underscores after a non-underlined space.
+- `format_toc_page_numbers(doc, "TOC 1")` resolves the name to the Writer style and raises `ValueError` when none exists.

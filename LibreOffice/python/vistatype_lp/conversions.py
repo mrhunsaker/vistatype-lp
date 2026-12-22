@@ -11,10 +11,20 @@ and wired to UI entry points later. Destructive transformations are explicit.
 from __future__ import annotations
 
 import re
-from typing import Any, Callable
+from typing import Any, Iterable, Sequence
+
+from .writer_util import (
+    LINE_BREAK, PARAGRAPH_BREAK, body_paragraphs, canonical_style_name,
+    cursor_after_table, insert_paragraphs, iter_paragraphs, paragraph_after_table,
+    pt_to_hmm, resolve_paragraph_style, selected_paragraphs, uno_constant,
+)
 
 
+# Mirrors the keep-list in Lp_Remove_All_Styles_Except_Lp_Styles (VBA).
 LP_STYLE_NAMES = {
+    "1 point", "List", "List 1",
+    "Text Blue", "Text Green", "Text Orange", "Text Red", "Text Violet",
+    "Gray Scale Table", "Yellow on Black Screen Table", "Yellow on White Paper Table",
     "Box Black", "Box Blue", "Box Orange", "Box Red", "Box Violet", "Box White",
     "Words Aqua", "Words Black", "Words Blue", "Words Green", "Words Pink",
     "Words Tan", "Words Yellow", "Para Aqua", "Para Black", "Para Blue",
@@ -46,73 +56,122 @@ def _replace_all(doc: Any, pattern: str, replacement: str,
     return int(doc.replaceAll(descriptor))
 
 
-def clean_toc_text(doc: Any) -> dict[str, int]:
+_TOC_LITERAL_RULES = (
+    ("\u2666", ""),       # diamond marker
+    ("*", ""),
+    ("\u2026", ""),       # ellipsis
+    ("\u00ad", ""),       # soft hyphen
+    ("\u200b", ""),       # zero-width space
+    ("\u200c", ""),       # zero-width non-joiner
+    ("\u200d", ""),       # zero-width joiner
+    ("\u2013", "-"),      # en dash
+    ("\u2014", "-"),      # em dash
+    ("\u00b7", ""),       # middle dot
+    ("\ufb01", "fi"),     # fi ligature
+    ("\ufb02", "fl"),     # fl ligature
+)
+_TOC_BULLETS = "\u2022\u2023\u25aa\u25e6\u25cf\u25cb\uf0b7"
+
+
+def clean_toc_paragraph_text(value: str, counts: dict[str, int] | None = None) -> str:
+    """Apply the TOC text-normalization rules to one paragraph's text."""
+    counts = counts if counts is not None else {}
+
+    def bump(key: str, amount: int) -> None:
+        counts[key] = counts.get(key, 0) + amount
+
+    for source, target in _TOC_LITERAL_RULES:
+        found = value.count(source)
+        if found:
+            value = value.replace(source, target)
+            bump("special_characters", found)
+    found = len(re.findall(r"\t+", value))
+    if found:
+        value = re.sub(r"\t+", " ", value)
+        bump("tabs", found)
+    found = len(re.findall("[" + _TOC_BULLETS + "]", value))
+    if found:
+        value = re.sub("[" + _TOC_BULLETS + "]", "", value)
+        bump("bullet_markers", found)
+    found = value.count("\u00a0")
+    if found:
+        value = value.replace("\u00a0", " ")
+        bump("nonbreaking_spaces", found)
+    found = len(re.findall(" {2,}", value))
+    if found:
+        value = re.sub(" {2,}", " ", value)
+        bump("multiple_spaces", found)
+    stripped = value.lstrip(" ")
+    if stripped != value:
+        bump("space_after_paragraph", 1)
+        value = stripped
+    stripped = value.rstrip(" ")
+    if stripped != value:
+        bump("space_before_paragraph", 1)
+        value = stripped
+    return value
+
+
+def clean_toc_text(doc: Any, paragraphs: Iterable[Any] | None = None) -> dict[str, int]:
     """Apply the text-normalization stage of the large-print TOC cleanup.
 
-    This ports the content cleanup rules, not Word's temporary-document,
-    selection, bold-map, or style-transfer workflow. Page-number paragraphs
-    are intentionally excluded from global NBSP replacement when their
-    paragraph style can be identified.
+    Like ``Lp_TOC_CleanAndFormat_TOC`` this works ONLY on the table of
+    contents: pass the TOC paragraphs (for example ``selected_paragraphs(doc)``
+    or the paragraphs of a table-of-contents index). With no argument it uses
+    the current selection and raises ``ValueError`` when nothing is selected;
+    it never touches the rest of the document. Print Pg Num paragraphs are
+    skipped so their non-breaking spaces survive. Word's temporary-document
+    and bold-map steps are not ported, so a paragraph whose text changes is
+    rewritten with uniform character formatting.
     """
+    targets = list(paragraphs) if paragraphs is not None else selected_paragraphs(doc)
+    if not targets:
+        raise ValueError("Select the entire table of contents (or pass its paragraphs) before cleaning it.")
     counts: dict[str, int] = {}
-    literal_rules = (
-        ("\u2666", ""),       # diamond marker
-        ("*", ""),
-        ("\u2026", ""),       # ellipsis
-        ("\u00ad", ""),       # soft hyphen
-        ("\u200b", ""),       # zero-width space
-        ("\u200c", ""),       # zero-width non-joiner
-        ("\u200d", ""),       # zero-width joiner
-        ("\u2013", "-"),      # en dash
-        ("\u2014", "-"),      # em dash
-        ("\u00b7", ""),       # middle dot
-        ("\ufb01", "fi"),     # fi ligature
-        ("\ufb02", "fl"),     # fl ligature
-    )
-    total = 0
-    for source, target in literal_rules:
-        total += _replace_all(doc, source, target, regex=False)
-    counts["special_characters"] = total
-    counts["tabs"] = _replace_all(doc, "\t+", " ", regex=True)
-    counts["multiple_spaces"] = _replace_all(doc, " {2,}", " ", regex=True)
-    counts["space_after_paragraph"] = _replace_all(doc, "^ +", "", regex=True)
-    counts["space_before_paragraph"] = _replace_all(doc, " +$", "", regex=True)
-    counts["bullet_markers"] = _replace_all(
-        doc, "[\u2022\u2023\u25aa\u25e6\u25cf\u25cb\uf0b7]", "",
-        regex=True)
-    # NBSP is replaced paragraph-by-paragraph to preserve page-number styling.
-    nb_count = 0
-    enum = doc.getText().createEnumeration()
-    paragraphs = []
-    while enum.hasMoreElements():
-        paragraphs.append(enum.nextElement())
-    for paragraph in paragraphs:
+    for paragraph in targets:
         try:
             if paragraph.getPropertyValue("ParaStyleName") == "Print Pg Num":
                 continue
-            value = paragraph.getString()
-            occurrences = value.count("\u00a0")
-            if occurrences:
-                paragraph.setString(value.replace("\u00a0", " "))
-                nb_count += occurrences
         except Exception:
-            continue
-    counts["nonbreaking_spaces"] = nb_count
+            pass
+        value = paragraph.getString()
+        cleaned = clean_toc_paragraph_text(value, counts)
+        if cleaned != value:
+            paragraph.setString(cleaned)
+    for key in ("special_characters", "tabs", "multiple_spaces", "space_after_paragraph",
+                "space_before_paragraph", "bullet_markers", "nonbreaking_spaces"):
+        counts.setdefault(key, 0)
     return counts
 
 
 _TOC_TRAILING_NUMBER = re.compile(
-    r" (?P<number>(?:[A-Za-z]?\d+|"
-    r"(?=[MDCLXVI])M{0,4}(?:CM|CD|D?C{0,3})(?:XC|XL|L?X{0,3})"
-    r"(?:IX|IV|V?I{0,3})))(?:[\r\n]{1,2})?$",
-    re.IGNORECASE,
+    r" (?P<number>[A-Za-z]?\d+|[IVXLCDM]+|[ivxlcdm]+)(?:[\r\n]{1,2})?$"
 )
+_ROMAN_PAGE = re.compile(r"(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3})", re.IGNORECASE)
+
+
+def _is_plausible_roman_page(token: str) -> bool:
+    """Single-case Roman numeral from i to xcix.
+
+    The VBA ``Sh_IsValidRomanNumeral`` uses a fixed whitelist (which omits
+    XI-XV). A generic numeral test would treat words such as "Mix" or "Li"
+    as page numbers, so the token must be entirely upper or lower case and
+    no larger than 99.
+    """
+    if not (token.isupper() or token.islower()):
+        return False
+    return bool(token) and _ROMAN_PAGE.fullmatch(token) is not None
 
 
 def find_toc_page_number(text: str) -> tuple[int, int] | None:
     """Return the start/end offsets of a trailing TOC page-number token."""
     match = _TOC_TRAILING_NUMBER.search(text)
-    return (match.start("number"), match.end("number")) if match else None
+    if not match:
+        return None
+    token = match.group("number")
+    if not re.fullmatch(r"[A-Za-z]?\d+", token) and not _is_plausible_roman_page(token):
+        return None
+    return match.start("number"), match.end("number")
 
 
 def normalize_print_page_number_text(value: str) -> str:
@@ -128,19 +187,19 @@ def format_print_page_number_paragraphs(doc: Any,
     """Apply the legacy reference-page marker layout to styled paragraphs.
 
     Inserts a leading NBSP and replaces the first ``pn`` marker with a tab
-    followed by ``pn``. Other paragraph content is retained.
+    followed by ``pn``. Other paragraph content is retained. Paragraphs that
+    already start with an NBSP are treated as formatted, so a second run
+    changes nothing.
     """
-    text = doc.getText()
-    enum = text.createEnumeration()
-    paragraphs = []
-    while enum.hasMoreElements():
-        paragraphs.append(enum.nextElement())
     changed = 0
-    for paragraph in paragraphs:
+    for paragraph in list(iter_paragraphs(doc)):
         try:
             if paragraph.getPropertyValue("ParaStyleName") != style_name:
                 continue
             value = paragraph.getString()
+            if value.startswith("\u00a0"):
+                continue
+            text = paragraph.getText()
             start_cursor = text.createTextCursorByRange(paragraph.getStart())
             start_cursor.collapseToStart()
             text.insertString(start_cursor, "\u00a0", False)
@@ -158,16 +217,17 @@ def format_print_page_number_paragraphs(doc: Any,
 def format_toc_page_numbers(doc: Any, toc_style: str = "TOC 1") -> int:
     """Tab-align trailing page numbers and apply the TOC paragraph style.
 
-    Only paragraphs with a recognized trailing page-number token are changed.
+    ``toc_style`` may be a Word name such as ``"TOC 1"``; it is resolved to
+    the Writer style (``Contents 1``) before any text is edited, and a
+    ``ValueError`` is raised when the document has no such style. Only
+    paragraphs with a recognized trailing page-number token are changed.
     Paragraphs beginning with $pg and Print Pg Num paragraphs are skipped.
     """
-    text = doc.getText()
-    enum = text.createEnumeration()
-    paragraphs = []
-    while enum.hasMoreElements():
-        paragraphs.append(enum.nextElement())
+    resolved_style = resolve_paragraph_style(doc, toc_style)
+    if resolved_style is None:
+        raise ValueError("Paragraph style %r does not exist in this document." % toc_style)
     changed = 0
-    for paragraph in paragraphs:
+    for paragraph in list(iter_paragraphs(doc)):
         value = paragraph.getString()
         try:
             if value.startswith("$pg") or paragraph.getPropertyValue("ParaStyleName") == "Print Pg Num":
@@ -181,6 +241,8 @@ def format_toc_page_numbers(doc: Any, toc_style: str = "TOC 1") -> int:
         number_start, number_end = number_span
         start = number_start - 1
         try:
+            text = paragraph.getText()
+            paragraph.setPropertyValue("ParaStyleName", resolved_style)
             tab_cursor = text.createTextCursorByRange(paragraph.getStart())
             tab_cursor.goRight(start, False)
             tab_cursor.goRight(1, True)
@@ -189,7 +251,6 @@ def format_toc_page_numbers(doc: Any, toc_style: str = "TOC 1") -> int:
             number_cursor.goRight(number_start, False)
             number_cursor.goRight(number_end - number_start, True)
             number_cursor.setPropertyValue("CharWeight", 100.0)
-            paragraph.setPropertyValue("ParaStyleName", toc_style)
             changed += 1
         except Exception:
             continue
@@ -216,15 +277,12 @@ def replace_underlined_tabs_with_underscores(doc: Any) -> int:
     """Replace tab characters in underlined text portions with underlined underscores.
 
     This ports the ABBYY cleanup operation without changing ordinary tabs or
-    paragraph-level tab stops. Runs are collected before mutation because
+    paragraph-level tab stops. Every text story (body, table cells, headers,
+    frames, footnotes) is visited. Runs are collected before mutation because
     replacing a run can invalidate its enumeration cursor.
     """
     changed = 0
-    paragraphs = []
-    enum = doc.getText().createEnumeration()
-    while enum.hasMoreElements():
-        paragraphs.append(enum.nextElement())
-    for paragraph in paragraphs:
+    for paragraph in list(iter_paragraphs(doc)):
         try:
             portions = paragraph.createEnumeration()
         except Exception:
@@ -250,17 +308,15 @@ def replace_underlined_tabs_with_underscores(doc: Any) -> int:
     return changed
 
 
-
-
 def set_paragraph_keep_with_next(paragraph: Any, enabled: bool) -> bool:
-    """Set Writer's KeepWithNext flag on one paragraph."""
-    paragraph.setPropertyValue("ParaKeepWithNext", bool(enabled))
-    return bool(paragraph.getPropertyValue("ParaKeepWithNext"))
+    """Set Writer's keep-with-next flag (``ParaKeepTogether``) on one paragraph."""
+    paragraph.setPropertyValue("ParaKeepTogether", bool(enabled))
+    return bool(paragraph.getPropertyValue("ParaKeepTogether"))
 
 
 def toggle_paragraph_keep_with_next(paragraph: Any) -> bool:
-    """Toggle KeepWithNext and return its new value."""
-    current = bool(paragraph.getPropertyValue("ParaKeepWithNext"))
+    """Toggle keep-with-next (Lp_Keep_With_Next_Para) and return its new value."""
+    current = bool(paragraph.getPropertyValue("ParaKeepTogether"))
     return set_paragraph_keep_with_next(paragraph, not current)
 
 
@@ -270,19 +326,37 @@ def toggle_paragraph_space_after(paragraph: Any,
 
     Writer spacing values are in 1/100 mm. When current spacing is positive,
     set it to zero and keep the paragraph with the next one. Otherwise restore
-    the supplied Normal-style spacing and clear KeepWithNext. Returns True
-    when spacing was removed, False when it was restored.
+    the supplied Normal-style spacing and clear keep-with-next. Returns True
+    when spacing was removed, False when it was restored. Both properties are
+    written or neither is: a failure restores the original spacing.
     """
+    original_margin = int(paragraph.getPropertyValue("ParaBottomMargin"))
+    original_keep = bool(paragraph.getPropertyValue("ParaKeepTogether"))
+    removing = original_margin > 0
+    try:
+        paragraph.setPropertyValue("ParaBottomMargin", 0 if removing else int(normal_space_after))
+        paragraph.setPropertyValue("ParaKeepTogether", removing)
+    except Exception:
+        paragraph.setPropertyValue("ParaBottomMargin", original_margin)
+        paragraph.setPropertyValue("ParaKeepTogether", original_keep)
+        raise
+    return removing
+
+
+def toggle_space_after_font_size(paragraph: Any, font_size_pt: float | None = None) -> bool:
+    """Port of Lp_Toggle_Space_After_Current_Para.
+
+    Sets the space after a paragraph to its font size (in points) when it is
+    currently zero, otherwise removes the space. Returns True when space was
+    added. ``font_size_pt`` defaults to the paragraph's ``CharHeight``.
+    """
+    size = float(font_size_pt if font_size_pt is not None else paragraph.getPropertyValue("CharHeight"))
     current = int(paragraph.getPropertyValue("ParaBottomMargin"))
     if current > 0:
         paragraph.setPropertyValue("ParaBottomMargin", 0)
-        paragraph.setPropertyValue("ParaKeepWithNext", True)
-        return True
-    paragraph.setPropertyValue("ParaBottomMargin", int(normal_space_after))
-    paragraph.setPropertyValue("ParaKeepWithNext", False)
-    return False
-
-
+        return False
+    paragraph.setPropertyValue("ParaBottomMargin", pt_to_hmm(size))
+    return True
 
 
 def is_blank_paragraph_mark_text(value: str) -> bool:
@@ -333,34 +407,79 @@ def replace_nonbreaking_spaces(doc: Any) -> int:
     return _replace_all(doc, "\u00a0", " ", regex=False)
 
 
+def _hyperlink_groups(doc: Any) -> list[tuple[Any, Any, Any, str]]:
+    """Find hyperlinks stored as ``HyperLinkURL`` character attributes.
+
+    Writer (and DOCX import) keep hyperlinks as a character attribute on text
+    portions, not as text fields. Adjacent portions with the same URL form one
+    link. Returns ``(text, first_portion, last_portion, url)`` for every link
+    in every text story.
+    """
+    groups: list[tuple[Any, Any, Any, str]] = []
+    for paragraph in list(iter_paragraphs(doc)):
+        try:
+            portions = paragraph.createEnumeration()
+        except Exception:
+            continue
+        text = paragraph.getText()
+        current: list[Any] = []
+        current_url = ""
+        while portions.hasMoreElements():
+            portion = portions.nextElement()
+            try:
+                url = portion.getPropertyValue("HyperLinkURL") or ""
+            except Exception:
+                url = ""
+            if url and current and url == current_url:
+                current.append(portion)
+                continue
+            if current:
+                groups.append((text, current[0], current[-1], current_url))
+            current, current_url = ([portion], url) if url else ([], "")
+        if current:
+            groups.append((text, current[0], current[-1], current_url))
+    return groups
+
+
+def _group_cursor(text: Any, first: Any, last: Any) -> Any:
+    cursor = text.createTextCursorByRange(first.getStart())
+    cursor.gotoRange(last.getEnd(), True)
+    return cursor
+
+
+def _clear_link(cursor: Any) -> None:
+    for name, value in (("HyperLinkURL", ""), ("HyperLinkName", ""), ("HyperLinkTarget", "")):
+        try:
+            cursor.setPropertyValue(name, value)
+        except Exception:
+            pass
+    try:
+        if cursor.getPropertyValue("CharStyleName") in ("Internet Link", "Visited Internet Link"):
+            for candidate in ("Default Character Style", "Standard", ""):
+                try:
+                    cursor.setPropertyValue("CharStyleName", candidate)
+                    break
+                except Exception:
+                    continue
+    except Exception:
+        pass
+
+
 def convert_hyperlinks_to_text(doc: Any) -> int:
     """Replace external link labels with addresses; preserve internal link labels.
 
-    This follows the legacy Word routine: internal links are unlinked without
-    changing their displayed text, external links display their address, and
-    the mailto: scheme is removed from the resulting document text.
+    Follows Lp_Convert_Hyperliks_To_Text: internal links (targets starting
+    with ``#``) are unlinked without changing their displayed text, external
+    links display their address and stop being links, and the mailto: scheme
+    is removed from the document text.
     """
     changed = 0
-    enum = doc.getTextFields().createEnumeration()
-    fields = []
-    while enum.hasMoreElements():
-        field = enum.nextElement()
+    for text, first, last, url in reversed(_hyperlink_groups(doc)):
         try:
-            if field.supportsService("com.sun.star.text.TextField.URL"):
-                fields.append(field)
-        except Exception:
-            continue
-    for field in fields:
-        try:
-            anchor = field.getAnchor()
-            info = field.getPropertySetInfo()
-            # SubURL distinguishes an internal document target. Fail closed if
-            # this Writer URL field does not expose the property.
-            if not info.hasPropertyByName("SubURL"):
-                continue
-            sub_url = field.getPropertyValue("SubURL")
-            replacement = anchor.getString() if sub_url else field.getPropertyValue("URL")
-            anchor.setString(replacement)
+            cursor = _group_cursor(text, first, last)
+            if not url.startswith("#"):
+                cursor.setString(url)
+            _clear_link(cursor)
             changed += 1
         except Exception:
             continue
@@ -374,23 +493,23 @@ def strip_mailto_prefix(value: str) -> str:
     return re.sub(r"^mailto:", "", value, count=1, flags=re.IGNORECASE)
 
 
-def convert_hyperlinks_to_addresses(doc: Any) -> int:
-    """Replace URL field labels with their target address when the target is exposed."""
+def convert_hyperlinks_to_addresses(doc: Any, relink: bool = True) -> int:
+    """Show every hyperlink as its address (Lp_Convert_Hyper_To_Addresses).
+
+    All links, internal ones included, display their target. As in the Word
+    routine (which re-applies AutoFormat links) the address text stays an
+    active link unless ``relink`` is false; a leading ``mailto:`` is removed
+    from the displayed text only.
+    """
     changed = 0
-    enum = doc.getTextFields().createEnumeration()
-    fields = []
-    while enum.hasMoreElements():
-        field = enum.nextElement()
+    for text, first, last, url in reversed(_hyperlink_groups(doc)):
         try:
-            if field.supportsService("com.sun.star.text.TextField.URL"):
-                fields.append(field)
-        except Exception:
-            continue
-    for field in fields:
-        try:
-            target = strip_mailto_prefix(field.getPropertyValue("URL"))
-            anchor = field.getAnchor()
-            anchor.setString(target)
+            cursor = _group_cursor(text, first, last)
+            cursor.setString(strip_mailto_prefix(url))
+            if relink:
+                cursor.setPropertyValue("HyperLinkURL", url)
+            else:
+                _clear_link(cursor)
             changed += 1
         except Exception:
             continue
@@ -398,10 +517,21 @@ def convert_hyperlinks_to_addresses(doc: Any) -> int:
 
 
 def remove_hyperlink_formatting(doc: Any) -> int:
-    """Remove underline and hyperlink color from hyperlink character styles."""
-    styles = doc.getStyleFamilies().getByName("CharacterStyles")
+    """Remove hyperlinks and their blue/underline formatting (Sh_Remove_Hyperlinks).
+
+    Link text stays. Links stop being links, the Internet Link character
+    styles lose underline and color, and directly formatted blue underlined
+    runs are reset to no underline and automatic color.
+    """
     changed = 0
-    for name in ("Internet link", "Visited Internet Link"):
+    for text, first, last, url in reversed(_hyperlink_groups(doc)):
+        try:
+            _clear_link(_group_cursor(text, first, last))
+            changed += 1
+        except Exception:
+            continue
+    styles = doc.getStyleFamilies().getByName("CharacterStyles")
+    for name in ("Internet Link", "Internet link", "Visited Internet Link"):
         if styles.hasByName(name):
             style = styles.getByName(name)
             try:
@@ -410,22 +540,42 @@ def remove_hyperlink_formatting(doc: Any) -> int:
                 changed += 1
             except Exception:
                 pass
+    blue = 0x0000FF
+    for paragraph in list(iter_paragraphs(doc)):
+        try:
+            portions = paragraph.createEnumeration()
+        except Exception:
+            continue
+        runs = []
+        while portions.hasMoreElements():
+            portion = portions.nextElement()
+            try:
+                if portion.getPropertyValue("CharUnderline") == 1 and portion.getPropertyValue("CharColor") == blue:
+                    runs.append(portion)
+            except Exception:
+                continue
+        for portion in runs:
+            try:
+                portion.setPropertyValue("CharUnderline", 0)
+                portion.setPropertyValue("CharColor", -1)
+                changed += 1
+            except Exception:
+                continue
     return changed
 
 
 def convert_small_caps_to_uppercase(doc: Any) -> int:
-    """Convert small-cap runs to literal uppercase text and clear small-cap mapping.
+    """Turn small caps off and all caps on (Lp_Replace_Small_Caps_With_All_Caps).
 
-    Word's legacy replacement disables SmallCaps and enables AllCaps. Writer
-    stores this as a character CaseMap property, so changing only the text
-    leaves the source small-caps formatting active and is not equivalent.
+    Like the Word routine this changes formatting only (SmallCaps false,
+    AllCaps true); the stored text is not rewritten. Writer's character case
+    map is a constants group, so the values are compared as numbers. Every
+    text story is visited. Returns the number of runs changed.
     """
+    small = small_caps_case_map()
+    upper = uno_constant("com.sun.star.style.CaseMap.UPPERCASE")
     changed = 0
-    enum = doc.getText().createEnumeration()
-    paragraphs = []
-    while enum.hasMoreElements():
-        paragraphs.append(enum.nextElement())
-    for para in paragraphs:
+    for para in list(iter_paragraphs(doc)):
         try:
             portions = para.createEnumeration()
         except Exception:
@@ -434,64 +584,79 @@ def convert_small_caps_to_uppercase(doc: Any) -> int:
         while portions.hasMoreElements():
             run = portions.nextElement()
             try:
-                if run.CharCaseMap ==  small_caps_case_map():
+                if run.getPropertyValue("CharCaseMap") == small:
                     runs.append(run)
             except Exception:
                 continue
         for run in runs:
-            old = run.getString()
-            new = old.upper()
-            if old != new:
-                run.setString(new)
             try:
-                run.CharCaseMap = no_case_map()
-            except Exception:
-                try:
-                    run.setPropertyValue("CharCaseMap", no_case_map())
-                except Exception:
-                    continue
-            if old != new:
+                run.setPropertyValue("CharCaseMap", upper)
                 changed += 1
+            except Exception:
+                continue
     return changed
 
 
-def small_caps_case_map() -> Any:
-    import uno
-    return uno.Enum("com.sun.star.style.CaseMap", "SMALLCAPS")
+def small_caps_case_map() -> int:
+    return uno_constant("com.sun.star.style.CaseMap.SMALLCAPS")
 
 
-def no_case_map() -> Any:
-    import uno
-    return uno.Enum("com.sun.star.style.CaseMap", "NONE")
+def no_case_map() -> int:
+    return uno_constant("com.sun.star.style.CaseMap.NONE")
 
 
 def fix_paragraph_spacing(doc: Any, space_after_pt: float | None = None,
                           space_before_pt: float | None = None) -> int:
-    """Set paragraph spacing across the body, excluding empty paragraphs."""
+    """Set paragraph spacing (points) on every non-empty paragraph in every text story.
+
+    Note: this is a margin setter. The Word routine named Lp_Fix_Para_Space_Errors
+    is ``fix_paragraph_space_errors`` below.
+    """
     changed = 0
-    enum = doc.getText().createEnumeration()
-    while enum.hasMoreElements():
-        para = enum.nextElement()
-        if not hasattr(para, "ParaBottomMargin"):
-            continue
+    for para in list(iter_paragraphs(doc)):
         if not para.getString().strip():
             continue
         if space_after_pt is not None:
-            para.ParaBottomMargin = round(float(space_after_pt) * 100)
+            para.setPropertyValue("ParaBottomMargin", pt_to_hmm(space_after_pt))
         if space_before_pt is not None:
-            para.ParaTopMargin = round(float(space_before_pt) * 100)
+            para.setPropertyValue("ParaTopMargin", pt_to_hmm(space_before_pt))
         changed += 1
     return changed
+
+
+def fix_paragraph_space_errors(doc: Any) -> dict[str, int]:
+    """Port of Lp_Fix_Para_Space_Errors.
+
+    Paragraphs in the ``1 point`` style that contain text are reduced to one
+    NBSP (so they are not removed), then spaces before and after paragraph
+    marks are deleted.
+    """
+    counts = {"one_point_paragraphs": 0}
+    style = resolve_paragraph_style(doc, "1 point")
+    if style:
+        for para in list(iter_paragraphs(doc)):
+            try:
+                if para.getPropertyValue("ParaStyleName") == style:
+                    value = para.getString()
+                    if value and value != "\u00a0":
+                        para.setString("\u00a0")
+                        counts["one_point_paragraphs"] += 1
+            except Exception:
+                continue
+    counts["spaces_before_paragraph_mark"] = _replace_all(doc, " +$", "", regex=True)
+    counts["spaces_after_paragraph_mark"] = _replace_all(doc, "^ +", "", regex=True)
+    return counts
 
 
 def normalize_paragraph_styles(doc: Any, base_font_size: float = 18,
                                font_name: str = "Liberation Sans") -> dict[str, int]:
     """Normalize common imported body styles to Writer's default paragraph style.
 
-    Only paragraph styles with the listed legacy names are reassigned. Headings,
-    lists, tables, character styles and custom VistaType styles are preserved.
+    Only paragraph styles with the listed legacy names are reassigned, in
+    every text story. Headings, lists, tables, character styles and custom
+    VistaType styles are preserved. Alias names are matched against the names
+    Writer reports (``Body Text`` is ``Text body`` internally).
     """
-    styles = doc.getStyleFamilies().getByName("ParagraphStyles")
     aliases = (
         "Body Text", "Body Text 2", "Body Text 3",
         "Body Text First Indent", "Body Text First Indent 2",
@@ -499,52 +664,73 @@ def normalize_paragraph_styles(doc: Any, base_font_size: float = 18,
         "Normal (Web)", "Plain Text", "HTML Address",
         "Normal Indent", "Normal Indent 2",
     )
+    default_name = resolve_paragraph_style(doc, "Normal")
+    if default_name is None:
+        raise ValueError("The document has no default paragraph style.")
+    source_names = {canonical_style_name(doc, name) for name in aliases}
+    source_names.discard(None)
+    source_names.discard(canonical_style_name(doc, default_name))
     reassigned = 0
-    for name in aliases:
-        if not styles.hasByName(name):
-            continue
-        source = styles.getByName(name)
+    for para in list(iter_paragraphs(doc)):
         try:
-            source_name = source.Name
-            search = doc.createSearchDescriptor()
-            search.SearchString = ""
-            search.SearchStyles = True
-            search.SearchStyleFamily = "ParagraphStyles"
-            search.SearchStyle = source
-            found = doc.findFirst(search)
-            while found:
-                found.ParaStyleName = "Default Paragraph Style"
+            if para.getPropertyValue("ParaStyleName") in source_names:
+                para.setPropertyValue("ParaStyleName", default_name)
                 reassigned += 1
-                found = doc.findNext(found.End, search)
         except Exception:
-            # Preserve a style if Writer cannot safely enumerate its usage.
             continue
-    default = styles.getByName("Default Paragraph Style")
-    default.CharHeight = float(base_font_size)
-    default.CharFontName = font_name
+    default = doc.getStyleFamilies().getByName("ParagraphStyles").getByName(default_name)
+    default.setPropertyValue("CharHeight", float(base_font_size))
+    default.setPropertyValue("CharFontName", font_name)
     return {"paragraphs_reassigned": reassigned}
 
 
-def remove_unused_custom_styles(doc: Any, keep: set[str] | None = None) -> int:
-    """Delete unused non-built-in paragraph/character styles; never delete used styles."""
+def remove_unused_custom_styles(doc: Any, keep: set[str] | None = None,
+                                reassign_used: bool = True) -> int:
+    """Port of Lp_Remove_All_Styles_Except_Lp_Styles.
+
+    Deletes user-defined paragraph and character styles that are not on the
+    VistaType keep-list (``LP_STYLE_NAMES`` plus ``keep``). Built-in styles are
+    never deleted. Like Word, paragraphs that still use a deleted paragraph
+    style fall back to the default style (``reassign_used=False`` keeps any
+    style that is in use instead). Child styles of a deleted style are
+    re-parented first. Returns the number of styles deleted.
+    """
     keep_names = set(LP_STYLE_NAMES)
     if keep:
         keep_names.update(keep)
     families = doc.getStyleFamilies()
+    default_name = resolve_paragraph_style(doc, "Normal")
+    used = _used_style_names(doc)
     deleted = 0
     for family_name in ("ParagraphStyles", "CharacterStyles"):
         family = families.getByName(family_name)
-        names = list(family.getElementNames())
-        for name in names:
-            if name in keep_names or name == "Default Paragraph Style":
+        paragraph_family = family_name == "ParagraphStyles"
+        for name in list(family.getElementNames()):
+            if name in keep_names or name == default_name:
                 continue
             try:
                 style = family.getByName(name)
-                # Never delete built-in or document-used styles.
-                if not bool(getattr(style, "IsUserDefined", False)):
+                if not style.isUserDefined():
                     continue
-                if name in _used_style_names(doc):
+                in_use = name in used
+                if in_use and not reassign_used:
                     continue
+                if paragraph_family:
+                    parent = style.getParentStyle() if hasattr(style, "getParentStyle") else style.getPropertyValue("ParentStyle")
+                    for other_name in family.getElementNames():
+                        other = family.getByName(other_name)
+                        try:
+                            if other_name != name and other.getPropertyValue("ParentStyle") == name:
+                                other.setPropertyValue("ParentStyle", parent or default_name or "")
+                        except Exception:
+                            pass
+                    if in_use and default_name:
+                        for para in list(iter_paragraphs(doc)):
+                            try:
+                                if para.getPropertyValue("ParaStyleName") == name:
+                                    para.setPropertyValue("ParaStyleName", default_name)
+                            except Exception:
+                                continue
                 family.removeByName(name)
                 deleted += 1
             except Exception:
@@ -553,20 +739,18 @@ def remove_unused_custom_styles(doc: Any, keep: set[str] | None = None) -> int:
 
 
 def _used_style_names(doc: Any) -> set[str]:
+    """Paragraph and character style names used anywhere in the document (computed once)."""
     used: set[str] = set()
-    enum = doc.getText().createEnumeration()
-    while enum.hasMoreElements():
-        obj = enum.nextElement()
+    for paragraph in iter_paragraphs(doc):
         try:
-            used.add(obj.ParaStyleName)
+            used.add(paragraph.getPropertyValue("ParaStyleName"))
         except Exception:
             pass
         try:
-            portions = obj.createEnumeration()
+            portions = paragraph.createEnumeration()
             while portions.hasMoreElements():
-                portion = portions.nextElement()
                 try:
-                    used.add(portion.CharStyleName)
+                    used.add(portions.nextElement().getPropertyValue("CharStyleName"))
                 except Exception:
                     pass
         except Exception:
@@ -585,15 +769,17 @@ def set_large_print_styles(doc: Any, base_font_size: float = 18,
         raise ValueError("Line spacing must be between 100 and 200 percent.")
     styles = doc.getStyleFamilies().getByName("ParagraphStyles")
     changed = 0
-    names = ("Default Paragraph Style", "Text Body", "List", "List 1")
-    for name in names:
-        if not styles.hasByName(name):
+    seen: set[str] = set()
+    for word_name in ("Default Paragraph Style", "Text Body", "List", "List 1"):
+        name = resolve_paragraph_style(doc, word_name)
+        if name is None or name in seen:
             continue
+        seen.add(name)
         style = styles.getByName(name)
-        style.CharFontName = font_name
-        style.CharHeight = float(base_font_size)
+        style.setPropertyValue("CharFontName", font_name)
+        style.setPropertyValue("CharHeight", float(base_font_size))
         if paragraph_spacing_pt is not None:
-            style.ParaBottomMargin = round(float(paragraph_spacing_pt) * 100)
+            style.setPropertyValue("ParaBottomMargin", pt_to_hmm(paragraph_spacing_pt))
         changed += 1
     for name, factor in (("Heading 1", 1.45), ("Heading 2", 1.25), ("Heading 3", 1.12),
                          ("Heading 4", 1.05), ("Heading 5", 1.0)):
@@ -655,35 +841,44 @@ def legacy_print_page_border_spec(base_font_size: float) -> dict[str, Any]:
 def set_table_border_weights(doc: Any, base_font_size: float = 18) -> int:
     """Set table borders using the legacy VistaType base-font-size tiers.
 
-    Widths are expressed in UNO's 1/100 mm units. This updates the six
-    perimeter/inside lines exposed by TableBorder; diagonal-border and shadow
-    parity remains runtime-dependent and is not claimed here.
+    Widths are expressed in UNO's 1/100 mm units. The six perimeter/inside
+    lines are written through ``TableBorder2`` (the legacy ``TableBorder``
+    struct ignores ``LineWidth`` and would reset every border to width 0).
+    Each table is read back and counted only when the widths took effect.
+    Diagonal borders and shadows are not touched.
     """
     width = table_border_width_hmm(base_font_size)
     changed = 0
     tables = doc.getTextTables()
-    for name in tables.getElementNames():
+    for name in list(tables.getElementNames()):
         table = tables.getByName(name)
         try:
-            borders = table.TableBorder
-            line = _border_line(width)
-            borders.TopLine = line
-            borders.BottomLine = line
-            borders.LeftLine = line
-            borders.RightLine = line
-            borders.HorizontalLine = line
-            borders.VerticalLine = line
-            borders.IsTopLineValid = True
-            borders.IsBottomLineValid = True
-            borders.IsLeftLineValid = True
-            borders.IsRightLineValid = True
-            borders.IsHorizontalLineValid = True
-            borders.IsVerticalLineValid = True
-            table.TableBorder = borders
-            changed += 1
+            borders = table.TableBorder2
+            for side in ("TopLine", "BottomLine", "LeftLine", "RightLine",
+                         "HorizontalLine", "VerticalLine"):
+                setattr(borders, side, _border_line(width))
+            for flag in ("IsTopLineValid", "IsBottomLineValid", "IsLeftLineValid",
+                         "IsRightLineValid", "IsHorizontalLineValid", "IsVerticalLineValid"):
+                setattr(borders, flag, True)
+            table.TableBorder2 = borders
+            check = table.TableBorder2
+            if check.TopLine.LineWidth == width and check.TopLine.LineStyle == 0:
+                changed += 1
         except Exception:
             continue
     return changed
+
+
+def _border_line(width: int) -> Any:
+    import uno
+    line = uno.createUnoStruct("com.sun.star.table.BorderLine2")
+    line.LineStyle = 0  # SOLID
+    line.LineWidth = width
+    line.OuterLineWidth = width
+    line.InnerLineWidth = 0
+    line.LineDistance = 0
+    line.Color = 0x000000
+    return line
 
 
 def _border_line(width: int) -> Any:
@@ -697,17 +892,23 @@ def _border_line(width: int) -> Any:
 
 def resize_images_to_page(doc: Any, max_width_in: float = 6.9,
                           max_height_in: float = 9.5) -> int:
-    """Scale graphic objects down to fit the supplied bounds; never enlarge them."""
+    """Scale graphic objects down to fit the supplied bounds; never enlarge them.
+
+    Graphics are found through ``doc.getGraphicObjects()``; they are not part
+    of the body paragraph enumeration.
+    """
     max_w = round(float(max_width_in) * 2540)
     max_h = round(float(max_height_in) * 2540)
+    return _scale_graphics_down(doc, max_w, max_h)
+
+
+def _scale_graphics_down(doc: Any, max_w: int, max_h: int) -> int:
     changed = 0
-    enum = doc.getText().createEnumeration()
-    while enum.hasMoreElements():
-        obj = enum.nextElement()
+    graphics = doc.getGraphicObjects()
+    for name in list(graphics.getElementNames()):
         try:
-            if not obj.supportsService("com.sun.star.text.TextGraphicObject"):
-                continue
-            width, height = obj.Width, obj.Height
+            obj = graphics.getByName(name)
+            width, height = int(obj.Width), int(obj.Height)
             if width <= 0 or height <= 0:
                 continue
             scale = min(1.0, max_w / width, max_h / height)
@@ -741,12 +942,11 @@ def page_style_content_area_hmm(page_style: Any) -> tuple[int, int]:
 
 
 def resize_images_to_page_style(doc: Any, page_style_name: str) -> int:
-    """Reduce body-text graphics to fit one explicitly named Writer page style.
+    """Reduce graphics to fit one explicitly named Writer page style.
 
     Graphics are scaled proportionally and never enlarged. The caller must
     choose the page style; this function does not infer a graphic's page style
-    from its anchor. Enumeration is limited to the document's main text and
-    does not establish coverage of headers, footers, frames, or text boxes.
+    from its anchor.
     """
     if not page_style_name:
         raise ValueError("page_style_name is required to avoid ambiguous layout inference.")
@@ -754,48 +954,38 @@ def resize_images_to_page_style(doc: Any, page_style_name: str) -> int:
     if not styles.hasByName(page_style_name):
         raise KeyError("Unknown Writer page style: " + str(page_style_name))
     max_width, max_height = page_style_content_area_hmm(styles.getByName(page_style_name))
-    changed = 0
-    enum = doc.getText().createEnumeration()
-    while enum.hasMoreElements():
-        obj = enum.nextElement()
-        try:
-            if not obj.supportsService("com.sun.star.text.TextGraphicObject"):
-                continue
-            width, height = int(obj.Width), int(obj.Height)
-            if width <= 0 or height <= 0:
-                continue
-            scale = min(1.0, max_width / width, max_height / height)
-            if scale < 1:
-                obj.Width = round(width * scale)
-                obj.Height = round(height * scale)
-                changed += 1
-        except Exception:
-            continue
-    return changed
+    return _scale_graphics_down(doc, max_width, max_height)
 
 
 def set_images_inline(doc: Any) -> int:
-    """Set anchored Writer graphics to as-character anchoring."""
+    """Anchor every graphic as a character and keep its aspect ratio.
+
+    Port of Lp_SetPicturesToInlineAndLockAspectRatio. The size is not
+    protected, so later resizing still works.
+    """
+    import uno
+    as_character = uno.Enum("com.sun.star.text.TextContentAnchorType", "AS_CHARACTER")
     changed = 0
-    enum = doc.getText().createEnumeration()
-    while enum.hasMoreElements():
-        obj = enum.nextElement()
+    graphics = doc.getGraphicObjects()
+    for name in list(graphics.getElementNames()):
         try:
-            if obj.supportsService("com.sun.star.text.TextGraphicObject"):
-                import uno
-                obj.AnchorType = uno.Enum("com.sun.star.text.TextContentAnchorType", "AS_CHARACTER")
-                obj.SizeProtect = True
-                changed += 1
+            obj = graphics.getByName(name)
+            obj.AnchorType = as_character
+            names = {p.Name for p in obj.getPropertySetInfo().getProperties()}
+            if "KeepRatio" in names:
+                obj.setPropertyValue("KeepRatio", True)
+            changed += 1
         except Exception:
             continue
     return changed
 
 
 def convert_horizontal_lists_to_vertical(doc: Any) -> int:
-    """Convert one-row, unmerged tables to paragraphs in-place.
+    """Convert one-row, unmerged tables to one paragraph per cell, in place.
 
     Cell contents are retained as plain text. Tables with more than one row,
-    merged cells, or nested/complex content are skipped.
+    merged cells, or nested/complex content are skipped. The table is only
+    removed after its replacement paragraphs exist.
     """
     changed = 0
     tables = doc.getTextTables()
@@ -811,15 +1001,20 @@ def convert_horizontal_lists_to_vertical(doc: Any) -> int:
             values = [value for value in values if value]
             if not values:
                 continue
-            anchor = table.getAnchor()
-            text = anchor.getText()
-            cursor = text.createTextCursorByRange(anchor.getStart())
-            cursor.gotoRange(anchor.getEnd(), True)
-            cursor.setString("\n".join(values))
+            _replace_table_with_paragraphs(doc, table, values)
             changed += 1
-        except Exception:
-            continue
+        except ValueError:
+            continue  # not a top-level body table
     return changed
+
+
+def _replace_table_with_paragraphs(doc: Any, table: Any, lines: list[str]) -> None:
+    """Insert ``lines`` as real paragraphs after ``table``'s position, then remove the table."""
+    text = doc.getText()
+    cursor = cursor_after_table(doc, table)
+    insert_paragraphs(text, cursor, lines)
+    text.insertControlCharacter(cursor, PARAGRAPH_BREAK, False)
+    table.dispose()
 
 
 def fill_empty_cells_in_table(doc: Any, table: Any, replacement: str = "—") -> int:
@@ -881,11 +1076,7 @@ def convert_table_to_accessible_list(doc: Any, table: Any,
             values.append(separator.join(parts))
     if not values:
         return 0
-    anchor = table.getAnchor()
-    text = anchor.getText()
-    cursor = text.createTextCursorByRange(anchor.getStart())
-    cursor.gotoRange(anchor.getEnd(), True)
-    cursor.setString("\n".join(values))
+    _replace_table_with_paragraphs(doc, table, values)
     return len(values)
 
 
@@ -938,18 +1129,21 @@ def abbyy_style_replacement(style_name: str) -> str | None:
 def fix_abbyy_text_and_headers(doc: Any) -> int:
     """Normalize ABBYY paragraph styles using the legacy VistaType mapping.
 
-    Only paragraph styles are changed. Direct character formatting is retained;
-    this matches the legacy macro's active behavior, which does not reset fonts.
+    Only paragraph styles are changed, in every text story. Direct character
+    formatting is retained; this matches the legacy macro's active behavior,
+    which does not reset fonts. The Word target names (``Normal``) are
+    resolved to the Writer styles that exist in the document.
     """
-    enum = doc.getText().createEnumeration()
     changed = 0
-    while enum.hasMoreElements():
-        paragraph = enum.nextElement()
+    for paragraph in list(iter_paragraphs(doc)):
         try:
             current = paragraph.getPropertyValue("ParaStyleName")
             replacement = abbyy_style_replacement(current)
-            if replacement and replacement != current:
-                paragraph.setPropertyValue("ParaStyleName", replacement)
+            if not replacement:
+                continue
+            target = resolve_paragraph_style(doc, replacement)
+            if target and target != current:
+                paragraph.setPropertyValue("ParaStyleName", target)
                 changed += 1
         except Exception:
             continue
@@ -957,7 +1151,13 @@ def fix_abbyy_text_and_headers(doc: Any) -> int:
 
 
 def remove_headers_and_footers(doc: Any) -> int:
-    """Disable headers and footers on all page styles."""
+    """Remove headers and footers from all page styles (Lp_RemoveHeadAndFoot).
+
+    DESTRUCTIVE: Writer discards a header's or footer's content when it is
+    switched off, so the text is not recoverable by switching it back on
+    (``Edit > Undo`` is the only way back). Not part of the automatic cleanup
+    pipeline for that reason.
+    """
     changed = 0
     pages = doc.getStyleFamilies().getByName("PageStyles")
     for name in pages.getElementNames():
@@ -975,22 +1175,70 @@ def remove_headers_and_footers(doc: Any) -> int:
 def remove_empty_paragraphs(doc: Any, preserve_multiple: bool = False) -> int:
     """Remove empty paragraphs using Writer's native regular-expression engine.
 
-    When preserve_multiple is true this operation is intentionally a no-op:
-    retaining one blank paragraph between blocks requires layout-aware handling.
+    With ``preserve_multiple`` each run of blank paragraphs is collapsed to one
+    (Lp_Replace_Multiple_Para_Marks_No_Warning) instead of removing them all.
+    The document's final paragraph can never be removed.
     """
     if preserve_multiple:
-        return 0
+        return collapse_blank_paragraphs(doc)
     return _replace_all(doc, "^$", "", regex=True)
 
 
-def remove_spaces_before_punctuation(doc: Any) -> int:
-    """Remove whitespace immediately before common punctuation marks."""
+def collapse_blank_paragraphs(doc: Any) -> int:
+    """Collapse each run of 2+ consecutive blank body paragraphs to one.
+
+    Blank follows the legacy ``Lp_IsBlankParaMark`` test (spaces only; tabs and
+    NBSPs are content). Tables and table-cell paragraphs are never touched, and
+    a table ends a run.
+    """
+    text = doc.getText()
+    elements: list[Any] = []
+    enumeration = text.createEnumeration()
+    while enumeration.hasMoreElements():
+        elements.append(enumeration.nextElement())
+    doomed: list[Any] = []
+    previous_blank = False
+    last_index = len(elements) - 1
+    for index, element in enumerate(elements):
+        is_para = element.supportsService("com.sun.star.text.Paragraph")
+        blank = is_para and is_blank_paragraph_mark_text(element.getString())
+        if blank and previous_blank and index != last_index:
+            doomed.append(element)
+        previous_blank = bool(blank)
+    removed = 0
+    for paragraph in reversed(doomed):
+        cursor = text.createTextCursorByRange(paragraph.getStart())
+        cursor.gotoEndOfParagraph(True)  # any spaces in the blank paragraph
+        cursor.goRight(1, True)          # plus its paragraph break
+        cursor.setString("")
+        removed += 1
+    return removed
+
+
+# Port of Sh_Remove_Spaces_Before_Punctuation (VBA), in the same order.
+_PUNCTUATION_RULES = (
+    (r" +\?", "?"), (r" +\.", "."), (r" +!", "!"), (r" +;", ";"), (r" +:", ":"),
+    ("\u201c +", "\u201c"), (" +\u201d", "\u201d"),
+    ("` +", "`"), (" +`", "`"),
+    ("\u2018 +", "\u2018"), (" +\u2019", "\u2019"),
+    (r"\[ +", "["), (r" +\]", "]"), (r" +\}", "}"), (r"\{ +", "{"),
+)
+_EXTRA_PUNCTUATION_RULES = ((r" +,", ","), (r" +\)", ")"), (r"\( +", "("))
+
+
+def remove_spaces_before_punctuation(doc: Any, include_comma_and_parentheses: bool = False) -> int:
+    """Remove stray spaces around punctuation, quotes and brackets.
+
+    Follows Sh_Remove_Spaces_Before_Punctuation: spaces before ``? . ! ; :``,
+    after an opening quote or bracket and before a closing one. The Word macro
+    leaves commas and parentheses alone; pass ``include_comma_and_parentheses``
+    to also tidy those.
+    """
+    rules = _PUNCTUATION_RULES + (_EXTRA_PUNCTUATION_RULES if include_comma_and_parentheses else ())
     count = 0
-    for mark in (",", ".", ";", ":", "!", "?", ")", "]", "}"):
-        count += _replace_all(doc, r" +" + re.escape(mark), mark, regex=True)
+    for pattern, replacement in rules:
+        count += _replace_all(doc, pattern, replacement, regex=True)
     return count
-
-
 
 
 def normalize_legacy_hyphen_text(value: str) -> str:
@@ -1009,38 +1257,48 @@ def normalize_legacy_dash_text(value: str, dash: str) -> str:
 
 
 def normalize_legacy_hyphens(doc: Any) -> int:
-    """Apply the original Word macro's no-space hyphen cleanup in Writer.
+    """Apply Lp_Fix_Hyphen_Errors: the original Word macro's no-space hyphen cleanup.
 
-    Soft hyphens are removed first, then repeated hyphens and ASCII spaces
-    around hyphens are normalized. This is distinct from the accessibility
-    spacing normalizer below.
+    Soft hyphens are removed, repeated hyphens collapse to one, and spaces
+    before and after hyphens are deleted. Each rule matches only text that
+    needs changing, so the returned count is the number of real edits.
     """
     count = _replace_all(doc, "\u00ad", "", regex=False)
-    count += _replace_all(doc, r" *-{2,} *", "-", regex=True)
-    return count + _replace_all(doc, r" *- *", "-", regex=True)
+    count += _replace_all(doc, "-{2,}", "-", regex=True)
+    count += _replace_all(doc, " +-", "-", regex=True)
+    return count + _replace_all(doc, "- +", "-", regex=True)
 
 
 def normalize_legacy_dashes(doc: Any, dash: str) -> int:
-    """Apply the legacy no-space rule to en or em dashes in Writer."""
+    """Apply Lp_Fix_EnDash_Errors / Lp_Fix_Em_Dash_Space_Errors (no spaces around the dash)."""
     if dash not in ("–", "—"):
         raise ValueError("dash must be an en dash or em dash")
-    count = _replace_all(doc, r" *" + dash + r"{2,} *", dash, regex=True)
-    return count + _replace_all(doc, r" *" + dash + r" *", dash, regex=True)
+    count = _replace_all(doc, dash + "{2,}", dash, regex=True)
+    count += _replace_all(doc, " +" + dash, dash, regex=True)
+    return count + _replace_all(doc, dash + " +", dash, regex=True)
 
 
 def normalize_dash_spacing(doc: Any) -> int:
-    """Normalize spaces around en/em dashes while retaining the dash character."""
+    """Accessibility variant: exactly one space on each side of en/em dashes.
+
+    Not part of the Word pipeline (which removes the spaces); opt in with
+    ``cleanup_text_artifacts(..., spaced_dashes=True)``. Only text that needs a
+    change is matched, so already-normal text counts as zero.
+    """
     count = 0
     for dash in ("–", "—"):
-        count += _replace_all(doc, r" *" + dash + r" *", " " + dash + " ", regex=True)
+        count += _replace_all(doc, " {2,}" + dash, " " + dash, regex=True)
+        count += _replace_all(doc, dash + " {2,}", dash + " ", regex=True)
+        count += _replace_all(doc, "(?<=[^ ])" + dash, " " + dash, regex=True)
+        count += _replace_all(doc, dash + "(?=[^ ])", dash + " ", regex=True)
     return count
 
 
 def normalize_hyphen_spacing(doc: Any) -> int:
-    """Remove spaces around intra-word hyphens and collapse repeated hyphens."""
-    count = _replace_all(doc, r" *- *", "-", regex=True)
-    count += _replace_all(doc, r"-{2,}", "-", regex=True)
-    return count
+    """Remove spaces around hyphens and collapse repeated hyphens (counts real edits only)."""
+    count = _replace_all(doc, "-{2,}", "-", regex=True)
+    count += _replace_all(doc, " +-", "-", regex=True)
+    return count + _replace_all(doc, "- +", "-", regex=True)
 
 
 def remove_tab_space_combinations(doc: Any) -> int:
@@ -1077,11 +1335,12 @@ def replace_compact_fractions(doc: Any) -> int:
 
 
 def convert_superscript_ordinals_to_text(doc: Any) -> int:
-    """Normalize common ordinal suffix runs while preserving their text."""
+    """Normalize common ordinal suffix runs (superscript off) while preserving their text.
+
+    Every text story is visited, including table cells.
+    """
     changed = 0
-    enum = doc.getText().createEnumeration()
-    while enum.hasMoreElements():
-        para = enum.nextElement()
+    for para in list(iter_paragraphs(doc)):
         try:
             portions = para.createEnumeration()
         except Exception:
@@ -1103,21 +1362,70 @@ def convert_superscript_ordinals_to_text(doc: Any) -> int:
     return changed
 
 
-def cleanup_text_artifacts(doc: Any) -> dict[str, int]:
-    """Run safe, common OCR/import cleanup operations."""
-    return {
-        "square_bullets": delete_square_bullet_characters(doc),
-        "punctuation_spacing": remove_spaces_before_punctuation(doc),
-        "hyphen_spacing": normalize_hyphen_spacing(doc),
-        "dash_spacing": normalize_dash_spacing(doc),
-        "tab_space_combinations": remove_tab_space_combinations(doc),
-        "fractions_expanded": replace_compact_fractions(doc),
-        "tabs_trimmed": remove_tabs_before_after_paragraph_marks(doc),
-        "tabs_replaced": replace_tabs_with_single_space(doc),
-        "multiple_spaces": remove_multiple_spaces(doc),
-        "zero_width_spaces": delete_zero_width_spaces(doc),
-        "nonbreaking_spaces": replace_nonbreaking_spaces(doc),
-    }
+def cleanup_text_artifacts(doc: Any, spaced_dashes: bool = False,
+                           replace_tabs: bool = False,
+                           convert_links: bool = False,
+                           remove_text_boxes: bool = False,
+                           normalize_styles: bool = False) -> dict[str, int]:
+    """Run the common OCR/import cleanup in the order of Lp_Fix_Common_File_Errors.
+
+    Steps, in the macro's order: underlined tabs to underscores, square
+    bullets, non-breaking spaces, paragraph after inline images, ABBYY styles,
+    spaces around punctuation, [text boxes and frames], tab+space
+    combinations, spaces at paragraph edges, italics to dashed underline,
+    white text to automatic, en dash, em dash, [Normal-style repair], repeated
+    spaces, hyphens, ``$pg`` tags on their own paragraph, small caps, tabs at
+    paragraph edges, [hyperlinks], compact fractions, strong to bold,
+    superscript ordinals, zero-width spaces.
+
+    Bracketed steps are opt-in: ``remove_text_boxes`` (moves frame text into the
+    body and deletes the frames), ``normalize_styles`` (reassigns Body Text
+    style paragraphs) and ``convert_links``. The macro's header/footer removal
+    is never run automatically because it is destructive
+    (``remove_headers_and_footers``). ``replace_tabs`` (a separate Word command
+    that breaks tab-aligned page numbers) and ``spaced_dashes`` (accessibility
+    variant) are also opt-in.
+    """
+    from . import legacy_ports as lp
+
+    result: dict[str, int] = {}
+    result["underlined_tabs"] = replace_underlined_tabs_with_underscores(doc)
+    result["square_bullets"] = delete_square_bullet_characters(doc)
+    result["nonbreaking_spaces"] = replace_nonbreaking_spaces(doc)
+    result["paragraph_after_image"] = lp.add_paragraph_after_inline_images(doc)
+    result["abbyy_styles"] = fix_abbyy_text_and_headers(doc)
+    result["punctuation_spacing"] = remove_spaces_before_punctuation(doc)
+    if remove_text_boxes:
+        result["text_boxes_removed"] = lp.remove_text_boxes_and_frames(doc)
+    result["tab_space_combinations"] = remove_tab_space_combinations(doc)
+    para_errors = fix_paragraph_space_errors(doc)
+    result["paragraph_space_errors"] = sum(para_errors.values())
+    result["italics"] = lp.replace_italics_with_dashed_underline(doc)
+    result["white_text"] = lp.replace_white_text_with_automatic(doc)
+    result["en_dash_spacing"] = normalize_legacy_dashes(doc, "–")
+    result["em_dash_spacing"] = normalize_legacy_dashes(doc, "—")
+    if normalize_styles:
+        result["normal_styles"] = normalize_paragraph_styles(doc)["paragraphs_reassigned"]
+    result["multiple_spaces"] = remove_multiple_spaces(doc)
+    result["hyphen_spacing"] = normalize_legacy_hyphens(doc)
+    result["pg_tag_paragraphs"] = lp.start_pg_tags_on_own_paragraph(doc)
+    result["small_caps"] = convert_small_caps_to_uppercase(doc)
+    result["tabs_trimmed"] = remove_tabs_before_after_paragraph_marks(doc)
+    if convert_links:
+        result["hyperlinks_to_text"] = convert_hyperlinks_to_text(doc)
+        result["hyperlinks_to_addresses"] = convert_hyperlinks_to_addresses(doc)
+    result["fractions_expanded"] = replace_compact_fractions(doc)
+    result["strong_to_bold"] = lp.replace_strong_with_bold(doc)
+    result["ordinals"] = convert_superscript_ordinals_to_text(doc)
+    result["zero_width_spaces"] = delete_zero_width_spaces(doc)
+    if spaced_dashes:
+        result["dash_spacing"] = normalize_dash_spacing(doc)
+    if replace_tabs:
+        result["tabs_replaced"] = replace_tabs_with_single_space(doc)
+    return result
+
+
+_LEGACY_TIERS = {float(size) for size in range(14, 43, 2)}
 
 
 def run_large_print_conversion(doc: Any, base_font_size: float = 18,
@@ -1128,12 +1436,16 @@ def run_large_print_conversion(doc: Any, base_font_size: float = 18,
                                clean_text: bool = True,
                                resize_graphics: bool = True,
                                inline_graphics: bool = False,
-                               adjust_table_borders: bool = True) -> dict[str, Any]:
+                               adjust_table_borders: bool = True,
+                               legacy_styles: bool = True) -> dict[str, Any]:
     """Apply the supported large-print conversion pipeline.
 
     The pipeline does not delete headers/footers, convert tables, flatten lists,
     remove styles, or rewrite hyperlinks automatically. Those operations can
-    destroy semantic structure and remain individually callable.
+    destroy semantic structure and remain individually callable. For the
+    VistaType size tiers (14, 16, ... 42 pt) the legacy style values from
+    Lp_Normalize_Styles (heading offsets, character spacing, list indents,
+    unified style sizes) are applied after the generic style pass.
     """
     from .large_print import apply_large_print
     result: dict[str, Any] = {"layout": apply_large_print(
@@ -1142,6 +1454,13 @@ def run_large_print_conversion(doc: Any, base_font_size: float = 18,
         paragraph_spacing_pt=paragraph_spacing_pt)}
     result["styles"] = set_large_print_styles(doc, base_font_size, font_name,
                                                line_spacing_percent, paragraph_spacing_pt)
+    if legacy_styles and float(base_font_size) in _LEGACY_TIERS:
+        result["legacy_styles"] = {
+            "unified_sizes": set_legacy_unified_style_font_sizes(doc, base_font_size),
+            "headings": set_legacy_heading_styles(doc, base_font_size),
+            "character_spacing": set_legacy_style_character_spacing(doc, base_font_size),
+            "list_indents": set_legacy_list_paragraph_indents(doc, base_font_size),
+        }
     if clean_text:
         result["cleanup"] = cleanup_text_artifacts(doc)
     if adjust_table_borders:
@@ -1153,13 +1472,37 @@ def run_large_print_conversion(doc: Any, base_font_size: float = 18,
     return result
 
 
+def _format_inserted(text: Any, cursor: Any, length: int, underline: bool) -> None:
+    """Apply single underline (or none) and normal weight to the text just inserted."""
+    selection = text.createTextCursorByRange(cursor.getEnd())
+    selection.goLeft(length, True)
+    selection.setPropertyValue("CharUnderline", 1 if underline else 0)  # 1 = SINGLE
+    selection.setPropertyValue("CharWeight", 100.0)
+
+
+def _previous_character(text: Any, cursor: Any) -> str:
+    probe = text.createTextCursorByRange(cursor.getStart())
+    return probe.getString() if probe.goLeft(1, True) and probe.getString() else ""
+
+
+def _leading_space(text: Any, cursor: Any) -> int:
+    """Insert the non-underlined separator space the Word macros add (unless one precedes)."""
+    if _previous_character(text, cursor) == " ":
+        return 0
+    text.insertString(cursor, " ", False)
+    _format_inserted(text, cursor, 1, underline=False)
+    return 1
+
+
 def insert_fill_in_line(doc: Any, cursor: Any, character_count: int = 40,
                         line_count: int = 1, separator: str = "\n") -> dict[str, int]:
-    """Insert accessible, literal fill-in lines at a Writer cursor.
+    """Insert fill-in lines at a Writer cursor (Lp_Type_Counted_Fill_In_Lines).
 
-    Lines use underscore characters rather than underline formatting, matching
-    the legacy VistaType output while avoiding dependence on inherited run style.
-    The cursor must be a writable XTextCursor belonging to doc.
+    As in the Word macro, each line is underscore characters with single
+    underline formatting and normal weight, preceded by one non-underlined
+    space unless a space already precedes the cursor. ``separator`` is
+    ``"\\n"`` for a new paragraph per line or ``"\\u000b"`` for a manual line
+    break. The cursor must be a writable XTextCursor belonging to doc.
     """
     if int(character_count) < 1 or int(character_count) > 500:
         raise ValueError("character_count must be between 1 and 500.")
@@ -1167,22 +1510,75 @@ def insert_fill_in_line(doc: Any, cursor: Any, character_count: int = 40,
         raise ValueError("line_count must be between 1 and 100.")
     if separator not in ("\n", "\u000b"):
         raise ValueError("separator must be a paragraph or manual line break.")
-    text = separator.join("_" * int(character_count) for _ in range(int(line_count)))
+    text = _text(doc)
     # Collapse any selection rather than replacing selected document content.
     cursor.collapseToEnd()
-    _text(doc).insertString(cursor, text, False)
-    return {"lines_inserted": int(line_count), "characters_inserted": len(text)}
+    inserted = _leading_space(text, cursor)
+    for index in range(int(line_count)):
+        if index:
+            text.insertControlCharacter(
+                cursor, PARAGRAPH_BREAK if separator == "\n" else LINE_BREAK, False)
+        text.insertString(cursor, "_" * int(character_count), False)
+        _format_inserted(text, cursor, int(character_count), underline=True)
+        inserted += int(character_count)
+    return {"lines_inserted": int(line_count), "characters_inserted": inserted}
+
+
+def _view_y(doc: Any, cursor: Any) -> int | None:
+    try:
+        view = doc.getCurrentController().getViewCursor()
+        view.gotoRange(cursor.getEnd(), False)
+        return int(view.getPosition().Y)
+    except Exception:
+        return None
 
 
 def insert_fill_in_to_margin(doc: Any, cursor: Any, line_count: int = 1,
-                             character_count: int = 60) -> dict[str, int]:
-    """Insert one or more fixed-width fill-in lines at the current cursor."""
+                             character_count: int = 60, measure: bool = True) -> dict[str, int]:
+    """Fill the rest of the current line (and further lines) with underlined underscores.
+
+    Port of Lp_Type_Fill_In_Line_To_Margin: underscores are typed until the
+    line wraps, then the wrapping character is removed. Layout is measured with
+    the view cursor; when no layout is available (or ``measure`` is false) a
+    fixed ``character_count`` per line is used instead.
+    """
+    if int(line_count) < 1 or int(line_count) > 100:
+        raise ValueError("line_count must be between 1 and 100.")
+    text = _text(doc)
+    cursor.collapseToEnd()
+    if measure and _view_y(doc, cursor) is not None:
+        total = _leading_space(text, cursor)
+        line_start_y = _view_y(doc, cursor)
+        lines_done, typed_on_line, cap = 0, 0, 600
+        while lines_done < int(line_count) and total < cap * int(line_count):
+            text.insertString(cursor, "_", False)
+            _format_inserted(text, cursor, 1, underline=True)
+            total += 1
+            typed_on_line += 1
+            y = _view_y(doc, cursor)
+            if typed_on_line == 1 and lines_done:
+                line_start_y = y  # first character of a wrapped continuation line
+            elif y is not None and line_start_y is not None and y > line_start_y:
+                back = text.createTextCursorByRange(cursor.getEnd())
+                back.goLeft(1, True)
+                back.setString("")
+                cursor.gotoRange(back.getEnd(), False)
+                total -= 1
+                lines_done += 1
+                typed_on_line = 0
+        if lines_done == int(line_count):
+            return {"lines_inserted": lines_done, "characters_inserted": total}
+        # Layout never wrapped (no real layout): undo and fall back to fixed width.
+        undo = text.createTextCursorByRange(cursor.getEnd())
+        undo.goLeft(total, True)
+        undo.setString("")
+        cursor.gotoRange(undo.getEnd(), False)
     return insert_fill_in_line(doc, cursor, character_count, line_count, "\n")
 
 
 def insert_counted_fill_in_line(doc: Any, cursor: Any,
                                 character_count: int) -> dict[str, int]:
-    """Insert a fill-in line containing exactly the requested underscore count."""
+    """Insert a fill-in line containing exactly the requested underlined underscore count."""
     return insert_fill_in_line(doc, cursor, character_count, 1, "\n")
 
 
@@ -1391,11 +1787,7 @@ def writer_table_to_column_text(doc: Any, table: Any) -> int:
     values = [_cell_text(table.getCellByPosition(col, row))
               for row in range(rows) for col in range(cols)]
     converted = table_cells_to_column_text(values)
-    anchor = table.getAnchor()
-    text = anchor.getText()
-    cursor = text.createTextCursorByRange(anchor.getStart())
-    cursor.gotoRange(anchor.getEnd(), True)
-    cursor.setString(converted)
+    _replace_table_with_paragraphs(doc, table, converted.split("\n"))
     return len(values)
 
 
@@ -1419,11 +1811,9 @@ def reflow_writer_table(doc: Any, table: Any, requested_columns: int) -> Any:
         return table
     destination_rows = len(matrix)
     text = doc.getText()
-    anchor = table.getAnchor()
-    cursor = text.createTextCursorByRange(anchor.getStart())
-    cursor.collapseToStart()
+    cursor = cursor_after_table(doc, table)
     destination = doc.createInstance("com.sun.star.text.TextTable")
-    destination.initialize(requested_columns, destination_rows)
+    destination.initialize(destination_rows, requested_columns)  # (rows, columns)
     try:
         text.insertTextContent(cursor, destination, False)
         for row_index, row_values in enumerate(matrix):
@@ -1479,12 +1869,10 @@ def transpose_writer_table(doc: Any, table: Any) -> Any:
     values = [[_cell_text(table.getCellByPosition(c, r))
                for c in range(cols)] for r in range(rows)]
     text = doc.getText()
-    anchor = table.getAnchor()
     # Keep the source intact until the replacement is fully populated.
-    cursor = text.createTextCursorByRange(anchor.getStart())
-    cursor.collapseToStart()
+    cursor = cursor_after_table(doc, table)
     dest = doc.createInstance("com.sun.star.text.TextTable")
-    dest.initialize(cols, rows)
+    dest.initialize(cols, rows)  # (rows, columns): a transpose swaps the dimensions
     try:
         text.insertTextContent(cursor, dest, False)
         for r in range(rows):
@@ -1667,27 +2055,26 @@ def format_tagged_reference_page_paragraphs(
 ) -> int:
     """Format leading $pg paragraphs using the legacy duplicated pn layout.
 
-    Character colors and exact tab-stop geometry remain separate presentation work.
+    Every text story is visited. Only the tagged paragraph's own text is
+    replaced (``gotoEndOfParagraph``; ``gotoEnd`` would select to the end of the
+    whole document). Character colors and exact tab-stop geometry remain
+    separate presentation work.
     """
-    text = doc.getText()
-    enum = text.createEnumeration()
-    paragraphs = []
-    while enum.hasMoreElements():
-        paragraphs.append(enum.nextElement())
     changed = 0
-    for paragraph in paragraphs:
+    for paragraph in list(iter_paragraphs(doc)):
         formatted = format_tagged_reference_page_text(paragraph.getString())
         if formatted is None:
             continue
         try:
             paragraph.setPropertyValue("ParaStyleName", style_name)
-            cursor = text.createTextCursorByRange(paragraph.getStart())
-            cursor.gotoEnd(True)
+            cursor = paragraph.getText().createTextCursorByRange(paragraph.getStart())
+            cursor.gotoEndOfParagraph(True)
             cursor.setString(formatted)
             changed += 1
         except Exception:
             continue
     return changed
+
 
 def normalize_legacy_list_item_text(value: str) -> str:
     """Normalize list labels already materialized as text, without changing list structure.
@@ -1843,12 +2230,13 @@ def set_legacy_unified_style_font_sizes(doc: Any, base_font_size: Any) -> dict[s
     if not 12 <= base <= 72:
         raise ValueError("Base font size must be between 12 and 72 points.")
     styles = doc.getStyleFamilies().getByName("ParagraphStyles")
-    names = tuple("Default Paragraph Style" if name == "Normal" else name
-                  for name in _LEGACY_UNIFIED_STYLE_NAMES)
     targets = []
-    for name in names:
-        if not styles.hasByName(name):
+    seen: set[str] = set()
+    for word_name in _LEGACY_UNIFIED_STYLE_NAMES:
+        name = resolve_paragraph_style(doc, word_name)  # Normal -> default, TOC n -> Contents n
+        if name is None or name in seen:
             continue
+        seen.add(name)
         style = styles.getByName(name)
         info = style.getPropertySetInfo()
         if not info.hasPropertyByName("CharHeight"):
@@ -1935,13 +2323,10 @@ def set_legacy_list_paragraph_indents(doc: Any, base_font_size: Any) -> dict[str
     before mutation; a missing property on any target aborts before writes.
     """
     indent = legacy_list_first_line_indent_hmm(base_font_size)
-    enum = _text(doc).createEnumeration()
     targets = []
-    while enum.hasMoreElements():
-        paragraph = enum.nextElement()
+    for paragraph in list(iter_paragraphs(doc)):
         try:
-            if (paragraph.supportsService("com.sun.star.text.Paragraph")
-                    and paragraph.getPropertyValue("ParaStyleName") == "List Paragraph"):
+            if paragraph.getPropertyValue("ParaStyleName") == "List Paragraph":
                 info = paragraph.getPropertySetInfo()
                 if not info.hasPropertyByName("ParaFirstLineIndent"):
                     raise RuntimeError("ParaFirstLineIndent is unavailable on a List Paragraph.")
@@ -1965,15 +2350,7 @@ def convert_writer_lists_to_text(doc: Any) -> dict[str, int]:
     Live UNO behavior of label properties and numbering reset must be verified
     against supported LibreOffice versions before relying on this adapter.
     """
-    enum = _text(doc).createEnumeration()
-    paragraphs: list[Any] = []
-    while enum.hasMoreElements():
-        paragraph = enum.nextElement()
-        try:
-            if paragraph.supportsService("com.sun.star.text.Paragraph"):
-                paragraphs.append(paragraph)
-        except Exception:
-            continue
+    paragraphs: list[Any] = list(iter_paragraphs(doc))
 
     captured: list[tuple[Any, str, str, Any]] = []
     for paragraph in paragraphs:
@@ -2004,18 +2381,24 @@ def convert_writer_lists_to_text(doc: Any) -> dict[str, int]:
                 "were modified."
             ) from exc
 
-    changed: list[tuple[Any, str, Any]] = []
+    changed: list[tuple[Any, int, Any]] = []
     try:
         for paragraph, label, original_text, original_style in captured:
-            paragraph.setString(materialize_list_label(label, original_text))
+            # Insert only the label so the item's character formatting survives.
+            prefix = materialize_list_label(label, "x")[:-1]
+            text = paragraph.getText()
+            cursor = text.createTextCursorByRange(paragraph.getStart())
+            text.insertString(cursor, prefix, False)
             # Record immediately so rollback includes a failed numbering reset.
-            changed.append((paragraph, original_text, original_style))
+            changed.append((paragraph, len(prefix), original_style))
             paragraph.setPropertyValue("NumberingStyleName", "")
     except Exception as exc:
         rollback_errors = []
-        for paragraph, original_text, original_style in reversed(changed):
+        for paragraph, prefix_length, original_style in reversed(changed):
             try:
-                paragraph.setString(original_text)
+                undo = paragraph.getText().createTextCursorByRange(paragraph.getStart())
+                undo.goRight(prefix_length, True)
+                undo.setString("")
                 paragraph.setPropertyValue("NumberingStyleName", original_style)
             except Exception as rollback_exc:
                 rollback_errors.append(str(rollback_exc))

@@ -5,7 +5,7 @@ This inventory tracks functional parity against the Word/VBA large-print macros.
 integration has been verified. No item in this file should be treated as
 production-validated until the Windows/Linux test matrix is completed.
 
-> **Live audit, 2026-12-21.** Running the functions in this file against LibreOffice 24.2.7 showed that "Initial implementation" does not mean "works": 0 of 28 live checks pass. The default pipeline `run_large_print_conversion` raises, `set_table_border_weights` removes borders, all table-replacement functions fail, and the graphics, hyperlink, small-caps, keep-with-next and custom-style cleanup functions do nothing. See [parity-audit](docs/parity-audit.md) and `bug_remediation.json`. Rows below are corrected as each issue is fixed.
+> **Live audit, 2026-12-21.** Running the functions in this file against LibreOffice 24.2.7 showed that "Initial implementation" does not mean "works": 0 of 28 live checks pass. The default pipeline `run_large_print_conversion` raises, `set_table_border_weights` removes borders, all table-replacement functions fail, and the graphics, hyperlink, small-caps, keep-with-next and custom-style cleanup functions do nothing. See [parity-audit](docs/parity-audit.md) and `bug_remediation.json`. Port pass 1 (2026-12-22) added 51 more routines (`legacy_ports.py`, `docs/api/legacy-ports.md`). Fix pass 1 (2026-12-22) corrected most of them: live checks now pass 29/29 and `tests/test_live.py` covers the repaired functions. "Initial implementation" rows without a live test are still unverified.
 
 ## Reference-page tagging (partial)
 

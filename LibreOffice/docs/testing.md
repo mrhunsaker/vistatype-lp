@@ -38,7 +38,7 @@ python audit/live_probe.py --only BUG-001  # one check
 python audit/summarize_remediation.py      # validates bug_remediation.json
 ```
 
-At the 2026-12-21 audit 0 of 28 checks passed while all 104 unit tests passed. That gap is the reason mocks alone are not accepted as evidence. Mocks must reject unknown property names, wrong argument order and nonexistent style names. Static checks: `ruff check python tests`.
+At the 2026-12-21 audit 0 of 28 checks passed while all 104 unit tests passed; after fix pass 1 all 29 pass. `tests/test_live.py` holds the permanent live tests and is skipped automatically when `soffice`/`uno` are missing (`python -m unittest discover -s tests` runs everything). That gap is the reason mocks alone are not accepted as evidence. Mocks must reject unknown property names, wrong argument order and nonexistent style names. Static checks: `ruff check python tests`.
 
 ## Status vocabulary
 

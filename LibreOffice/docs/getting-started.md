@@ -4,7 +4,11 @@
 
 The package targets the Python interpreter bundled with LibreOffice and its UNO bridge. A normal system Python installation may not be able to import `uno`.
 
-The current source package is in `python/vistatype_lp`. Extension packaging and macro registration are not yet implemented.
+The current source package is in `python/vistatype_lp`. Extension packaging is not yet implemented.
+
+## Installing the macros (manual)
+
+Copy the whole `vistatype_lp` folder into your user profile's `Scripts/python` directory (Tools > Options > LibreOffice > Paths shows the profile; on Linux `~/.config/libreoffice/4/user/Scripts/python/`). The Python script provider must be installed (`libreoffice-script-provider-python` on Debian/Ubuntu). The macros then appear under Tools > Macros > Run Macro > My Macros > vistatype_lp > macros. This route has been checked only by loading `macros.py` in a clean interpreter; confirm it in your LibreOffice.
 
 ## Run unit tests
 

@@ -8,6 +8,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from .writer_util import pt_to_hmm, resolve_paragraph_style, uno_constant
+
 @dataclass(frozen=True)
 class PagePreset:
     name: str
@@ -45,24 +47,20 @@ def _set_if_supported(obj: Any, name: str, value: Any) -> bool:
     obj.setPropertyValue(name, value)
     return True
 
-def _get_or_create_paragraph_style(styles: Any, name: str, parent: str = "Default Paragraph Style") -> Any:
-    if styles.hasByName(name):
-        return styles.getByName(name)
-    style = styles.createInstance()
-    styles.insertByName(name, style)
-    if parent and styles.hasByName(parent):
-        _set_if_supported(style, "ParentStyle", parent)
-    return style
-
 def _line_spacing(percent: int) -> Any:
+    """Proportional line spacing struct.
+
+    ``LineSpacingMode`` is a UNO *constants group*, not an enum, so
+    ``uno.Enum`` cannot be used for it.
+    """
     try:
         import uno
         spacing = uno.createUnoStruct("com.sun.star.style.LineSpacing")
-        spacing.Mode = uno.Enum("com.sun.star.style.LineSpacingMode", "PROP")
+        spacing.Mode = uno_constant("com.sun.star.style.LineSpacingMode.PROP")
         spacing.Height = percent
         return spacing
     except Exception as exc:
-        raise RuntimeError("UNO runtime is required to apply line spacing.") from exc
+        raise RuntimeError("Could not build the proportional line-spacing value: %s" % exc) from exc
 
 def apply_large_print(doc: Any, font_size: float = 18, page_preset: str = "letter", font_name: str = "Liberation Sans", line_spacing_percent: int = 120, paragraph_spacing_pt: float | None = None) -> dict[str, Any]:
     """Apply large-print defaults to Writer paragraph styles and current page style."""
@@ -72,14 +70,21 @@ def apply_large_print(doc: Any, font_size: float = 18, page_preset: str = "lette
     if not 100 <= int(line_spacing_percent) <= 200:
         raise ValueError("Line spacing must be between 100 and 200 percent.")
     styles = doc.getStyleFamilies().getByName("ParagraphStyles")
-    for style_name in ("Default Paragraph Style", "Text Body"):
-        if styles.hasByName(style_name):
-            style = styles.getByName(style_name)
-            _set_if_supported(style, "CharFontName", font_name)
-            _set_if_supported(style, "CharHeight", size)
-            _set_if_supported(style, "ParaLineSpacing", _line_spacing(int(line_spacing_percent)))
-            if paragraph_spacing_pt is not None:
-                _set_if_supported(style, "ParaBottomMargin", round(float(paragraph_spacing_pt) * 35.2777778))
+    # Build the struct before touching any style so a failure cannot leave
+    # the document half-modified.
+    spacing = _line_spacing(int(line_spacing_percent))
+    body_styles = []
+    for word_name in ("Default Paragraph Style", "Text Body"):
+        resolved = resolve_paragraph_style(doc, word_name)
+        if resolved and resolved not in body_styles:
+            body_styles.append(resolved)
+    for style_name in body_styles:
+        style = styles.getByName(style_name)
+        _set_if_supported(style, "CharFontName", font_name)
+        _set_if_supported(style, "CharHeight", size)
+        _set_if_supported(style, "ParaLineSpacing", spacing)
+        if paragraph_spacing_pt is not None:
+            _set_if_supported(style, "ParaBottomMargin", pt_to_hmm(paragraph_spacing_pt))
     for style_name, multiplier in (("Heading 1", 1.45), ("Heading 2", 1.25), ("Heading 3", 1.12)):
         if styles.hasByName(style_name):
             style = styles.getByName(style_name)
@@ -102,11 +107,14 @@ def inspect_document(doc: Any) -> dict[str, Any]:
 def set_selected_text_size(doc: Any, font_size: float) -> int:
     size = validate_font_size(font_size)
     selection = doc.getCurrentController().getSelection()
-    if selection.getCount() == 0:
+    items = [selection.getByIndex(i) for i in range(selection.getCount())]
+    # An empty selection still returns one empty range, so count characters.
+    if sum(len(item.getString()) for item in items) == 0:
         raise ValueError("Select text before applying a selection-only size change.")
     changed = 0
-    for index in range(selection.getCount()):
-        item = selection.getByIndex(index)
+    for item in items:
+        if not item.getString():
+            continue
         item.setPropertyValue("CharHeight", size)
         changed += len(item.getString())
     return changed

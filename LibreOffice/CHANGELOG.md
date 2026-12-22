@@ -8,6 +8,124 @@ field must point at the entry below that records the fix.
 Rules for entries: say what changed, why, how it was verified, and what is still unverified.
 Work happens on branch `feature/libreoffice-port`; only files under `LibreOffice/` are edited.
 
+## 2026-12-22 — Port pass 1: previously unported VBA routines
+
+Ports 51 of the 56 open gap routines (`GAP-*` in `bug_remediation.json`, commit `929829f`) in the new
+`legacy_ports.py`, plus `cleanup_text_artifacts` now covering all of `Lp_Fix_Common_File_Errors`.
+Verified with 26 live tests in `tests/test_live_ports.py` (127 tests total, 29/29 audit checks, ruff clean).
+Word dialogs and selection/temp-document plumbing became explicit parameters.
+
+### Added (ports) — see `docs/api/legacy-ports.md` for the full VBA-to-Python table
+- Common cleanup steps: `replace_italics_with_dashed_underline` (Lp_Italics_To_Dashed_Underline),
+  `replace_white_text_with_automatic`, `replace_strong_with_bold`, `add_paragraph_after_inline_images`,
+  `remove_text_boxes_and_frames` (+ `text_frame_warning_to_red`), `replace_section_breaks_with_page_breaks`,
+  `start_pg_tags_on_own_paragraph`, `color_dollar_pg_red`, `is_empty_paragraph`.
+- Reference pages: `manual_tag_with_dollar_pg`, `remove_dollar_pg_for_retag`, `validate_dollar_pg`,
+  `autotag_page_numbers` (conservative), `remove_empty_paragraphs_before_tables`,
+  `fix_reference_pages_around_tables` (report form), `set_toc_and_print_page_num_tab_stops`,
+  `add_hidden_pn_to_page_number_bar`.
+- Page and display: `set_page_to_black` / `set_page_to_white` / `toggle_page_color`,
+  `set_display_for_large_print`, `toggle_page_break_before`, `toggle_keep_lines_together`,
+  `title_case_text` / `apply_title_case`, `range_has_toc_style`, `compress_linear_math`,
+  `remove_box_bullets_bullets_and_numbers`.
+- Documents and templates: `check_compatibility`, `is_lp_template_attached`, `attach_lp_template`,
+  `write_lp_template_path`, `installed_font`, `write_document_variable` / `read_document_variable`,
+  `install_document_event_listener` (`DocumentEventRecorder`).
+- Tables: `apply_character_case_to_row_headers` / `_column_headers`, `table_first_cell_is_empty`,
+  `validate_table_integrity_for_list_or_rotation`, `table_mark_keep_with_next`,
+  `make_pictures_in_table_inline`, `insert_table_transcriber_note`, `table_row_column_header_setup`,
+  `style_in_cell_paragraph_and_image`, `set_table_border_weight`, `set_selected_table_border_weight`,
+  `convert_r_only_table_to_list`, `convert_rc_table_to_list` (images are copied into the new paragraphs).
+
+### Changed
+- `cleanup_text_artifacts` now runs, in the macro's order, the ABBYY style step, paragraph-after-image,
+  italics to dashed underline, white text, `$pg` tags on their own paragraph and strong to bold in addition
+  to the earlier steps. New opt-ins: `remove_text_boxes`, `normalize_styles`. Result gains the keys
+  `paragraph_after_image`, `abbyy_styles`, `italics`, `white_text`, `pg_tag_paragraphs`, `strong_to_bold`.
+- Writer facts learned and encoded: paragraph tab stops must be set by attribute (`obj.ParaTabStops = ...`),
+  character style removal needs `Default Character Style`, setting `ParaStyleName` after inserting text
+  resets whole-paragraph direct formatting, an as-character image cannot be re-anchored (it is copied),
+  and a paragraph cannot be inserted above a table that starts the document.
+
+### Not ported (still open)
+- `Lp_Format_Exercise_Lv_1_and_Lv_2` (about 400 selection-dependent find/replace steps).
+- `Lp_Selected_File_CleanUp` (menu form that needs range-scoped find/replace).
+- Partly ported: `Lp_AutoTag_Page_Numbers` (conservative), `Lp_Attach_The_Template` (style loading only).
+- Not applicable: `Sh_Copy_Ref_Pg_Tags_To_Temp_File` (Word temp-file plumbing).
+
+## 2026-12-22 — Fix pass 1: live UNO bugs
+
+Fixes the bugs recorded in `bug_remediation.json` (commit `3079ee5`), following the VBA
+wherever it defines behavior. Verified against LibreOffice 24.2.7: `audit/live_probe.py`
+29/29 pass (was 0/28), `tests/test_live.py` 23 live tests pass, all mock tests pass, ruff clean.
+
+### Added
+- `writer_util.py`: `pt_to_hmm`, `resolve_paragraph_style` (Normal/TOC n/Text Body to real Writer
+  styles), `iter_paragraphs` (body, table cells, headers/footers, frames, footnotes),
+  `insert_paragraphs`, `cursor_after_table`, `selected_paragraphs`.
+- `tests/test_live.py`: 23 live tests (skipped without `soffice`/`uno`).
+- `fix_paragraph_space_errors` (GAP-Lp_Fix_Para_Space_Errors), `toggle_space_after_font_size`
+  (GAP-Lp_Toggle_Space_After_Current_Para), `collapse_blank_paragraphs`,
+  `clean_toc_paragraph_text`.
+
+### Fixed
+- BUG-001: `apply_large_print` / `run_large_print_conversion` no longer raise (line spacing uses the
+  `LineSpacingMode.PROP` constant; the struct is built before any style changes).
+- BUG-002: `set_table_border_weights` writes `TableBorder2` and verifies it; borders are no longer removed.
+- BUG-003: transpose, reflow, accessible list, column text and horizontal-to-vertical now work; the
+  source table is removed only after its replacement exists.
+- BUG-004: `reflow_writer_table` passes (rows, columns) in the right order.
+- BUG-005: multi-line output uses real paragraph breaks; the manual line break separator works.
+- BUG-006: image resize/inline functions find graphics through `doc.getGraphicObjects()`;
+  inline now locks aspect ratio instead of protecting size.
+- BUG-007: keep-with-next uses `ParaKeepTogether`; space-after toggle is all-or-nothing.
+- BUG-008: small caps become all caps through `CharCaseMap` (formatting only, as in the VBA).
+- BUG-009 / BUG-030: hyperlinks are found as `HyperLinkURL` text attributes; text conversion,
+  address conversion (re-linked like Word) and link removal work in every text story.
+- BUG-010: Word style names resolve to Writer styles; TOC formatting checks the style before editing.
+- BUG-011: `normalize_paragraph_styles` now reassigns paragraphs (including in tables).
+- BUG-012: point-to-1/100-mm conversion corrected everywhere.
+- BUG-013: `remove_unused_custom_styles` follows the VBA keep-list; re-parents children; in-use
+  paragraphs fall back to the default style (`reassign_used=False` keeps them).
+- BUG-014: paragraph-level functions visit every text story and no longer crash when a table exists.
+- BUG-015: Print Pg Num formatting is idempotent.
+- BUG-016: `cleanup_text_artifacts` follows `Lp_Fix_Common_File_Errors` order and the legacy
+  dash/hyphen adapters; tab replacement, spaced dashes and link conversion are opt-in.
+- BUG-017: punctuation spacing implements the VBA rule set; comma/parenthesis rules are opt-in.
+- BUG-018: `clean_toc_text` works only on the TOC paragraphs given (or selected).
+- BUG-019: Roman-numeral page detection is single-case and at most 99.
+- BUG-020: list-to-text keeps character formatting.
+- BUG-021: fill-in lines are single-underlined, non-bold, with the VBA's leading space; to-margin
+  measures the real layout (fixed-width fallback when no layout exists).
+- BUG-023: empty selection raises `ValueError`.
+- BUG-024: header/footer removal documented as destructive (matches the VBA).
+- BUG-025: blank-paragraph runs collapse to one (`remove_empty_paragraphs(preserve_multiple=True)`).
+- BUG-026: cleanup counts report real edits (second run reports zeros).
+- BUG-027: typing imports fixed; ruff clean apart from intentional re-exports.
+- BUG-031 (new): `format_tagged_reference_page_paragraphs` overwrote all text after each `$pg`
+  paragraph (`gotoEnd` selected to the document end).
+
+### Changed
+- `clean_toc_text(doc, paragraphs=None)` no longer touches the whole document.
+- `convert_small_caps_to_uppercase` no longer rewrites text; `remove_headers_and_footers` is documented destructive.
+- `cleanup_text_artifacts(doc, spaced_dashes=False, replace_tabs=False, convert_links=False)`;
+  result keys changed (`en_dash_spacing`, `em_dash_spacing`, `ordinals`, `paragraph_space_errors`, ...).
+- `run_large_print_conversion(..., legacy_styles=True)` applies the legacy tier styles for 14-42 pt.
+- `macros.py` uses absolute imports with a path bootstrap and one undo step per macro.
+- Mock tests corrected to real UNO behavior (property names, argument order, style names, constants).
+
+### Decisions taken (change if you disagree)
+- Legacy no-space dash rule is the default; spaced dashes are opt-in (BUG-016).
+- Punctuation: VBA set exactly; comma/parenthesis opt-in (BUG-017).
+- Heading sizes: VBA offsets (base + 10/8/6/4/2) are authoritative for 14-42 pt (BUG-029).
+- Roman page numbers: single case, at most 99 (BUG-019).
+
+### Still open
+- BUG-022: real Python-script-provider load not yet verified (`__file__` behavior assumed).
+- BUG-028: CI job to run the live tests (workflow file is outside `LibreOffice/`).
+- BUG-029: paragraph-border setters for Box/Print Pg Num styles; page setup for every page style.
+- DOC-005, and 56 parity gaps (`gaps` in the JSON).
+
 ## 2026-12-21 — Live UNO audit and VBA parity audit
 
 First audit that ran the port against a real LibreOffice (24.2.7, headless, Linux) and compared

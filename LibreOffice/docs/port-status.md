@@ -1,7 +1,7 @@
 # Port status
 
 !!! warning "Live audit, 2026-12-21"
-    Against LibreOffice 24.2.7, 0 of 28 live checks pass. "Initial functions implemented" below means source exists, not that it works. See the [parity audit](parity-audit.md).
+    Against LibreOffice 24.2.7, 0 of 28 live checks passed at that audit; after fix pass 1 and port pass 1 (2026-12-22) 29 of 29 pass. Rows without a live test in `tests/test_live.py` are still unverified. See the [parity audit](parity-audit.md).
 
 This is a concise public-facing status view. The detailed implementation inventory remains in [PORT_STATUS.md](https://github.com/mrhunsaker/vistatype-lp-for-libreoffice/blob/main/LibreOffice/PORT_STATUS.md).
 
