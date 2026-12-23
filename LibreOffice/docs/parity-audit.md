@@ -3,7 +3,7 @@
 This page records the first audit that ran the port against a **real LibreOffice Writer** instead of mocks, and compared every Word/VBA routine with its Python counterpart. The machine-readable version, written as a prompt for the bug-fixing work, is [`bug_remediation.json`](https://github.com/mrhunsaker/vistatype-lp-for-libreoffice/blob/main/LibreOffice/bug_remediation.json).
 
 !!! success "Status after fix pass 1 (2026-12-22)"
-    The audit found 31 bugs. All but three are fixed and verified against LibreOffice 24.2.7: `audit/live_probe.py` now passes 29 of 29 checks (it was 0 of 28) and `tests/test_live.py` adds 23 live tests. Still open: BUG-022 (macro loading needs a check with the real script provider), BUG-028 (CI job for the live tests) and BUG-029 (paragraph borders for box styles). The sections below describe the original findings; the Status column shows the current state.
+    The audit found 32 bugs. All but one are fixed and verified against LibreOffice 24.2.7: `audit/live_probe.py` now passes 29 of 29 checks (it was 0 of 28) and `tests/test_live.py` adds 23 live tests. Finish pass: BUG-022 (macro loading, now verified with the real script provider) and BUG-029 (box and page-number borders) are fixed. Only BUG-028 remains: the CI job is written (`LibreOffice/ci/`) but must be copied to `.github/workflows/` by the repository owner. The sections below describe the original findings; the Status column shows the current state.
 
 ## How the audit was done
 
@@ -36,8 +36,8 @@ VBA coverage: 52 not-ported, 24 out-of-scope, 22 partial, 17 ported-broken, 4 po
 | BUG-013 | high | remove_unused_custom_styles deletes nothing; its latent logic is also unsafe | complete |
 | BUG-014 | high | Body-only enumeration misses tables, headers/footers, frames and footnotes; some functions crash when a table is present | complete |
 | BUG-018 | high | clean_toc_text rewrites the entire document, not a selected TOC | complete |
-| BUG-022 | high | macros.py cannot be loaded as a LibreOffice Python script | in_progress |
-| BUG-028 | high | Unit tests and CI exercise only fakes, which hide the live failures above | in_progress |
+| BUG-022 | high | macros.py cannot be loaded as a LibreOffice Python script | complete |
+| BUG-028 | high | Unit tests and CI exercise only fakes, which hide the live failures above | blocked |
 | BUG-015 | medium | format_print_page_number_paragraphs is not idempotent | complete |
 | BUG-016 | medium | cleanup_text_artifacts does not reproduce Lp_Fix_Common_File_Errors | complete |
 | BUG-017 | medium | remove_spaces_before_punctuation uses a different character set than Sh_Remove_Spaces_Before_Punctuation | complete |
@@ -46,7 +46,8 @@ VBA coverage: 52 not-ported, 24 out-of-scope, 22 partial, 17 ported-broken, 4 po
 | BUG-021 | medium | Fill-in functions do not match Lp_Type_Counted_Fill_In_Lines / Lp_Type_Fill_In_Line_To_Margin | complete |
 | BUG-024 | medium | remove_headers_and_footers is documented as reversible visibility suppression, but disabling discards the content | complete |
 | BUG-025 | medium | remove_empty_paragraphs(preserve_multiple=True) is a silent no-op and the default removes every empty paragraph | complete |
-| BUG-029 | medium | run_large_print_conversion does not call the legacy normalizers and uses a different heading scheme | in_progress |
+| BUG-029 | medium | run_large_print_conversion does not call the legacy normalizers and uses a different heading scheme | complete |
+| BUG-032 | low | Two definitions of _border_line; the later one overrode the correct one | complete |
 | BUG-031 | high | format_tagged_reference_page_paragraphs deletes all text after each $pg paragraph | complete |
 | BUG-030 | medium | remove_hyperlink_formatting only edits two character styles and leaves the hyperlinks | complete |
 | BUG-023 | low | set_selected_text_size's empty-selection guard never triggers | complete |

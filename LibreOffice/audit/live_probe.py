@@ -376,20 +376,21 @@ def _(doc):
     return u == 1, "CharUnderline of the underscores=%s (want 1)" % u
 
 
-@check("BUG-022", "macros.py loads as a standalone script from a clean interpreter")
+@check("BUG-022", "macros.py loads the way LibreOffice loads scripts (no __file__ while it runs)")
 def _(doc):
     macros = os.path.abspath(os.path.join(HERE, "..", "python", "vistatype_lp", "macros.py"))
+    # LibreOffice compiles with the real path as filename and defines __file__ only AFTER exec().
     code = (
-        "import types,sys\n"
+        "import types\n"
         "src=open(%r,encoding='utf-8').read()\n"
-        "m=types.ModuleType('macros'); m.__file__=%r; m.XSCRIPTCONTEXT=object()\n"
+        "m=types.ModuleType('ooo_script_framework'); m.XSCRIPTCONTEXT=object()\n"
         "exec(compile(src,%r,'exec'),m.__dict__)\n"
         "assert callable(m.ApplyLargePrint18pt)\n"
-    ) % (macros, macros, macros)
+    ) % (macros, macros)
     env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
     run = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=env)
     tail = (run.stderr.strip().splitlines() or ["ok"])[-1]
-    return run.returncode == 0, tail + " (loader emulated; re-verify with the real Python script provider)"
+    return run.returncode == 0, tail + " (see tests/test_live_macros.py for the real script provider)"
 
 
 @check("BUG-023", "set_selected_text_size rejects an empty selection")

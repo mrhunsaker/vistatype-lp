@@ -1,0 +1,38 @@
+# Proposed GitHub Actions workflow for the live LibreOffice tests (BUG-028).
+#
+# It lives here, not in .github/workflows, because edits outside the LibreOffice/
+# folder were not part of this work. To enable it, copy this file to
+# .github/workflows/libreoffice-live-tests.yml in the repository root.
+name: LibreOffice live tests
+
+on:
+  pull_request:
+    paths:
+      - "LibreOffice/**"
+      - ".github/workflows/libreoffice-live-tests.yml"
+  push:
+    branches: [main, "feature/libreoffice-**"]
+    paths:
+      - "LibreOffice/**"
+  workflow_dispatch:
+
+jobs:
+  live:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: LibreOffice
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install LibreOffice Writer, pyuno and the Python script provider
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libreoffice-writer python3-uno libreoffice-script-provider-python
+      - name: Mock and live unit tests
+        # Use the system Python: it is the one that can import uno.
+        run: PYTHONPATH=python:tests /usr/bin/python3 -m unittest discover -s tests -v
+      - name: Audit probes (every check must pass)
+        run: /usr/bin/python3 audit/live_probe.py
+      - name: Remediation file follows its completion protocol
+        run: /usr/bin/python3 audit/summarize_remediation.py

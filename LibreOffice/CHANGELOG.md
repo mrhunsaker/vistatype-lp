@@ -8,6 +8,33 @@ field must point at the entry below that records the fix.
 Rules for entries: say what changed, why, how it was verified, and what is still unverified.
 Work happens on branch `feature/libreoffice-port`; only files under `LibreOffice/` are edited.
 
+## 2026-12-22 — Finish pass: macros, borders, CI proposal, plan references
+
+Commit `70bbd43`. 130 tests pass (new: `tests/test_live_macros.py`), 29/29 audit checks, ruff clean, docs build clean.
+
+### Fixed (finish pass)
+- BUG-022: the macros now load and run through LibreOffice's real Python script provider. The first
+  attempt failed: LibreOffice sets `__file__` only after running the script, so the package bootstrap
+  reads the path from the code object. Verified in a throw-away profile (`tests/test_live_macros.py`).
+  Every mutating macro is one Undo step; because Writer discards its undo history when styles are
+  changed through the API, a full conversion cannot be undone with Ctrl+Z (save a copy first). Text-only
+  macros such as `CleanupLargePrintText` undo normally (tested).
+- BUG-029: `set_legacy_style_borders` applies the legacy Box style borders (width, 2/4 pt distances,
+  existing color kept) and the Print Pg Num top/bottom-only border; `run_large_print_conversion` calls it
+  for the 14-42 pt tiers.
+- BUG-032 (new): `_border_line` was defined twice and the later definition (without `OuterLineWidth`)
+  overrode the correct one; one definition remains.
+- DOC-005: `IMPLEMENTATION_PLAN.md` names the correct repository and describes the real code layout.
+
+### Added
+- `LibreOffice/ci/libreoffice-live-tests.yml`: proposed GitHub Actions job that installs LibreOffice,
+  pyuno and the script provider and runs all tests, the audit probe and the remediation check. It needs
+  to be copied to `.github/workflows/` (outside `LibreOffice/`), so BUG-028 is marked blocked on you.
+
+### Still open
+- BUG-028 (copy the workflow and run it once), `Lp_Format_Exercise_Lv_1_and_Lv_2`, `Lp_Selected_File_CleanUp`;
+  partly ported: `Lp_AutoTag_Page_Numbers`, `Lp_Attach_The_Template`.
+
 ## 2026-12-22 — Port pass 1: previously unported VBA routines
 
 Ports 51 of the 56 open gap routines (`GAP-*` in `bug_remediation.json`, commit `929829f`) in the new

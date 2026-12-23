@@ -40,6 +40,13 @@ python audit/summarize_remediation.py      # validates bug_remediation.json
 
 At the 2026-12-21 audit 0 of 28 checks passed while all 104 unit tests passed; after fix pass 1 all 29 pass. `tests/test_live.py` holds the permanent live tests and is skipped automatically when `soffice`/`uno` are missing (`python -m unittest discover -s tests` runs everything). That gap is the reason mocks alone are not accepted as evidence. Mocks must reject unknown property names, wrong argument order and nonexistent style names. Static checks: `ruff check python tests`.
 
+## Test files
+
+- `test_conversions.py`, `test_large_print.py`: mock-based unit tests (no LibreOffice needed).
+- `test_live.py`, `test_live_ports.py`: live tests against a headless LibreOffice (skipped without `soffice`/`uno`).
+- `test_live_macros.py`: runs the macros through the real Python script provider in a throw-away profile (needs `libreoffice-script-provider-python`).
+- `ci/libreoffice-live-tests.yml`: proposed GitHub Actions job; copy it to `.github/workflows/` to enable it.
+
 ## Status vocabulary
 
 - **Pure-tested** — deterministic helper has automated tests.

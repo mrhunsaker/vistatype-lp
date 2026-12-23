@@ -5,7 +5,7 @@
 **Initial platforms:** Windows and Linux  
 **Baseline release:** LibreOffice 26.8.3 (latest release as of 19 December 2026)  
 **Implementation language:** Python using LibreOffice's bundled Python runtime and UNO API  
-**Repository:** `mrhunsaker/vistatype-lp`  
+**Repository:** `mrhunsaker/vistatype-lp-for-libreoffice` (the original Word/VBA project is `mrhunsaker/vistatype-lp`)  
 **Working branch:** `feature/libreoffice-port`  
 **Scope location:** `LibreOffice/`
 
@@ -106,6 +106,8 @@ The existing source-of-truth areas to inspect include `src/vba/`, `src/forms/`, 
 ## 5. Proposed architecture
 
 Use a layered architecture so document logic is testable independently from dialogs and menu wiring.
+
+> **Current layout (2026-12-22).** The tree below is the original proposal and has not been adopted. The code actually lives in `LibreOffice/python/vistatype_lp/`: `large_print.py` (page/style setup), `conversions.py` (cleanup, tables, links, pipeline), `legacy_ports.py` (ports of the remaining VBA routines), `writer_util.py` (shared UNO helpers: unit conversion, style-name resolver, full-document paragraph walker, paragraph insertion, table neighbour lookup) and `macros.py` (script entry points). Tests are in `LibreOffice/tests/` (mock tests plus live tests that need `soffice`), and the audit tooling in `LibreOffice/audit/`. See `CHANGELOG.md` and `docs/parity-audit.md`.
 
 ```
 LibreOffice/

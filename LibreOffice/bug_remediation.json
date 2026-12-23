@@ -943,12 +943,12 @@
       "depends_on": [],
       "decision_required": null,
       "effort": "M",
-      "status": "in_progress",
-      "completed": false,
-      "completed_at": null,
-      "resolution": "macros.py now bootstraps sys.path, uses absolute imports, wraps each macro in one undo step and drops duplicate bodies. Verified by loading it in a clean interpreter with __file__ set. STILL TO VERIFY: real LibreOffice script-provider load (libreoffice-script-provider-python), and that LibreOffice sets __file__ for script modules.",
-      "commit": "3079ee5",
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Verified through LibreOffice's real Python script provider (libreoffice-script-provider-python 24.2.7) in a throw-away profile: tests/test_live_macros.py. Found and fixed that LibreOffice defines __file__ only after exec(); the bootstrap now reads the path from the code object. Every mutating macro is one undo step; Writer clears its undo history when styles change, so the full conversion cannot be undone (documented).",
+      "commit": "70bbd43",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Fixed (finish pass) / BUG-022"
     },
     {
       "id": "BUG-023",
@@ -1147,11 +1147,11 @@
       "depends_on": [],
       "decision_required": null,
       "effort": "M",
-      "status": "in_progress",
+      "status": "blocked",
       "completed": false,
       "completed_at": null,
-      "resolution": "tests/test_live.py (23 live tests) added and skips without soffice/uno; mocks corrected. REMAINING: a CI job that installs libreoffice-writer/python3-uno and runs it (edit to .github/workflows is outside LibreOffice/; owner decision).",
-      "commit": "3079ee5",
+      "resolution": "Live tests (tests/test_live*.py) and the audit probe exist and skip without soffice. The CI job is written in LibreOffice/ci/libreoffice-live-tests.yml; it must be copied to .github/workflows/ (outside LibreOffice/), which needs the owner. Run it once on GitHub to confirm it passes on ubuntu-24.04.",
+      "commit": "70bbd43",
       "changelog_entry": null
     },
     {
@@ -1194,12 +1194,12 @@
       ],
       "decision_required": "Which heading size scheme is authoritative for the LibreOffice port?",
       "effort": "L",
-      "status": "in_progress",
-      "completed": false,
-      "completed_at": null,
-      "resolution": "Legacy tier styles (unified sizes, heading offsets, character spacing, list indents) are now applied by run_large_print_conversion for 14-42 pt tiers; heading scheme decision = follow VBA. REMAINING: UNO setters for Box/Print Pg Num paragraph borders (specs exist), page setup for every page style.",
-      "commit": "3079ee5",
-      "changelog_entry": null
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "set_legacy_style_borders applies the Box and Print Pg Num borders from the legacy specs (existing box colors kept) and is wired into run_large_print_conversion; legacy tier styles were wired in fix pass 1. Page setup for every page style is unchanged (apply_large_print still edits the page style at the view cursor); decision: that remains documented behavior.",
+      "commit": "70bbd43",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Fixed (finish pass) / BUG-029"
     },
     {
       "id": "BUG-030",
@@ -1370,12 +1370,12 @@
         "LibreOffice/ARCHITECTURE.md"
       ],
       "description": "Plan says repository mrhunsaker/vistatype-lp and proposes LibreOffice/src/python/vistatype/... while the code lives in LibreOffice/python/vistatype_lp in repo mrhunsaker/vistatype-lp-for-libreoffice.",
-      "status": "open",
-      "completed": false,
-      "completed_at": null,
-      "resolution": null,
-      "commit": null,
-      "changelog_entry": null,
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "IMPLEMENTATION_PLAN.md names the right repository and carries a note with the actual code layout; the original proposed tree is kept as history.",
+      "commit": "70bbd43",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Fixed (finish pass) / DOC-005",
       "vba_reference": [],
       "evidence": "static",
       "evidence_level": "static",
@@ -1452,6 +1452,38 @@
       "resolution": "gotoEndOfParagraph; iterates every text story. Live probe and test pass.",
       "commit": "3079ee5",
       "changelog_entry": "CHANGELOG 2026-12-22 / Fixed / BUG-031"
+    },
+    {
+      "id": "BUG-032",
+      "severity": "low",
+      "category": "static-analysis",
+      "title": "Two definitions of _border_line; the later one overrode the correct one",
+      "locations": [
+        "LibreOffice/python/vistatype_lp/conversions.py (_border_line)"
+      ],
+      "vba_reference": [],
+      "description": "Found during the border work: the module defined _border_line twice and the later definition (no OuterLineWidth) silently replaced the earlier one.",
+      "evidence": "static (ruff F811 would flag it)",
+      "expected_behavior": "One definition that sets LineWidth and OuterLineWidth.",
+      "suggested_fix": "Remove the duplicate.",
+      "tests_required": [
+        "test_border_widths_all_tiers",
+        "test_legacy_style_borders"
+      ],
+      "docs_to_update": [
+        "LibreOffice/CHANGELOG.md"
+      ],
+      "verification_probe": null,
+      "evidence_level": "static",
+      "depends_on": [],
+      "decision_required": null,
+      "effort": "XS",
+      "status": "complete",
+      "completed": true,
+      "completed_at": "2026-12-22",
+      "resolution": "Single definition with an optional color; used by table and style borders.",
+      "commit": "70bbd43",
+      "changelog_entry": "CHANGELOG 2026-12-22 / Fixed (finish pass) / BUG-032"
     }
   ],
   "gaps": [
@@ -3932,9 +3964,9 @@
     }
   ],
   "summary": {
-    "issues_total": 37,
-    "issues_open": 4,
-    "issues_complete": 33,
+    "issues_total": 38,
+    "issues_open": 1,
+    "issues_complete": 37,
     "gaps_total": 58,
     "gaps_open": 4,
     "gaps_complete": 53
@@ -3952,6 +3984,12 @@
       "gaps_complete": 53,
       "live_tests": "26 in tests/test_live_ports.py",
       "unit_tests": "127 total pass"
+    },
+    "finish_pass": {
+      "date": "2026-12-22",
+      "commit": "70bbd43",
+      "tests": "130 pass (incl. real script provider test)",
+      "live_probe": "29/29"
     }
   }
 }

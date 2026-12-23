@@ -8,7 +8,7 @@ The current source package is in `python/vistatype_lp`. Extension packaging is n
 
 ## Installing the macros (manual)
 
-Copy the whole `vistatype_lp` folder into your user profile's `Scripts/python` directory (Tools > Options > LibreOffice > Paths shows the profile; on Linux `~/.config/libreoffice/4/user/Scripts/python/`). The Python script provider must be installed (`libreoffice-script-provider-python` on Debian/Ubuntu). The macros then appear under Tools > Macros > Run Macro > My Macros > vistatype_lp > macros. This route has been checked only by loading `macros.py` in a clean interpreter; confirm it in your LibreOffice.
+Copy the whole `vistatype_lp` folder into your user profile's `Scripts/python` directory (Tools > Options > LibreOffice > Paths shows the profile; on Linux `~/.config/libreoffice/4/user/Scripts/python/`). The Python script provider must be installed (`libreoffice-script-provider-python` on Debian/Ubuntu). The macros then appear under Tools > Macros > Run Macro > My Macros > vistatype_lp > macros. This route is tested against LibreOffice's real Python script provider (`tests/test_live_macros.py`). Each macro is one Undo step, but Writer discards its undo history when styles change, so a full conversion cannot be undone: save a copy first.
 
 ## Run unit tests
 

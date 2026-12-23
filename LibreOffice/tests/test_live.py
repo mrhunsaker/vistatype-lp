@@ -348,9 +348,30 @@ class LiveWriterTests(unittest.TestCase):
         self.assertAlmostEqual(styles.getByName("Text body").ParaBottomMargin, 212, delta=2)
         self.assertEqual(styles.getByName("Heading 1").CharHeight, 28)  # legacy tier: base + 10
         self.assertEqual(self.tables()[0].TableBorder2.TopLine.LineWidth, C.table_border_width_hmm(18))
+        self.assertIn("borders", result["legacy_styles"])
         self.assertEqual(result["graphics_resized"], 1)
         self.assertIn("Body text-here", P.para_texts(self.doc))
         self.assertEqual(L.inspect_document(self.doc)["default_font_size"], 18)
+
+    def test_legacy_style_borders(self):
+        for n in ("Box Blue", "Print Pg Num", "Box Black"):
+            P.add_style(self.doc, n)
+        blue = self.doc.getStyleFamilies().getByName("ParagraphStyles").getByName("Box Blue")
+        line = C._border_line(10, 0x0000FF)
+        blue.TopBorder = line
+        self.assertEqual(C.set_legacy_style_borders(self.doc, 18), {"styles_updated": 3})
+        width = C.table_border_width_hmm(18)
+        styles = self.doc.getStyleFamilies().getByName("ParagraphStyles")
+        box = styles.getByName("Box Blue")
+        for side in ("Top", "Bottom", "Left", "Right"):
+            self.assertEqual(box.getPropertyValue(side + "Border").LineWidth, width)
+        self.assertEqual(box.TopBorder.Color, 0x0000FF)  # existing color kept
+        self.assertEqual(box.TopBorderDistance, round(2 * 2540 / 72))
+        self.assertEqual(box.LeftBorderDistance, round(4 * 2540 / 72))
+        pn = styles.getByName("Print Pg Num")
+        self.assertEqual(pn.TopBorder.LineWidth, width)
+        self.assertEqual(pn.BottomBorder.LineWidth, width)
+        self.assertEqual((pn.LeftBorder.LineStyle, pn.RightBorder.LineWidth), (32767, 0))
 
     def test_selected_text_size(self):
         P.fill(self.doc, ["hello world"])

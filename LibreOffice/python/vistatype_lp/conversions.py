@@ -838,6 +838,63 @@ def legacy_print_page_border_spec(base_font_size: float) -> dict[str, Any]:
     }
 
 
+def _border_line(width: int, color: int = 0x000000) -> Any:
+    import uno
+    line = uno.createUnoStruct("com.sun.star.table.BorderLine2")
+    line.LineStyle = 0  # SOLID
+    line.LineWidth = width
+    line.OuterLineWidth = width
+    line.InnerLineWidth = 0
+    line.LineDistance = 0
+    line.Color = color
+    return line
+
+
+def _no_border() -> Any:
+    import uno
+    line = uno.createUnoStruct("com.sun.star.table.BorderLine2")
+    line.LineStyle = 32767  # NONE
+    return line
+
+
+_BOX_STYLE_NAMES = ("Box Black", "Box Blue", "Box Orange", "Box Red", "Box Violet", "Box White")
+
+
+def set_legacy_style_borders(doc: Any, base_font_size: float) -> dict[str, int]:
+    """Apply the legacy box and Print Pg Num paragraph borders (Lp_Normalize_Styles).
+
+    The six ``Box`` styles get a solid line on all four sides at the legacy
+    tier width, with 2 pt (top) and 4 pt (other sides) distance to the text;
+    each style keeps the border color it already has. ``Print Pg Num`` gets a
+    top and bottom line and no left/right line. Missing styles are skipped.
+    """
+    box = legacy_box_paragraph_border_spec(base_font_size)
+    page = legacy_print_page_border_spec(base_font_size)
+    styles = doc.getStyleFamilies().getByName("ParagraphStyles")
+    updated = 0
+    for name in _BOX_STYLE_NAMES:
+        if not styles.hasByName(name):
+            continue
+        style = styles.getByName(name)
+        for side in box["sides"]:
+            try:
+                existing = style.getPropertyValue(side + "Border")
+                color = existing.Color if existing.LineWidth else 0x000000
+            except Exception:
+                color = 0x000000
+            style.setPropertyValue(side + "Border", _border_line(box["line_width_hmm"], color))
+            style.setPropertyValue(side + "BorderDistance", box["distance_%s_hmm" % side.lower()])
+        updated += 1
+    if styles.hasByName("Print Pg Num"):
+        style = styles.getByName("Print Pg Num")
+        for side in page["enabled_sides"]:
+            style.setPropertyValue(side + "Border", _border_line(page["line_width_hmm"]))
+        for side in page["disabled_sides"]:
+            style.setPropertyValue(side + "Border", _no_border())
+        updated += 1
+    return {"styles_updated": updated}
+
+
 def set_table_border_weights(doc: Any, base_font_size: float = 18) -> int:
     """Set table borders using the legacy VistaType base-font-size tiers.
 
@@ -867,27 +924,6 @@ def set_table_border_weights(doc: Any, base_font_size: float = 18) -> int:
         except Exception:
             continue
     return changed
-
-
-def _border_line(width: int) -> Any:
-    import uno
-    line = uno.createUnoStruct("com.sun.star.table.BorderLine2")
-    line.LineStyle = 0  # SOLID
-    line.LineWidth = width
-    line.OuterLineWidth = width
-    line.InnerLineWidth = 0
-    line.LineDistance = 0
-    line.Color = 0x000000
-    return line
-
-
-def _border_line(width: int) -> Any:
-    import uno
-    line = uno.createUnoStruct("com.sun.star.table.BorderLine2")
-    line.LineWidth = width
-    line.Color = 0x000000
-    line.LineStyle = 0
-    return line
 
 
 def resize_images_to_page(doc: Any, max_width_in: float = 6.9,
@@ -1460,6 +1496,7 @@ def run_large_print_conversion(doc: Any, base_font_size: float = 18,
             "headings": set_legacy_heading_styles(doc, base_font_size),
             "character_spacing": set_legacy_style_character_spacing(doc, base_font_size),
             "list_indents": set_legacy_list_paragraph_indents(doc, base_font_size),
+            "borders": set_legacy_style_borders(doc, base_font_size),
         }
     if clean_text:
         result["cleanup"] = cleanup_text_artifacts(doc)
