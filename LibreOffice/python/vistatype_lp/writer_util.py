@@ -19,6 +19,9 @@ from __future__ import annotations
 import re
 from typing import Any, Iterable, Iterator
 
+# Not a macro file: an empty tuple keeps these functions out of Tools > Macros. Run macros.py.
+g_exportedScripts = ()
+
 PARAGRAPH_BREAK = 0  # com.sun.star.text.ControlCharacter.PARAGRAPH_BREAK
 LINE_BREAK = 1  # com.sun.star.text.ControlCharacter.LINE_BREAK
 

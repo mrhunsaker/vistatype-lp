@@ -8,6 +8,18 @@ field must point at the entry below that records the fix.
 Rules for entries: say what changed, why, how it was verified, and what is still unverified.
 Work happens on branch `feature/libreoffice-port`; only files under `LibreOffice/` are edited.
 
+## 2026-12-24 — Internal functions no longer listed as macros
+
+### Fixed
+- Tools > Macros offered every function in every module. Running one, such as `apply_large_print` in
+  `large_print.py`, failed with "attempted relative import with no known parent package". The internal
+  modules now set `g_exportedScripts = ()`; only `macros.py` offers macros.
+- `docs/getting-started.md` gives install commands, the required folder name (`vistatype_lp`) and this error.
+
+### Verified / unverified
+- New `tests/test_macro_listing.py` reads the modules the way LibreOffice 24.2's script provider does.
+  The macro dialog itself has not been checked by eye, and this has not been run on 26.8 or Windows.
+
 ## 2026-12-24 — Default paragraph style on LibreOffice 26.8
 
 ### Fixed

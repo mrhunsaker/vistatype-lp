@@ -47,6 +47,7 @@ At the 2026-12-21 audit 0 of 28 checks passed while all 104 unit tests passed; a
 ## Test files
 
 - `test_conversions.py`, `test_large_print.py`: mock-based unit tests (no LibreOffice needed).
+- `test_macro_listing.py`: checks that only `macros.py` offers scripts in Tools > Macros.
 - `test_style_names.py`: checks that default-style lookups work when only API names are accepted.
 - `test_live.py`, `test_live_ports.py`: live tests against a headless LibreOffice (skipped without `soffice`/`uno`).
 - `test_live_macros.py`: runs the macros through the real Python script provider in a throw-away profile (needs the Python script provider: `libreoffice-script-provider-python` on Debian/Ubuntu; official LibreOffice builds under `/opt` are found beside the `soffice` on `PATH`).

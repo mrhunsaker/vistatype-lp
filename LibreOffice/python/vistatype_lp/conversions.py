@@ -19,6 +19,9 @@ from .writer_util import (
     pt_to_hmm, resolve_paragraph_style, selected_paragraphs, uno_constant,
 )
 
+# Not a macro file: an empty tuple keeps these functions out of Tools > Macros. Run macros.py.
+g_exportedScripts = ()
+
 
 # Mirrors the keep-list in Lp_Remove_All_Styles_Except_Lp_Styles (VBA).
 LP_STYLE_NAMES = {

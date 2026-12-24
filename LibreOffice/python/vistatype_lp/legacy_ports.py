@@ -19,6 +19,9 @@ from .writer_util import (
     selected_paragraphs, uno_constant,
 )
 
+# Not a macro file: an empty tuple keeps these functions out of Tools > Macros. Run macros.py.
+g_exportedScripts = ()
+
 RED = 0xFF0000
 BLACK = 0x000000
 WHITE = 0xFFFFFF

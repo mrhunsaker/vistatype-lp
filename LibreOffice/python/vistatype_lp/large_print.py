@@ -10,6 +10,9 @@ from typing import Any
 
 from .writer_util import pt_to_hmm, resolve_paragraph_style, uno_constant
 
+# Not a macro file: an empty tuple keeps these functions out of Tools > Macros. Run macros.py.
+g_exportedScripts = ()
+
 @dataclass(frozen=True)
 class PagePreset:
     name: str

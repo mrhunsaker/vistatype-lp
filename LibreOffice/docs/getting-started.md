@@ -10,6 +10,19 @@ The current source package is in `python/vistatype_lp`. Extension packaging is n
 
 Copy the whole `vistatype_lp` folder into your user profile's `Scripts/python` directory (Tools > Options > LibreOffice > Paths shows the profile; on Linux `~/.config/libreoffice/4/user/Scripts/python/`). The Python script provider must be installed (`libreoffice-script-provider-python` on Debian/Ubuntu). The macros then appear under Tools > Macros > Run Macro > My Macros > vistatype_lp > macros. This route is tested against LibreOffice's real Python script provider (`tests/test_live_macros.py`). Each macro is one Undo step, but Writer discards its undo history when styles change, so a full conversion cannot be undone: save a copy first.
 
+On Linux, close LibreOffice and run this from the `LibreOffice` directory to install or update:
+
+```bash
+dest="$HOME/.config/libreoffice/4/user/Scripts/python"
+mkdir -p "$dest"
+rm -rf "$dest/vistatype_lp" "$dest/vistatype-lp"
+cp -r python/vistatype_lp "$dest/"
+```
+
+The folder must be named `vistatype_lp` (underscore). Run macros only from `macros`; the other files are
+internal and offer no macros. An error such as "attempted relative import with no known parent package"
+means an internal file was run directly: reinstall as above.
+
 ## Run unit tests
 
 From the `LibreOffice` directory:
