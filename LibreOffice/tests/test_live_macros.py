@@ -14,9 +14,19 @@ import tempfile
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PROVIDER = os.path.exists("/usr/lib/libreoffice/program/pythonscript.py") or any(
-    os.path.exists(os.path.join(base, "program", "pythonscript.py"))
-    for base in ("/opt/libreoffice", "C:/Program Files/LibreOffice") if base)
+
+
+def _has_script_provider():
+    """Look beside the soffice on PATH too (e.g. /opt/libreoffice26.8/program)."""
+    soffice = shutil.which("soffice")
+    folders = ["/usr/lib/libreoffice/program", "/opt/libreoffice/program",
+               "C:/Program Files/LibreOffice/program"]
+    if soffice:
+        folders.append(os.path.dirname(os.path.realpath(soffice)))
+    return any(os.path.exists(os.path.join(folder, "pythonscript.py")) for folder in folders)
+
+
+PROVIDER = _has_script_provider()
 try:
     import uno
     HAVE = shutil.which("soffice") is not None and PROVIDER

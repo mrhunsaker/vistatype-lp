@@ -46,14 +46,13 @@ Designed for the Python interpreter bundled with a current LibreOffice installat
 
 From this directory run:
 
-    PYTHONPATH=python python -m unittest discover -s tests -v
+    python3 -m unittest discover -s tests -v
 
 On Windows PowerShell:
 
-    $env:PYTHONPATH = "python"
     python -m unittest discover -s tests -v
 
-These tests validate pure helpers only. Actual Writer behavior must also be tested inside LibreOffice on Windows and Linux.
+The live tests run against a headless LibreOffice and are skipped when `uno` or `soffice` is missing. Behavior must still be tested on both Windows and Linux.
 
 ## Known limitations
 

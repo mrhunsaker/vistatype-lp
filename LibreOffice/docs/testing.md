@@ -2,10 +2,10 @@
 
 ## Unit tests
 
-Run the test suite from `LibreOffice/`:
+Run the test suite from `LibreOffice/` (from the repository root, use `-s LibreOffice/tests`). No `PYTHONPATH` setting is needed; each test module adds `python/` itself:
 
 ```bash
-PYTHONPATH=python python -m unittest discover -s tests -v
+python3 -m unittest discover -s tests -v
 ```
 
 Pure helpers should cover deterministic transformation rules, invalid inputs, boundary cases, and preservation of non-target text. Mocked adapters should cover call order, preflight checks, and rollback attempts.
@@ -44,7 +44,7 @@ At the 2026-12-21 audit 0 of 28 checks passed while all 104 unit tests passed; a
 
 - `test_conversions.py`, `test_large_print.py`: mock-based unit tests (no LibreOffice needed).
 - `test_live.py`, `test_live_ports.py`: live tests against a headless LibreOffice (skipped without `soffice`/`uno`).
-- `test_live_macros.py`: runs the macros through the real Python script provider in a throw-away profile (needs `libreoffice-script-provider-python`).
+- `test_live_macros.py`: runs the macros through the real Python script provider in a throw-away profile (needs the Python script provider: `libreoffice-script-provider-python` on Debian/Ubuntu; official LibreOffice builds under `/opt` are found beside the `soffice` on `PATH`).
 - `ci/libreoffice-live-tests.yml`: proposed GitHub Actions job; copy it to `.github/workflows/` to enable it.
 
 ## Status vocabulary

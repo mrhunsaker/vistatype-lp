@@ -15,13 +15,12 @@ Copy the whole `vistatype_lp` folder into your user profile's `Scripts/python` d
 From the `LibreOffice` directory:
 
 ```bash
-PYTHONPATH=python python -m unittest discover -s tests -v
+python3 -m unittest discover -s tests -v
 ```
 
 On Windows PowerShell:
 
 ```powershell
-$env:PYTHONPATH = "python"
 python -m unittest discover -s tests -v
 ```
 

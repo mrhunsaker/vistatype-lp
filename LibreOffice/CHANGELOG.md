@@ -8,6 +8,18 @@ field must point at the entry below that records the fix.
 Rules for entries: say what changed, why, how it was verified, and what is still unverified.
 Work happens on branch `feature/libreoffice-port`; only files under `LibreOffice/` are edited.
 
+## 2026-12-24 — Test discovery and macro-test detection
+
+### Fixed
+- `test_conversions.py` and `test_large_print.py` failed to import `vistatype_lp` unless `PYTHONPATH=python`
+  was set. Both now add `python/` to the import path, as the live tests already did.
+- `test_live_macros.py` was skipped on official LibreOffice builds (for example `/opt/libreoffice26.8`)
+  because it looked for `pythonscript.py` only in fixed folders. It now also looks beside `soffice`.
+- `README.md`, `docs/testing.md` and `docs/getting-started.md` show the simpler test command.
+
+### Verified / unverified
+- Verified on Linux with LibreOffice 24.2.7. Not yet run on 26.8 or Windows.
+
 ## 2026-12-22 — Finish pass: macros, borders, CI proposal, plan references
 
 Commit `70bbd43`. 130 tests pass (new: `tests/test_live_macros.py`), 29/29 audit checks, ruff clean, docs build clean.
