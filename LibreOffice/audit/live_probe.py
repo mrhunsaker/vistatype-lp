@@ -24,8 +24,10 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -57,7 +59,7 @@ def connect(port):
         "com.sun.star.bridge.UnoUrlResolver", local)
     url = "uno:socket,host=localhost,port=%d;urp;StarOffice.ComponentContext" % port
     last = None
-    for _ in range(40):
+    for _ in range(240):  # a cold CI runner needs up to a minute to create its first profile
         try:
             ctx = resolver.resolve(url)
             return ctx.ServiceManager.createInstanceWithContext(
@@ -76,6 +78,34 @@ def _pv(name, value):
 
 class Ctx:
     desktop = None
+
+
+def start_soffice(port):
+    """Start a headless soffice with its own throw-away profile (never the user's profile).
+
+    A private profile also avoids the single-instance hand-off: a second soffice
+    using the same profile joins the first one and exits.
+    """
+    profile = tempfile.mkdtemp(prefix="vt_profile_")
+    proc = subprocess.Popen(
+        ["soffice", "--headless", "--invisible", "--norestore", "--nologo",
+         "-env:UserInstallation=" + uno.systemPathToFileUrl(profile),
+         "--accept=socket,host=localhost,port=%d;urp;" % port],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return proc, profile
+
+
+def stop_soffice(proc, profile):
+    """Terminate the instance, wait for it to exit and delete its profile."""
+    try:
+        Ctx.desktop.terminate()
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        proc.wait(timeout=30)
+    except Exception:  # noqa: BLE001
+        proc.kill()
+    shutil.rmtree(profile, ignore_errors=True)
 
 
 def new_doc():
@@ -473,13 +503,10 @@ def main():
     ap.add_argument("--json", help="write results to this file")
     args = ap.parse_args()
 
-    proc = None
+    proc = profile = None
     port = args.port or 2002
     if not args.port:
-        proc = subprocess.Popen(
-            ["soffice", "--headless", "--invisible", "--norestore", "--nologo",
-             "--accept=socket,host=localhost,port=%d;urp;" % port],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        proc, profile = start_soffice(port)
     results = []
     try:
         Ctx.desktop = connect(port)
@@ -500,10 +527,7 @@ def main():
             print("%-8s %s  %s\n         %s" % (cid, "PASS" if ok else "FAIL", title, detail))
     finally:
         if proc:
-            try:
-                Ctx.desktop.terminate()
-            except Exception:  # noqa: BLE001
-                proc.terminate()
+            stop_soffice(proc, profile)
     passed = sum(r["pass"] for r in results)
     print("\n%d/%d checks pass" % (passed, len(results)))
     if args.json:

@@ -347,30 +347,85 @@ def validate_dollar_pg(doc: Any) -> dict[str, Any]:
     return report
 
 
-def autotag_page_numbers(doc: Any) -> list[dict[str, Any]]:
-    """Port (conservative) of Lp_AutoTag_Page_Numbers.
+# Whole-paragraph shapes of a reference page number, in the order of the
+# wildcard replacements in Lp_AutoTag_Page_Numbers. The macro's patterns for
+# "number-number" style ranges are written with ^045 (hyphen); four of its
+# patterns (digits, letters+digits, letters, letters+digits+letters pairs) lack
+# the hyphen their comments describe, which would tag any single word, so they
+# are ported in their documented hyphenated form (see legacy_vba_defects).
+_PAGE_TOKEN_PATTERNS = tuple(re.compile(pattern + r"\Z") for pattern in (
+    r"[0-9]+",
+    r"[0-9]+-[0-9]+",
+    r"[A-Za-z]+[0-9]+",
+    r"[A-Za-z]+[0-9]+-[A-Za-z]+[0-9]+",
+    r"[A-Za-z]+-[A-Za-z]+",
+    r"[A-Za-z]+[0-9]+[A-Za-z]+",
+    r"[0-9]+[A-Za-z]+",
+    r"[0-9]+[A-Za-z]+-[0-9]+[A-Za-z]+",
+    r"[A-Za-z]+[0-9]+[A-Za-z]+-[A-Za-z]+[0-9]+[A-Za-z]+",
+))
 
-    Paragraphs that are, in their entirety, a recognized reference-page
-    number token (for example ``12`` or ``iv``) are prefixed with a red
-    ``$pg``; publisher markers (``$pn``, ``ppn``) are normalized to ``$pg``.
-    The Word macro's graphics/table special cases are not reproduced, so the
-    list of tagged paragraphs is returned for review.
+
+def is_autotag_page_token(value: str) -> bool:
+    """Is the whole paragraph a reference-page token the AutoTag macro recognizes?"""
+    return any(pattern.match(value) for pattern in _PAGE_TOKEN_PATTERNS)
+
+
+def is_roman_page_paragraph(value: str) -> bool:
+    """Roman-numeral paragraph test of the macro (<= 10 characters, trimmed, case-insensitive)."""
+    from .conversions import _is_plausible_roman_page
+
+    trimmed = value.strip()
+    if not trimmed or len(value) > 10:
+        return False
+    return _is_plausible_roman_page(trimmed.upper())
+
+
+def autotag_page_numbers(doc: Any, validate: bool = False) -> dict[str, Any]:
+    """Port of Lp_AutoTag_Page_Numbers.
+
+    In the macro's order: spaces at paragraph edges and hyphen errors are fixed,
+    publisher codes ``$pn``, ``$ppn``, ``ppn`` become ``$pg`` and a paragraph
+    starting ``pn<digits>`` becomes ``$pg<digits>``. Then every body paragraph
+    that is entirely a Roman numeral, or entirely one of the arabic/letter page
+    shapes in ``_PAGE_TOKEN_PATTERNS``, gets ``$pg`` in front, and all tags are
+    colored red. Paragraphs already starting ``$pg`` are skipped. Returns the
+    counts, and with ``validate`` also the ``validate_dollar_pg`` report. The
+    macro's temporary paragraphs around inline images are not needed (they
+    prevent matches next to images and are removed again by the macro).
     """
-    from .conversions import is_reference_page_candidate, normalize_publisher_page_markers
+    from .conversions import (
+        _replace_all, fix_paragraph_space_errors, normalize_legacy_hyphens,
+    )
 
-    tagged = []
+    fix_paragraph_space_errors(doc)
+    normalize_legacy_hyphens(doc)
+    normalized = _replace_all(doc, "$pn", "$pg", regex=False)
+    normalized += _replace_all(doc, "$ppn", "$pg", regex=False)
+    normalized += _replace_all(doc, "ppn", "$pg", regex=False)
+    text = doc.getText()
+    tagged = 0
     for paragraph in list(body_paragraphs(doc)):
         value = paragraph.getString()
-        normalized = normalize_publisher_page_markers(value)
-        if normalized != value:
-            paragraph.setString(normalized)
-            value = normalized
-        if value.startswith("$pg"):
+        if re.match(r"pn[0-9]+", value):
+            cursor = text.createTextCursorByRange(paragraph.getStart())
+            cursor.goRight(2, True)
+            cursor.setString("$pg")
+            normalized += 1
             continue
-        if value.strip() and is_reference_page_candidate(value.strip()):
-            manual_tag_with_dollar_pg(paragraph)
-            tagged.append({"text": value.strip()})
-    return tagged
+        if value.startswith("$pg") or not value:
+            continue
+        if is_roman_page_paragraph(value) or is_autotag_page_token(value):
+            text.insertString(text.createTextCursorByRange(paragraph.getStart()), "$pg", False)
+            tagged += 1
+    color_dollar_pg_red(doc)
+    result: dict[str, Any] = {
+        "tagged": tagged, "normalized": normalized,
+        "tag_paragraphs": sum(1 for p in body_paragraphs(doc) if "$pg" in p.getString()),
+    }
+    if validate:
+        result["validation"] = validate_dollar_pg(doc)
+    return result
 
 
 def remove_empty_paragraphs_before_tables(doc: Any) -> int:
@@ -1281,3 +1336,165 @@ def convert_rc_table_to_list(doc: Any, table: Any, delimiter: str = " ",
     prefixes = {c: headers[c] + delimiter for c in range(cols) if headers[c]}
     records = _collect_cell_records(doc, table, first_row=1, prefixes=prefixes)
     return _table_to_paragraphs(doc, table, records, "list" if transcriber_note else None)
+
+
+# --------------------------------------------- template attach workflow --
+def default_lp_template_url() -> str:
+    """Where Word looks for ``LargePrintTemplate.dotx``: the user's template folder.
+
+    Writer's equivalent is ``LargePrintTemplate.ott`` in the user template
+    directory (``Tools > Options > Paths > Templates``, writable entry).
+    """
+    import uno
+
+    ctx = uno.getComponentContext()
+    settings = ctx.ServiceManager.createInstanceWithContext("com.sun.star.util.PathSettings", ctx)
+    writable = settings.getPropertyValue("Template_writable")
+    return writable.rstrip("/") + "/LargePrintTemplate.ott"
+
+
+def set_document_font(doc: Any, font_name: str = "Tahoma", size: float | None = None) -> int:
+    """Set the whole document's font (the "Converting document font to Tahoma" step).
+
+    The name is applied directly to all text. The size is applied to everything
+    except headings, title and TOC paragraphs, so the heading sizes of the
+    legacy tiers are not flattened to the body size (the Word macro sets the
+    size on the whole story). Returns the number of paragraphs changed.
+    """
+    changed = 0
+    for paragraph in list(iter_paragraphs(doc)):
+        whole = paragraph.getText().createTextCursorByRange(paragraph.getStart())
+        whole.gotoEndOfParagraph(True)
+        if not _set(whole, "CharFontName", font_name):
+            continue
+        style = str(_prop(paragraph, "ParaStyleName", ""))
+        keeps_size = style.startswith(("Heading", "Title", "Contents", "Subtitle"))
+        if size is not None and not keeps_size:
+            _set(whole, "CharHeight", float(size))
+        changed += 1
+    return changed
+
+
+def apply_page_setup(doc: Any, top: float = 1.0, bottom: float = 1.0, left: float = 1.0,
+                     right: float = 1.0, page_width: float = 8.5, page_height: float = 11.0,
+                     landscape: bool = False, mirror_margins: bool = False,
+                     gutter: float = 0.0, media: str | None = None) -> dict[str, int]:
+    """Page setup of Lp_Attach_The_Template (all dimensions in inches).
+
+    Every page style gets the margins, orientation (landscape swaps width and
+    height, orientation is set before size as in the macro), size, optional
+    mirrored margins with gutter, and no page background fill. ``media`` and the
+    gutter size are written as document variables ``Media`` and ``GutterSize``.
+    The macro's zero header/footer distance has no direct Writer counterpart
+    and is not applied.
+    """
+    import uno
+
+    def hmm(inches: float) -> int:
+        return round(float(inches) * 2540)
+
+    width, height = (page_height, page_width) if landscape and page_width < page_height else (page_width, page_height)
+    styles = doc.getStyleFamilies().getByName("PageStyles")
+    changed = 0
+    for name in styles.getElementNames():
+        style = styles.getByName(name)
+        _set(style, "IsLandscape", bool(landscape))
+        _set(style, "Width", hmm(width))
+        _set(style, "Height", hmm(height))
+        _set(style, "TopMargin", hmm(top))
+        _set(style, "BottomMargin", hmm(bottom))
+        _set(style, "LeftMargin", hmm(left))
+        _set(style, "RightMargin", hmm(right))
+        layout = "MIRRORED" if mirror_margins else "ALL"
+        _set(style, "PageStyleLayout", uno.Enum("com.sun.star.style.PageStyleLayout", layout))
+        _set(style, "GutterMargin", hmm(gutter) if mirror_margins else 0)
+        _set(style, "BackTransparent", True)
+        changed += 1
+    if media is not None:
+        write_document_variable(doc, "Media", str(media))
+    if mirror_margins:
+        write_document_variable(doc, "GutterSize", str(gutter))
+    return {"page_styles": changed}
+
+
+def refresh_document(doc: Any) -> dict[str, int]:
+    """Repaginate and update fields and indexes (the macro's last stabilizing steps)."""
+    result = {"fields": 0, "indexes": 0}
+    try:
+        doc.getTextFields().refresh()
+        result["fields"] = 1
+    except Exception:
+        pass
+    try:
+        indexes = doc.getDocumentIndexes()
+        for i in range(indexes.getCount()):
+            indexes.getByIndex(i).update()
+            result["indexes"] += 1
+    except Exception:
+        pass
+    return result
+
+
+def attach_template_and_convert(doc: Any, template_url: str | None = None,
+                                base_font_size: float = 18, already_lp: bool = False,
+                                font_name: str = "Tahoma", **page: Any) -> dict[str, Any]:
+    """Port of Lp_Attach_The_Template: the whole template-attach conversion workflow.
+
+    In the macro's order: (unless ``already_lp``) fix common file errors; load
+    the VistaType template's styles (raises ``FileNotFoundError`` when the
+    template file does not exist, as the macro stops with a message), then
+    remove every custom style that is not a VistaType style; set the document
+    font; page setup from ``**page`` (see ``apply_page_setup``); (unless
+    ``already_lp``) table borders, collapse blank paragraphs, ABBYY style fix;
+    images inline and fitted to the page; legacy style tiers (headings, spacing,
+    indents, borders); TOC and Print Pg Num tab stops; large-print display; field
+    and index refresh. Word-only steps are not reproduced: the "Yellow on White
+    Paper Table" table style (tables get the border weights instead), the
+    Prodnote style visibility, Save As and undo clearing (Writer drops undo
+    history itself when styles change).
+    """
+    import os
+    import uno
+    from . import conversions as C
+
+    url = template_url or default_lp_template_url()
+    path = uno.fileUrlToSystemPath(url)
+    if not os.path.exists(path):
+        raise FileNotFoundError("Cannot continue: the template file %s does not exist." % path)
+    steps: dict[str, Any] = {}
+    if not already_lp:
+        steps["cleanup"] = C.cleanup_text_artifacts(doc)
+    attach_lp_template(doc, url)
+    steps["styles_removed"] = C.remove_unused_custom_styles(doc)
+    steps["font"] = set_document_font(doc, font_name, base_font_size)
+    steps["page"] = apply_page_setup(doc, **page)
+    if not already_lp:
+        steps["table_borders"] = C.set_table_border_weights(doc, base_font_size)
+        steps["blank_paragraphs"] = collapse_blank_paragraphs_for_attach(doc)
+        steps["abbyy"] = C.fix_abbyy_text_and_headers(doc)
+    steps["images_inline"] = C.set_images_inline(doc)
+    steps["images_resized"] = C.resize_images_to_page(
+        doc, max(1.0, page.get("page_width", 8.5) - page.get("left", 1.0) - page.get("right", 1.0)),
+        max(1.0, page.get("page_height", 11.0) - page.get("top", 1.0) - page.get("bottom", 1.0)))
+    if float(base_font_size) in C._LEGACY_TIERS:
+        steps["legacy_styles"] = {
+            "unified_sizes": C.set_legacy_unified_style_font_sizes(doc, base_font_size),
+            "headings": C.set_legacy_heading_styles(doc, base_font_size),
+            "character_spacing": C.set_legacy_style_character_spacing(doc, base_font_size),
+            "list_indents": C.set_legacy_list_paragraph_indents(doc, base_font_size),
+            "borders": C.set_legacy_style_borders(doc, base_font_size),
+        }
+    steps["tab_stops"] = set_toc_and_print_page_num_tab_stops(doc, _first_page_style(doc))
+    steps["display"] = set_display_for_large_print(doc)
+    steps["refresh"] = refresh_document(doc)
+    return steps
+
+
+def collapse_blank_paragraphs_for_attach(doc: Any) -> int:
+    from .conversions import collapse_blank_paragraphs
+    return collapse_blank_paragraphs(doc)
+
+
+def _first_page_style(doc: Any) -> str:
+    styles = doc.getStyleFamilies().getByName("PageStyles")
+    return "Standard" if styles.hasByName("Standard") else styles.getElementNames()[0]

@@ -1,8 +1,5 @@
-# Proposed GitHub Actions workflow for the live LibreOffice tests (BUG-028).
-#
-# It lives here, not in .github/workflows, because edits outside the LibreOffice/
-# folder were not part of this work. To enable it, copy this file to
-# .github/workflows/libreoffice-live-tests.yml in the repository root.
+# Live LibreOffice tests (BUG-028). Installs LibreOffice Writer, pyuno and the Python script
+# provider, then runs every test, the audit probes and the remediation-file check.
 name: LibreOffice live tests
 
 on:
@@ -15,6 +12,9 @@ on:
     paths:
       - "LibreOffice/**"
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   live:

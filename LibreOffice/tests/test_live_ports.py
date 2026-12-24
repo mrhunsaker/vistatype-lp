@@ -6,8 +6,6 @@ import os
 import tempfile
 import unittest
 
-import subprocess
-
 from test_live import HAVE_UNO
 
 if HAVE_UNO:
@@ -30,18 +28,12 @@ class LivePortTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.proc = subprocess.Popen(
-            ["soffice", "--headless", "--invisible", "--norestore", "--nologo",
-             "--accept=socket,host=localhost,port=%d;urp;" % cls.PORT],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        cls.proc, cls.profile = P.start_soffice(cls.PORT)
         P.Ctx.desktop = P.connect(cls.PORT)
 
     @classmethod
     def tearDownClass(cls):
-        try:
-            P.Ctx.desktop.terminate()
-        except Exception:
-            cls.proc.terminate()
+        P.stop_soffice(cls.proc, cls.profile)
 
     def setUp(self):
         self.doc = P.new_doc()
@@ -156,10 +148,62 @@ class LivePortTests(unittest.TestCase):
         self.assertEqual(report["tag_paragraphs"], 0)
 
     def test_autotag(self):
-        P.fill(self.doc, ["12", "ordinary text", "iv"])
-        tagged = LP.autotag_page_numbers(self.doc)
-        self.assertEqual(len(tagged), 2)
-        self.assertEqual(P.para_texts(self.doc), ["$pg12", "ordinary text", "$pgiv"])
+        P.fill(self.doc, ["12", "ordinary text", "iv", "Chapter", "3-4", "A12", "pn7", "$pn9", "Mix", "  ", "$pg5"])
+        r = LP.autotag_page_numbers(self.doc)
+        self.assertEqual(P.para_texts(self.doc), [
+            "$pg12", "ordinary text", "$pgiv", "Chapter", "$pg3-4", "$pgA12", "$pg7", "$pg9",
+            "Mix", "  ", "$pg5"][:9] + ["", "$pg5"])  # blank-only paragraph loses its spaces
+        self.assertEqual(r["tagged"], 4)
+        self.assertEqual(r["normalized"], 2)
+        self.assertEqual(r["tag_paragraphs"], 7)
+        self.assertEqual(self.cursor_at(0, 3).CharColor, 0xFF0000)
+        self.assertEqual(LP.autotag_page_numbers(self.doc)["tagged"], 0)  # idempotent
+        self.assertIn("validation", LP.autotag_page_numbers(self.doc, validate=True))
+
+    def test_attach_template_workflow(self):
+        src = P.new_doc()
+        try:
+            P.add_style(src, "Box Black")
+            path = os.path.join(tempfile.gettempdir(), "vt_attach_template.ott")
+            src.storeToURL(uno.systemPathToFileUrl(path), (P._pv("FilterName", "writer8_template"),))
+        finally:
+            src.close(True)
+        url = uno.systemPathToFileUrl(path)
+        P.add_style(self.doc, "Foo Custom")
+        P.fill(self.doc, ["Title", "body  text", "more"])
+        P.body(self.doc)[0].setPropertyValue("ParaStyleName", "Heading 1")
+        P.body(self.doc)[1].setPropertyValue("ParaStyleName", "Foo Custom")
+        P.add_table(self.doc, [["a", "b"]])
+        steps = LP.attach_template_and_convert(
+            self.doc, url, 18, top=1, bottom=1, left=1.5, right=1.25, page_width=8.5,
+            page_height=11, landscape=True, mirror_margins=True, gutter=0.5, media="Large Print")
+        styles = self.doc.getStyleFamilies().getByName("ParagraphStyles")
+        self.assertTrue(styles.hasByName("Box Black"))
+        self.assertFalse(styles.hasByName("Foo Custom"))
+        self.assertEqual(P.para_texts(self.doc)[1], "body text")
+        paragraph = P.body(self.doc)[1]
+        cursor = self.doc.getText().createTextCursorByRange(paragraph.getStart())
+        cursor.goRight(2, True)
+        self.assertEqual((cursor.CharFontName, cursor.CharHeight), ("Tahoma", 18.0))
+        self.assertEqual(styles.getByName("Heading 1").CharHeight, 28)  # legacy tier kept
+        page = self.doc.getStyleFamilies().getByName("PageStyles").getByName("Standard")
+        self.assertTrue(page.IsLandscape)
+        self.assertAlmostEqual(page.Width, 27940, delta=2)
+        self.assertAlmostEqual(page.Height, 21590, delta=2)
+        self.assertAlmostEqual(page.LeftMargin, 3810, delta=2)
+        self.assertAlmostEqual(page.RightMargin, 3175, delta=2)
+        self.assertEqual(page.PageStyleLayout.value, "MIRRORED")
+        self.assertEqual(LP.read_document_variable(self.doc, "Media"), "Large Print")
+        self.assertEqual(LP.read_document_variable(self.doc, "GutterSize"), "0.5")
+        self.assertEqual(LP.read_document_variable(self.doc, "LpTemplatePath"), url)
+        self.assertEqual(self.doc.getTextTables().getByIndex(0).TableBorder2.TopLine.LineWidth,
+                         C.table_border_width_hmm(18))
+        self.assertIn("tab_stops", steps)
+
+    def test_attach_template_missing_file(self):
+        with self.assertRaises(FileNotFoundError):
+            LP.attach_template_and_convert(self.doc, uno.systemPathToFileUrl("/nonexistent/x.ott"))
+        self.assertFalse(LP.is_lp_template_attached(self.doc))
 
     def test_tables_neighbours(self):
         P.fill(self.doc, ["a", "", "", "b"])

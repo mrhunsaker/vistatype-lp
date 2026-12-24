@@ -12,7 +12,6 @@ import base64
 import importlib.util
 import os
 import shutil
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -45,10 +44,7 @@ class LiveWriterTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.proc = subprocess.Popen(
-            ["soffice", "--headless", "--invisible", "--norestore", "--nologo",
-             "--accept=socket,host=localhost,port=%d;urp;" % PORT],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        cls.proc, cls.profile = P.start_soffice(PORT)
         P.Ctx.desktop = P.connect(PORT)
         cls.png = os.path.join(tempfile.gettempdir(), "vt_live.png")
         with open(cls.png, "wb") as fh:
@@ -56,10 +52,7 @@ class LiveWriterTests(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls):
-        try:
-            P.Ctx.desktop.terminate()
-        except Exception:
-            cls.proc.terminate()
+        P.stop_soffice(cls.proc, cls.profile)
 
     def setUp(self):
         self.doc = P.new_doc()

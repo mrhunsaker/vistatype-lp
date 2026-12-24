@@ -45,7 +45,7 @@ class MacroLoadingTests(unittest.TestCase):
         resolver = local.ServiceManager.createInstanceWithContext(
             "com.sun.star.bridge.UnoUrlResolver", local)
         import time
-        for _ in range(80):
+        for _ in range(240):
             try:
                 cls.ctx = resolver.resolve(
                     "uno:socket,host=localhost,port=%d;urp;StarOffice.ComponentContext" % PORT)
@@ -62,7 +62,11 @@ class MacroLoadingTests(unittest.TestCase):
         try:
             cls.desktop.terminate()
         except Exception:
-            cls.proc.terminate()
+            pass
+        try:
+            cls.proc.wait(timeout=30)
+        except Exception:
+            cls.proc.kill()
         shutil.rmtree(cls.profile, ignore_errors=True)
 
     def run_macro(self, doc, name):
