@@ -20,7 +20,7 @@ Work happens on branch `feature/libreoffice-port`; only files under `LibreOffice
 
 ### Verified / unverified
 - New `tests/test_style_names.py` uses a style family that rejects the UI name. Full suite verified on
-  Linux with LibreOffice 24.2.7. Not yet run on 26.8 or Windows.
+  Linux with LibreOffice 24.2.7 and 26.8 (135 tests, none skipped). Not yet run on Windows.
 
 ## 2026-12-24 — Test discovery and macro-test detection
 
@@ -32,7 +32,8 @@ Work happens on branch `feature/libreoffice-port`; only files under `LibreOffice
 - `README.md`, `docs/testing.md` and `docs/getting-started.md` show the simpler test command.
 
 ### Verified / unverified
-- Verified on Linux with LibreOffice 24.2.7. Not yet run on 26.8 or Windows.
+- Verified on Linux with LibreOffice 24.2.7 and 26.8 (26.8 run 2026-12-24: 135 tests pass, none skipped).
+  Not yet run on Windows.
 
 ## 2026-12-22 — Finish pass: macros, borders, CI proposal, plan references
 
