@@ -334,7 +334,7 @@ class LiveWriterTests(unittest.TestCase):
         self.add_graphic("AT_PARAGRAPH")
         result = C.run_large_print_conversion(self.doc, 18, paragraph_spacing_pt=6)
         styles = self.doc.getStyleFamilies().getByName("ParagraphStyles")
-        default = styles.getByName("Default Paragraph Style")
+        default = styles.getByName("Standard")
         self.assertEqual(default.CharHeight, 18)
         self.assertEqual(default.ParaLineSpacing.Mode, 0)
         self.assertEqual(default.ParaLineSpacing.Height, 120)

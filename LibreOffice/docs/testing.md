@@ -10,6 +10,10 @@ python3 -m unittest discover -s tests -v
 
 Pure helpers should cover deterministic transformation rules, invalid inputs, boundary cases, and preservation of non-target text. Mocked adapters should cover call order, preflight checks, and rollback attempts.
 
+## Style names
+
+Use API (programmatic) style names in code and tests: the default paragraph style is `Standard`, not the UI name `Default Paragraph Style`, which LibreOffice 26.8 rejects. Resolve Word names with `resolve_paragraph_style`.
+
 ## Live UNO integration tests
 
 A passing unit test is not evidence that Writer properties or cursor operations behave correctly. Integration tests must execute inside a real LibreOffice process.
@@ -43,6 +47,7 @@ At the 2026-12-21 audit 0 of 28 checks passed while all 104 unit tests passed; a
 ## Test files
 
 - `test_conversions.py`, `test_large_print.py`: mock-based unit tests (no LibreOffice needed).
+- `test_style_names.py`: checks that default-style lookups work when only API names are accepted.
 - `test_live.py`, `test_live_ports.py`: live tests against a headless LibreOffice (skipped without `soffice`/`uno`).
 - `test_live_macros.py`: runs the macros through the real Python script provider in a throw-away profile (needs the Python script provider: `libreoffice-script-provider-python` on Debian/Ubuntu; official LibreOffice builds under `/opt` are found beside the `soffice` on `PATH`).
 - `ci/libreoffice-live-tests.yml`: proposed GitHub Actions job; copy it to `.github/workflows/` to enable it.

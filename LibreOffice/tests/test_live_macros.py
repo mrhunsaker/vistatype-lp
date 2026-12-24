@@ -92,7 +92,7 @@ class MacroLoadingTests(unittest.TestCase):
             self.assertIn("default_font_size", str(info))
             self.run_macro(doc, "ApplyLargePrint18pt")
             default = doc.getStyleFamilies().getByName("ParagraphStyles").getByName(
-                "Default Paragraph Style")
+                "Standard")
             self.assertEqual(default.CharHeight, 18.0)
             self.assertEqual(doc.getText().getString(), "hello world")
             # Styles were changed, and Writer drops its undo history when that happens.

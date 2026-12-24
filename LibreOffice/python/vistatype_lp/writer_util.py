@@ -22,7 +22,9 @@ from typing import Any, Iterable, Iterator
 PARAGRAPH_BREAK = 0  # com.sun.star.text.ControlCharacter.PARAGRAPH_BREAK
 LINE_BREAK = 1  # com.sun.star.text.ControlCharacter.LINE_BREAK
 
-DEFAULT_PARAGRAPH_STYLE = "Default Paragraph Style"
+# Programmatic (API) name. "Default Paragraph Style" is only the name shown in the
+# UI: LibreOffice 24.2 also accepts it in getByName, 26.8 does not.
+DEFAULT_PARAGRAPH_STYLE = "Standard"
 
 
 def pt_to_hmm(points: float) -> int:
@@ -51,7 +53,7 @@ def resolve_paragraph_style(doc: Any, name: str) -> str | None:
     candidates = [name]
     key = name.strip().lower()
     if key in ("normal", "default", "standard", "default paragraph style"):
-        candidates += [DEFAULT_PARAGRAPH_STYLE, "Standard"]
+        candidates = [DEFAULT_PARAGRAPH_STYLE, name, "Default Paragraph Style"]
     elif key in ("text body", "body text"):
         candidates += ["Text body", "Body Text"]
     else:

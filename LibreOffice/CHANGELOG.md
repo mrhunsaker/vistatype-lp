@@ -8,6 +8,20 @@ field must point at the entry below that records the fix.
 Rules for entries: say what changed, why, how it was verified, and what is still unverified.
 Work happens on branch `feature/libreoffice-port`; only files under `LibreOffice/` are edited.
 
+## 2026-12-24 — Default paragraph style on LibreOffice 26.8
+
+### Fixed
+- LibreOffice 26.8 raises `NoSuchElementException` for `getByName("Default Paragraph Style")`, which is the
+  UI name; the API name is `Standard` (24.2 accepts both). `inspect_document` (and so the
+  `InspectLargePrintSettings` macro) used the UI name directly, and `set_legacy_style_character_spacing`
+  would silently skip the default style. Both now go through `resolve_paragraph_style`, which tries
+  `Standard` first.
+- `test_full_pipeline` and the macro test look up `Standard`.
+
+### Verified / unverified
+- New `tests/test_style_names.py` uses a style family that rejects the UI name. Full suite verified on
+  Linux with LibreOffice 24.2.7. Not yet run on 26.8 or Windows.
+
 ## 2026-12-24 — Test discovery and macro-test detection
 
 ### Fixed

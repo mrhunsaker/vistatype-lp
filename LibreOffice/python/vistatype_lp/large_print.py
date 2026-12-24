@@ -99,7 +99,7 @@ def apply_large_print(doc: Any, font_size: float = 18, page_preset: str = "lette
 
 def inspect_document(doc: Any) -> dict[str, Any]:
     styles = doc.getStyleFamilies().getByName("ParagraphStyles")
-    normal = styles.getByName("Default Paragraph Style")
+    normal = styles.getByName(resolve_paragraph_style(doc, "Normal"))
     page_name = doc.getCurrentController().getViewCursor().getPropertyValue("PageStyleName")
     page = doc.getStyleFamilies().getByName("PageStyles").getByName(page_name)
     return {"default_font": normal.getPropertyValue("CharFontName"), "default_font_size": normal.getPropertyValue("CharHeight"), "page_style": page_name, "page_width_in": page.getPropertyValue("Width") / 2540, "page_height_in": page.getPropertyValue("Height") / 2540}

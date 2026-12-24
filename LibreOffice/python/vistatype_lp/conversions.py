@@ -2335,8 +2335,9 @@ def set_legacy_style_character_spacing(doc: Any, base_font_size: Any) -> dict[st
     spacing = legacy_character_spacing_hmm(base_font_size)
     styles = doc.getStyleFamilies().getByName("ParagraphStyles")
     targets = []
-    for name in ("Default Paragraph Style", "List Paragraph"):
-        if not styles.hasByName(name):
+    for word_name in ("Normal", "List Paragraph"):
+        name = resolve_paragraph_style(doc, word_name)
+        if name is None:
             continue
         style = styles.getByName(name)
         try:
