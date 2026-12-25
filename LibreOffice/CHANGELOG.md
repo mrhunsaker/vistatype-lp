@@ -8,6 +8,16 @@ field must point at the entry below that records the fix.
 Rules for entries: say what changed, why, how it was verified, and what is still unverified.
 Work happens on branch `feature/libreoffice-port`; only files under `LibreOffice/` are edited.
 
+## 2026-12-24 — Manual macro test document
+
+### Added
+- `tests/fixtures/macro-test.odt`, built by `tests/fixtures/make_test_document.py`, and the checklist
+  `docs/manual-test.md`.
+
+### Verified / unverified
+- All 13 menu macros were run on the document with LibreOffice 24.2.7; `SetSelectedText18pt` raised its
+  expected "select text first" error. Not opened or checked by eye, and not run on 26.8 or Windows.
+
 ## 2026-12-24 — Conversion now changes text with hand-applied sizes
 
 ### Fixed

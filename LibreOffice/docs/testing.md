@@ -1,5 +1,9 @@
 # Testing and validation
 
+## Manual test
+
+See [manual-test.md](manual-test.md) for a test document and a checklist for every menu macro.
+
 ## Unit tests
 
 Run the test suite from `LibreOffice/` (from the repository root, use `-s LibreOffice/tests`). No `PYTHONPATH` setting is needed; each test module adds `python/` itself:

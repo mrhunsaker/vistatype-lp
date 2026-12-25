@@ -41,5 +41,6 @@ nav:
   - Development:
       - Architecture: architecture.md
       - Testing: testing.md
+      - Manual test: manual-test.md
       - Port status: port-status.md
       - Parity audit: parity-audit.md
