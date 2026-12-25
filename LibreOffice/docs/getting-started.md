@@ -19,6 +19,10 @@ rm -rf "$dest/vistatype_lp" "$dest/vistatype-lp"
 cp -r python/vistatype_lp "$dest/"
 ```
 
+The `ApplyLargePrint` and `RunLargePrintConversion` macros do the same thing. They replace hand-applied
+font sizes in body text and tables with the style sizes, and show no message when they finish. Work on a
+copy of the document.
+
 The folder must be named `vistatype_lp` (underscore). Run macros only from `macros`; the other files are
 internal and offer no macros. An error such as "attempted relative import with no known parent package"
 means an internal file was run directly: reinstall as above.

@@ -327,6 +327,32 @@ class LiveWriterTests(unittest.TestCase):
         self.assertNotEqual(r["characters_inserted"], 61, "layout was not measured")
 
     # pipeline -----------------------------------------------------------
+    def test_conversion_overrides_direct_font_sizes(self):
+        doc = P.new_doc()
+        try:
+            text = doc.getText()
+            cursor = text.createTextCursor()
+            cursor.setPropertyValue("CharHeight", 11.0)
+            cursor.setPropertyValue("CharWeight", 150.0)
+            text.insertString(cursor, "imported body text", False)
+            table = doc.createInstance("com.sun.star.text.TextTable")
+            table.initialize(1, 1)
+            text.insertTextContent(text.getEnd(), table, False)
+            cell = table.getCellByName("A1")
+            cell.setString("cell text")
+            cell.createTextCursorByRange(cell).setPropertyValue("CharHeight", 9.0)
+
+            C.run_large_print_conversion(doc, base_font_size=24)
+
+            first = text.createEnumeration().nextElement()
+            run = first.createEnumeration().nextElement()
+            self.assertEqual(run.CharHeight, 24.0)
+            self.assertEqual(run.CharWeight, 150.0)
+            cell = doc.getTextTables().getByIndex(0).getCellByName("A1")
+            self.assertEqual(cell.createEnumeration().nextElement().CharHeight, 24.0)
+        finally:
+            doc.close(True)
+
     def test_full_pipeline(self):
         P.fill(self.doc, ["Title", "Body  text - here", "x"])
         P.body(self.doc)[0].setPropertyValue("ParaStyleName", "Heading 1")

@@ -8,6 +8,17 @@ field must point at the entry below that records the fix.
 Rules for entries: say what changed, why, how it was verified, and what is still unverified.
 Work happens on branch `feature/libreoffice-port`; only files under `LibreOffice/` are edited.
 
+## 2026-12-24 — Conversion now changes text with hand-applied sizes
+
+### Fixed
+- `ApplyLargePrint*` and `RunLargePrintConversion*` changed styles only, so text with a directly applied
+  font size (common in imported `.docx` files) did not change and the macro appeared to do nothing. The
+  conversion now clears direct font sizes in body text and table cells; other formatting is kept. Frames,
+  headers, footers and footnotes are not covered.
+
+### Verified / unverified
+- New live test, run on LibreOffice 24.2.7. Not run on 26.8 or Windows.
+
 ## 2026-12-24 — Internal functions no longer listed as macros
 
 ### Fixed

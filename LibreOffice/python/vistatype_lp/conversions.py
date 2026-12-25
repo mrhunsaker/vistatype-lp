@@ -1467,6 +1467,27 @@ def cleanup_text_artifacts(doc: Any, spaced_dashes: bool = False,
 _LEGACY_TIERS = {float(size) for size in range(14, 43, 2)}
 
 
+def reset_direct_font_sizes(text: Any) -> int:
+    """Drop hand-applied font sizes so paragraphs and table cells follow their style.
+
+    Imported documents often set the size on the text itself, which overrides the
+    style. Bold, italic, font and other direct formatting are kept. Text in
+    frames, headers, footers and footnotes is not touched.
+    """
+    count = 0
+    elements = text.createEnumeration()
+    while elements.hasMoreElements():
+        element = elements.nextElement()
+        if element.supportsService("com.sun.star.text.TextTable"):
+            for cell_name in element.getCellNames():
+                count += reset_direct_font_sizes(element.getCellByName(cell_name))
+            continue
+        cursor = element.getText().createTextCursorByRange(element)
+        cursor.setPropertyToDefault("CharHeight")
+        count += 1
+    return count
+
+
 def run_large_print_conversion(doc: Any, base_font_size: float = 18,
                                page_preset: str = "letter",
                                font_name: str = "Liberation Sans",
@@ -1501,6 +1522,7 @@ def run_large_print_conversion(doc: Any, base_font_size: float = 18,
             "list_indents": set_legacy_list_paragraph_indents(doc, base_font_size),
             "borders": set_legacy_style_borders(doc, base_font_size),
         }
+    result["direct_sizes_reset"] = reset_direct_font_sizes(doc.getText())
     if clean_text:
         result["cleanup"] = cleanup_text_artifacts(doc)
     if adjust_table_borders:
