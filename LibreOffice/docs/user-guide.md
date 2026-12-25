@@ -62,10 +62,42 @@ A message saying “Done.” means the command ran. It does not mean something n
 - Size: body text becomes the size you chose, headings larger. Hand-applied sizes in body text and tables are removed.
 - Page: the current page style becomes US Letter with 0.65 inch top and bottom and 0.75 inch side margins, with 120% line spacing in body text.
 - Text: the same cleanup as Cleanup Large Print Text.
-- Tables: thicker borders.
+- Tables: thicker borders and yellow and white bands.
+- Colors: the VistaType heading, box, highlight and caption styles (see “Colors”).
 - Pictures: oversized ones are shrunk.
 
 It does not remove headers or footers, convert tables or lists, or remove links. Text in frames, headers, footers and footnotes keeps any font or size applied by hand.
+
+# Colors
+
+The colors come from the VistaType Word template.
+
+| What | Color |
+|---|---|
+| Heading 1 | Unchanged (normally black) |
+| Heading 2 | Brown |
+| Heading 3 | Green |
+| Heading 4 | Violet |
+| Heading 5 | Blue |
+| Captions | Black on a yellow background |
+| Prodnote | Red on a yellow background |
+| Print Pg Num | Pink background, black lines above and below |
+
+To color a paragraph, open Styles (F11) and choose a **Box** style (colored border) or a **Para** style (colored background). To color words, choose a **Words** style (highlight) or a **Text** style (colored letters).
+
+## Tables
+
+A conversion gives every table yellow and white bands. The header row is yellow, then rows run yellow, white, yellow, white, as in the Word template. The Tables dialog also offers gray bands, yellow on black, and no color. Black page mode switches tables to yellow on black with white borders.
+
+## Captions and picture descriptions
+
+Text in a caption style gets the yellow background. For a caption typed as ordinary text, click in it and run **Mark this paragraph as a caption**.
+
+A picture’s description (its alternative text) is normally invisible. Run **Show picture descriptions as captions** to type it under each picture in a yellow caption. A conversion does not do this by itself, because it adds text to your document.
+
+## The template
+
+A LargePrintTemplate.ott with these styles is included. **Attach the large-print template** uses yours from the Writer template folder if you saved one there, and the included one otherwise. A template cannot color tables by itself; use a conversion or a table color command.
 
 # Command reference
 
@@ -149,6 +181,10 @@ Toolbar button: ![Text cleanup icon](images/cleanup_26.png){width=0.3in}
 
 Toolbar button: ![Paragraph and styles icon](images/styles_26.png){width=0.3in}
 
+**Apply the VistaType colors to styles.** Creates or recolors the color styles.
+
+**Mark this paragraph as a caption.** Gives the paragraph the Caption style.
+
 **Normalize Large Print Styles.** Imported Body Text styles become the default style, set to 18 pt in the large-print font.
 
 **Set Large Print Styles 18pt to 42pt.** Sets the main styles to the chosen size with larger headings, and all styles to the large-print font. Hand-applied formatting stays.
@@ -187,6 +223,8 @@ Toolbar button: ![Paragraph and styles icon](images/styles_26.png){width=0.3in}
 ## Page and graphics
 
 Toolbar button: ![Page and graphics icon](images/page_26.png){width=0.3in}
+
+**Show picture descriptions as captions.** Types each picture’s description under it. Running it again adds nothing.
 
 **Resize Large Print Graphics.** Shrinks pictures larger than 6.9 by 9.5 inches. Never enlarges.
 
@@ -247,6 +285,14 @@ Toolbar button: ![Contents and page numbers icon](images/contents_26.png){width=
 ## Tables and lists
 
 Toolbar button: ![Tables and lists icon](images/tables_26.png){width=0.3in}
+
+**Yellow and white bands on every table.** The standard large-print table colors.
+
+**Gray bands on every table.** For gray scale printing.
+
+**Yellow on black bands on every table.** For screen reading on black.
+
+**Remove table colors.** Clears cell backgrounds. Borders stay.
 
 **Fill Empty Large Print Table Cells.** Puts an em dash in empty cells of every table.
 
@@ -333,8 +379,6 @@ Toolbar button: ![Tools icon](images/tools_26.png){width=0.3in}
 **“Click inside a table first.”** Put the cursor in a cell, then open the dialog again.
 
 **“Select text before applying a selection-only size change.”** Select the words first.
-
-**“The template file does not exist.”** Save your template as LargePrintTemplate.ott in Writer’s template folder (Tools > Options > LibreOffice > Paths > Templates).
 
 **An error about a “relative import”.** An old hand-copied folder is being used. Delete it and install the extension.
 

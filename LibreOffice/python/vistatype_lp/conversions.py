@@ -13,6 +13,7 @@ from __future__ import annotations
 import re
 from typing import Any, Iterable, Sequence
 
+from .palette import apply_palette_styles, band_all_tables
 from .writer_util import (
     LARGE_PRINT_FONT,
     LINE_BREAK, PARAGRAPH_BREAK, body_paragraphs, canonical_style_name,
@@ -1547,7 +1548,8 @@ def run_large_print_conversion(doc: Any, base_font_size: float = 18,
                                resize_graphics: bool = True,
                                inline_graphics: bool = False,
                                adjust_table_borders: bool = True,
-                               legacy_styles: bool = True) -> dict[str, Any]:
+                               legacy_styles: bool = True,
+                               colors: bool = True) -> dict[str, Any]:
     """Apply the supported large-print conversion pipeline.
 
     The pipeline does not delete headers/footers, convert tables, flatten lists,
@@ -1564,6 +1566,8 @@ def run_large_print_conversion(doc: Any, base_font_size: float = 18,
         paragraph_spacing_pt=paragraph_spacing_pt)}
     result["styles"] = set_large_print_styles(doc, base_font_size, font_name,
                                                line_spacing_percent, paragraph_spacing_pt)
+    if colors:  # before the legacy borders, which keep each style's color
+        result["colors"] = apply_palette_styles(doc, base_font_size)
     if legacy_styles and float(base_font_size) in _LEGACY_TIERS:
         result["legacy_styles"] = {
             "unified_sizes": set_legacy_unified_style_font_sizes(doc, base_font_size),
@@ -1578,6 +1582,8 @@ def run_large_print_conversion(doc: Any, base_font_size: float = 18,
     result["font"] = apply_large_print_font(doc, font_name)
     if adjust_table_borders:
         result["tables_bordered"] = set_table_border_weights(doc, base_font_size)
+    if colors:
+        result["tables_banded"] = band_all_tables(doc, "yellow")
     if resize_graphics:
         result["graphics_resized"] = resize_images_to_page(doc)
     if inline_graphics:

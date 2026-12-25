@@ -20,6 +20,12 @@ finish, so check the document.
 | `TransposeFirstLargePrintTable` | The first table's rows and columns swap. |
 | `InsertCountedFillInLine` | Click after "Name:" first: a 40-character fill-in line appears. |
 
+## Colors
+
+After a conversion: Heading 2 brown, 3 green, 4 violet, 5 blue; tables banded yellow and white; the figure caption
+yellow. `GraphicsShowDescriptions` adds a yellow description under the picture. `PageBlack` gives yellow on black
+tables with white borders.
+
 ## Sizes
 
 Apply, style and selected-text commands exist for every even size from 18 to 42 pt. Spot-check a middle and the

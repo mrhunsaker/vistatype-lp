@@ -14,6 +14,12 @@
 | `docs/` | This site and the user guide |
 | `audit/` | Live probe used to check known bugs |
 
+## Colors and template
+
+`palette.py` holds every color (from `LargePrintTemplate.dotx`), the color styles, table banding and picture
+descriptions. Banding is direct cell formatting, so rows added later need the table command run again. After
+changing colors, rebuild `python/vistatype_lp/LargePrintTemplate.ott` with `python3 templates/build_template.py`.
+
 ## Rules
 
 - Use API style names (`Standard`, not `Default Paragraph Style`). Resolve Word names with `resolve_paragraph_style`.
@@ -36,6 +42,7 @@ python3 extension/build_extension.py        # dist/vistatype-lp.oxt
 python3 extension/make_icons.py             # icons (needs Pillow)
 python3 docs/build_user_guide.py            # user guide (needs pandoc and soffice)
 python3 tests/fixtures/make_test_document.py
+python3 templates/build_template.py          # bundled template
 zensical build                              # documentation site
 ```
 

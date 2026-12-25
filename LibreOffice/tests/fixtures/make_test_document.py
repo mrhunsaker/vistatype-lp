@@ -43,10 +43,12 @@ def embed_picture(odt_path, image_path):
     with zipfile.ZipFile(odt_path, "w", zipfile.ZIP_DEFLATED) as package:
         for item, data in parts:  # original order keeps "mimetype" first and stored
             if item.filename == "content.xml":
-                image = (b'><draw:image xlink:href="Pictures/wide.png" xlink:type="simple" '
-                         b'xlink:show="embed" xlink:actuate="onLoad"/></draw:frame>')
-                data, found = re.subn(rb'(<draw:frame [^>]*?)/>', rb"\1" + image, data)
-                assert found == 1, "expected one empty picture frame"
+                image = (b'<draw:image xlink:href="Pictures/wide.png" xlink:type="simple" '
+                         b'xlink:show="embed" xlink:actuate="onLoad"/>')
+                data, found = re.subn(
+                    rb'(<draw:frame [^>]*?)(/>|>)',
+                    lambda m: m[1] + b">" + image + (b"</draw:frame>" if m[2] == b"/>" else b""), data)
+                assert found == 1, "expected one picture frame"
             elif item.filename == "META-INF/manifest.xml":
                 data = data.replace(b"</manifest:manifest>", b'<manifest:file-entry '
                                     b'manifest:full-path="Pictures/wide.png" '
@@ -65,6 +67,7 @@ def build(doc):
         cursor.ParaStyleName = style
         cursor.setAllPropertiesToDefault()
         cursor.setPropertyToDefault("CharStyleName")
+        cursor.setPropertyToDefault("CharCaseMap")
         cursor.setPropertyValue("HyperLinkURL", "")
         for run in runs:
             value, props = (run, {}) if isinstance(run, str) else run
@@ -75,6 +78,7 @@ def build(doc):
             span.gotoEnd(True)
             span.setAllPropertiesToDefault()
             span.setPropertyToDefault("CharStyleName")  # not reset by the call above
+            span.setPropertyToDefault("CharCaseMap")
             span.setPropertyValue("HyperLinkURL", "")
             for key, setting in props.items():
                 span.setPropertyValue(key, setting)
@@ -155,9 +159,12 @@ def build(doc):
     graphic = doc.createInstance("com.sun.star.text.TextGraphicObject")
     graphic.AnchorType = uno.Enum("com.sun.star.text.TextContentAnchorType", "AS_CHARACTER")
     graphic.setSize(Size(22860, 7620))
+    graphic.Description = "A wide blue rectangle."
     cursor.gotoEnd(False)
     text.insertTextContent(cursor, graphic, False)
     text.insertControlCharacter(cursor, 0, False)
+
+    para("Figure 1. A blue rectangle.", style="Caption")
 
     para("7. Fill-in line", style="Heading 1")
     para("Click at the end of this line, then run InsertCountedFillInLine. Name:")

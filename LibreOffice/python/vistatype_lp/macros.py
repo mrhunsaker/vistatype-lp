@@ -169,6 +169,7 @@ def SetSelectedText18pt(*args):
 
 from vistatype_lp import conversions as C, legacy_ports as L, large_print as P  # noqa: E402
 from vistatype_lp.writer_util import LARGE_PRINT_FONT  # noqa: E402
+from vistatype_lp import palette  # noqa: E402
 
 
 def _size(doc):
@@ -872,6 +873,42 @@ def SetSelectedText42pt(*args):
     return _set_selected(42)
 
 
+def StylesVistaTypeColors(*args):
+    """Apply the VistaType colors to styles."""
+    return _run("VistaType: colors", palette.apply_palette_styles, _size(_document()))
+
+
+def TableColorYellowOnWhite(*args):
+    """Yellow and white bands on every table."""
+    return _run("VistaType: yellow tables", palette.band_all_tables, "yellow")
+
+
+def TableColorGrayScale(*args):
+    """Gray bands on every table."""
+    return _run("VistaType: gray tables", palette.band_all_tables, "gray")
+
+
+def TableColorYellowOnBlack(*args):
+    """Yellow on black bands on every table."""
+    return _run("VistaType: black tables", palette.band_all_tables, "black")
+
+
+def TableColorRemove(*args):
+    """Remove table colors."""
+    return _run("VistaType: no table colors", palette.band_all_tables, "none")
+
+
+def ParagraphMarkAsCaption(*args):
+    """Mark this paragraph as a caption."""
+    return _on_paragraph("VistaType: caption",
+                         lambda p: p.setPropertyValue("ParaStyleName", "Caption"))
+
+
+def GraphicsShowDescriptions(*args):
+    """Show picture descriptions as captions."""
+    return _run("VistaType: picture descriptions", palette.show_image_descriptions)
+
+
 g_exportedScripts = (
     ApplyLargePrint18pt, ApplyLargePrint20pt, ApplyLargePrint22pt, ApplyLargePrint24pt, ApplyLargePrint26pt, ApplyLargePrint28pt, ApplyLargePrint30pt, ApplyLargePrint32pt, ApplyLargePrint34pt, ApplyLargePrint36pt, ApplyLargePrint38pt, ApplyLargePrint40pt, ApplyLargePrint42pt,
     RunLargePrintConversion18pt, RunLargePrintConversion24pt,
@@ -977,4 +1014,11 @@ g_exportedScripts = (
     TemplateAttach,
     TemplateAttachAndConvert,
     ReportCompatibility,
+    StylesVistaTypeColors,
+    TableColorYellowOnWhite,
+    TableColorGrayScale,
+    TableColorYellowOnBlack,
+    TableColorRemove,
+    ParagraphMarkAsCaption,
+    GraphicsShowDescriptions,
 )

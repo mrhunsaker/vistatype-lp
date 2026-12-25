@@ -122,7 +122,6 @@ class MacroLoadingTests(unittest.TestCase):
             **{"SetSelectedText%dpt" % size: "Select text" for size in range(18, 43, 2)},
             "TocCleanText": "Select the entire table of contents",
             "ListsToText": "rendered list label",  # bulleted items have no label text
-            "TemplateAttachAndConvert": "does not exist",  # empty template folder
         }
         url = uno.systemPathToFileUrl(os.path.join(HERE, "fixtures", "macro-test.odt"))
         for name in names:

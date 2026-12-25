@@ -14,6 +14,7 @@ from __future__ import annotations
 import re
 from typing import Any, Iterable
 
+from .palette import band_all_tables
 from .writer_util import (
     LARGE_PRINT_FONT,
     PARAGRAPH_BREAK, body_paragraphs, iter_paragraphs, resolve_paragraph_style,
@@ -540,16 +541,7 @@ def set_page_to_black(doc: Any) -> dict[str, int]:
     pages = _page_color(doc, BLACK)
     swapped = _swap_styles(doc, {"Box Black": "Box White", "Para Black": "Para Black Inverted",
                                  "Words Black": "Words Black Inverted"})
-    tables = doc.getTextTables()
-    for name in tables.getElementNames():
-        table = tables.getByName(name)
-        _set(table, "BackColor", BLACK)
-        _set(table, "BackTransparent", False)
-        for cell_name in table.getCellNames():
-            cell = table.getCellByName(cell_name)
-            _set(cell, "BackColor", BLACK)
-            for paragraph in iter_cell_paragraphs(cell):
-                _set(paragraph, "CharColor", YELLOW)
+    band_all_tables(doc, "black")
     return {"page_styles": pages, "styles_swapped": swapped}
 
 
@@ -558,15 +550,7 @@ def set_page_to_white(doc: Any) -> dict[str, int]:
     pages = _page_color(doc, WHITE)
     swapped = _swap_styles(doc, {"Box White": "Box Black", "Para Black Inverted": "Para Black",
                                  "Words Black Inverted": "Words Black"})
-    tables = doc.getTextTables()
-    for name in tables.getElementNames():
-        table = tables.getByName(name)
-        _set(table, "BackColor", WHITE)
-        for cell_name in table.getCellNames():
-            cell = table.getCellByName(cell_name)
-            _set(cell, "BackColor", WHITE)
-            for paragraph in iter_cell_paragraphs(cell):
-                _set(paragraph, "CharColor", -1)
+    band_all_tables(doc, "yellow")
     return {"page_styles": pages, "styles_swapped": swapped}
 
 
@@ -1343,7 +1327,7 @@ def convert_rc_table_to_list(doc: Any, table: Any, delimiter: str = " ",
 
 
 # --------------------------------------------- template attach workflow --
-def default_lp_template_url() -> str:
+def user_lp_template_url() -> str:
     """Where Word looks for ``LargePrintTemplate.dotx``: the user's template folder.
 
     Writer's equivalent is ``LargePrintTemplate.ott`` in the user template
@@ -1355,6 +1339,18 @@ def default_lp_template_url() -> str:
     settings = ctx.ServiceManager.createInstanceWithContext("com.sun.star.util.PathSettings", ctx)
     writable = settings.getPropertyValue("Template_writable")
     return writable.rstrip("/") + "/LargePrintTemplate.ott"
+
+
+def default_lp_template_url() -> str:
+    """The person's own template when they saved one, else the one shipped with the port."""
+    import os
+    import uno
+
+    url = user_lp_template_url()
+    if os.path.exists(uno.fileUrlToSystemPath(url)):
+        return url
+    return uno.systemPathToFileUrl(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                                "LargePrintTemplate.ott"))
 
 
 def set_document_font(doc: Any, font_name: str = LARGE_PRINT_FONT, size: float | None = None) -> int:

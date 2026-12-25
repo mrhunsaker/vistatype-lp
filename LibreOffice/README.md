@@ -84,3 +84,5 @@ Build with `python3 extension/build_extension.py`; see [docs/toolbar.md](docs/to
 - [Developer guide](docs/developer.md)
 
 Conversions use the Atkinson Hyperlegible Next font, which must be installed.
+
+Conversions apply the VistaType colors from the Word template, banded tables and yellow captions. See the user guide.

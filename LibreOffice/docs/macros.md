@@ -9,7 +9,7 @@ All entries are under Tools > Macros > Run Macro > My Macros > vistatype_lp > ma
 - Entries that remove content (headers and footers, text boxes, empty paragraphs, unused styles) do not ask first. Work on a copy.
 - `ListsToText` stops without changes when the document has bulleted items, because Writer gives no label text for them.
 - `TocCleanText` needs the table of contents selected first.
-- The template entries need `LargePrintTemplate.ott` in your Writer template folder.
+- The template entries use your `LargePrintTemplate.ott` if you saved one, otherwise the included one.
 
 ## Conversion (original entries)
 
@@ -121,6 +121,8 @@ All entries are under Tools > Macros > Run Macro > My Macros > vistatype_lp > ma
 
 | Macro | Action |
 |---|---|
+| `StylesVistaTypeColors` | Apply the VistaType colors to styles. |
+| `ParagraphMarkAsCaption` | Mark this paragraph as a caption. |
 | `StylesResetDirectFontSizes` | Clear hand-applied font sizes. |
 | `StylesRemoveUnused` | Remove unused custom styles. |
 | `StylesUnifiedSizes` | Set the VistaType style sizes. |
@@ -147,6 +149,7 @@ All entries are under Tools > Macros > Run Macro > My Macros > vistatype_lp > ma
 
 | Macro | Action |
 |---|---|
+| `GraphicsShowDescriptions` | Show picture descriptions as captions. |
 | `GraphicsInline` | Anchor every picture as a character. |
 
 ## Contents
@@ -191,6 +194,10 @@ All entries are under Tools > Macros > Run Macro > My Macros > vistatype_lp > ma
 
 | Macro | Action |
 |---|---|
+| `TableColorYellowOnWhite` | Yellow and white bands on every table. |
+| `TableColorGrayScale` | Gray bands on every table. |
+| `TableColorYellowOnBlack` | Yellow on black bands on every table. |
+| `TableColorRemove` | Remove table colors. |
 | `TableToAccessibleList` | Table to list. |
 | `TableRowHeaderToList` | Row header table to list. |
 | `TableRowColumnHeaderToList` | Row and column header table to list. |

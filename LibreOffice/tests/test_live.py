@@ -16,6 +16,11 @@ import sys
 import tempfile
 import unittest
 
+try:
+    import uno
+except ImportError:
+    uno = None
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "python"))
 
@@ -388,6 +393,39 @@ class LiveWriterTests(unittest.TestCase):
                     self.assertEqual(first.createEnumeration().nextElement().CharHeight, float(size))
                 finally:
                     doc.close(True)
+
+    def test_conversion_applies_vistatype_colors_and_banding(self):
+        doc = P.new_doc()
+        try:
+            table = doc.createInstance("com.sun.star.text.TextTable")
+            table.initialize(3, 1)
+            doc.getText().insertTextContent(doc.getText().getEnd(), table, False)
+            C.run_large_print_conversion(doc, base_font_size=18)
+            styles = doc.StyleFamilies.getByName("ParagraphStyles")
+            self.assertEqual(styles.getByName("Heading 2").CharColor, 0x9C7052)
+            for name in ("Caption", "Illustration", "Prodnote", "Para Yellow"):
+                self.assertEqual(styles.getByName(name).ParaBackColor, 0xFFFF5B, name)
+            self.assertEqual(styles.getByName("Box Blue").TopBorder.Color, 0x4A5DFF)
+            colors = [table.getCellByName("A%d" % row).BackColor for row in (1, 2, 3)]
+            self.assertEqual(colors, [0xFFFF5B, 0xFFFF5B, 0xFFFFFF])
+            from vistatype_lp import palette
+            palette.band_all_tables(doc, "black")
+            self.assertEqual(table.TableBorder2.TopLine.Color, 0xFFFFFF)
+            self.assertGreater(table.TableBorder2.TopLine.LineWidth, 0)
+        finally:
+            doc.close(True)
+
+    def test_picture_descriptions_are_shown_once(self):
+        from vistatype_lp import palette
+        path = os.path.join(os.path.dirname(__file__), "fixtures", "macro-test.odt")
+        doc = P.Ctx.desktop.loadComponentFromURL(uno.systemPathToFileUrl(os.path.abspath(path)), "_blank", 0, ())
+        try:
+            doc.getGraphicObjects().getByIndex(0).Description = "A blue rectangle"
+            self.assertEqual(palette.show_image_descriptions(doc), 1)
+            self.assertEqual(palette.show_image_descriptions(doc), 0)
+            self.assertIn("Image description: A blue rectangle", doc.getText().getString())
+        finally:
+            doc.close(True)
 
     def test_full_pipeline(self):
         P.fill(self.doc, ["Title", "Body  text - here", "x"])

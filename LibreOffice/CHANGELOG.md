@@ -8,6 +8,29 @@ field must point at the entry below that records the fix.
 Rules for entries: say what changed, why, how it was verified, and what is still unverified.
 Work happens on branch `feature/libreoffice-port`; only files under `LibreOffice/` are edited.
 
+## 2026-12-25 — VistaType colors, banded tables and captions
+
+### Added
+- `palette.py`: heading, box, highlight and text colors from `LargePrintTemplate.dotx`; applied by every
+  conversion. Box, Para, Words and Text styles are created when missing.
+- Tables are banded yellow and white by conversion. Commands for gray, yellow-on-black and no color.
+- Caption styles get a yellow background, upright text at the conversion size. `Prodnote` is red on yellow.
+  The yellow backgrounds are a port choice; the Word template does not have them.
+- `ParagraphMarkAsCaption` and `GraphicsShowDescriptions`.
+- Bundled `LargePrintTemplate.ott` (`templates/build_template.py`), used when the person has none.
+- Extension version 0.6.0.
+
+### Changed
+- `PageBlack` and `PageWhite` use the banded schemes instead of solid cell colors.
+
+### Fixed
+- The manual test document leaked small caps into all following paragraphs, and the picture now carries a
+  description.
+
+### Verified / unverified
+- Converted and black-page output was inspected as PDF renderings on LibreOffice 24.2.7. Not run on 26.8 or
+  Windows.
+
 ## 2026-12-25 — Sizes from 18 to 42 pt
 
 ### Added
