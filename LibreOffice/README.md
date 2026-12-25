@@ -77,3 +77,10 @@ The developer reference is maintained in `docs/` and configured by `zensical.tom
 ## Toolbar extension
 
 Build with `python3 extension/build_extension.py`; see [docs/toolbar.md](docs/toolbar.md).
+
+## Documentation
+
+- [User guide (ODT)](docs/VistaType-Users-Guide.odt) and [source](docs/user-guide.md)
+- [Developer guide](docs/developer.md)
+
+Conversions use the Atkinson Hyperlegible Next font, which must be installed.

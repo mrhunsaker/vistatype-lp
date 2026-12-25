@@ -8,6 +8,23 @@ field must point at the entry below that records the fix.
 Rules for entries: say what changed, why, how it was verified, and what is still unverified.
 Work happens on branch `feature/libreoffice-port`; only files under `LibreOffice/` are edited.
 
+## 2026-12-25 — Atkinson Hyperlegible Next and documentation
+
+### Changed
+- Conversions, style setup and template conversion now use Atkinson Hyperlegible Next (was Liberation Sans,
+  or Tahoma for template conversion). All paragraph styles except Preformatted get it; hand-applied fonts in
+  body text and tables are cleared, symbol fonts excepted. A message appears when the font is not installed.
+- Extension version 0.4.0.
+
+### Added
+- `docs/user-guide.md`, `docs/VistaType-Users-Guide.odt` and `docs/build_user_guide.py`.
+- `docs/developer.md`; other documentation pages updated.
+
+### Verified / unverified
+- Tests run on LibreOffice 24.2.7. Guide pages were proofed as rendered images. Not run on 26.8 or Windows.
+- Documented, not fixed: `TocFormatPageNumbers` changes any paragraph ending in a number, and
+  `ParagraphFixSpacing` has no visible effect.
+
 ## 2026-12-24 — Toolbar extension
 
 ### Added

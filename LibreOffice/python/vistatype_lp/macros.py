@@ -73,10 +73,19 @@ class _undo:
         return False
 
 
+def _warn_if_font_missing(doc):
+    """Writer substitutes another font silently, so say when ours is not installed."""
+    if not L.installed_font(LARGE_PRINT_FONT):
+        _show(doc, "Font not installed",
+              "{0} is not installed, so another font is shown. Install it and restart "
+              "LibreOffice.".format(LARGE_PRINT_FONT))
+
+
 def _convert(size):
     doc = _document()
     with _undo(doc, "VistaType Large Print %d pt" % size):
         result = run_large_print_conversion(doc, base_font_size=size)
+    _warn_if_font_missing(doc)
     return "VistaType Large Print conversion complete: {0}.".format(result)
 
 
@@ -115,7 +124,9 @@ def ResizeLargePrintGraphics(*args):
 
 
 def SetLargePrintStyles18pt(*args):
-    return _run("VistaType Large Print: set styles 18 pt", set_large_print_styles, 18)
+    result = _run("VistaType Large Print: set styles 18 pt", set_large_print_styles, 18)
+    _warn_if_font_missing(_document())
+    return result
 
 
 def FillEmptyLargePrintTableCells(*args):
@@ -149,6 +160,7 @@ def SetSelectedText18pt(*args):
 # --- Helpers for the commands below ---------------------------------------
 
 from vistatype_lp import conversions as C, legacy_ports as L, large_print as P  # noqa: E402
+from vistatype_lp.writer_util import LARGE_PRINT_FONT  # noqa: E402
 
 
 def _size(doc):
@@ -701,7 +713,9 @@ def TemplateAttach(*args):
 
 def TemplateAttachAndConvert(*args):
     """Attach the template and convert."""
-    return _run("VistaType: Attach the template and convert", lambda doc, size: L.attach_template_and_convert(doc, base_font_size=size), _size(_document()))
+    result = _run("VistaType: Attach the template and convert", lambda doc, size: L.attach_template_and_convert(doc, base_font_size=size), _size(_document()))
+    _warn_if_font_missing(_document())
+    return result
 
 
 def ReportCompatibility(*args):

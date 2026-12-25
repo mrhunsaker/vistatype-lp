@@ -4,6 +4,7 @@ All entries are under Tools > Macros > Run Macro > My Macros > vistatype_lp > ma
 
 - **Paragraph** entries act on the paragraph holding the cursor.
 - **Table** entries act on the table holding the cursor, except the three that name all tables or the first table.
+- Conversions and style setup use Atkinson Hyperlegible Next, except in Preformatted styles.
 - Sizes follow the default style when it is 14 pt or more, otherwise 18 pt.
 - Entries that remove content (headers and footers, text boxes, empty paragraphs, unused styles) do not ask first. Work on a copy.
 - `ListsToText` stops without changes when the document has bulleted items, because Writer gives no label text for them.

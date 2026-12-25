@@ -20,6 +20,10 @@ finish, so check the document.
 | `TransposeFirstLargePrintTable` | The first table's rows and columns swap. |
 | `InsertCountedFillInLine` | Click after "Name:" first: a 40-character fill-in line appears. |
 
+## Font
+
+After any conversion, body, heading and table text is Atkinson Hyperlegible Next; the Preformatted Text line is not.
+
 ## Expected non-changes
 
 - `Preformatted Text` keeps its own size in every conversion macro.

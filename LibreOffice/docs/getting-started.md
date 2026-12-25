@@ -4,7 +4,9 @@
 
 The package targets the Python interpreter bundled with LibreOffice and its UNO bridge. A normal system Python installation may not be able to import `uno`.
 
-The current source package is in `python/vistatype_lp`. Extension packaging is not yet implemented.
+The current source package is in `python/vistatype_lp`. The recommended install is the [toolbar extension](toolbar.md). The manual copy below is an alternative; do not use both.
+
+Install the [Atkinson Hyperlegible Next](https://fonts.google.com/specimen/Atkinson+Hyperlegible+Next) font and restart LibreOffice. Conversions apply it, and warn when it is missing.
 
 ## Installing the macros (manual)
 

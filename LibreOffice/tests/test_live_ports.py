@@ -184,7 +184,7 @@ class LivePortTests(unittest.TestCase):
         paragraph = P.body(self.doc)[1]
         cursor = self.doc.getText().createTextCursorByRange(paragraph.getStart())
         cursor.goRight(2, True)
-        self.assertEqual((cursor.CharFontName, cursor.CharHeight), ("Tahoma", 18.0))
+        self.assertEqual((cursor.CharFontName, cursor.CharHeight), ("Atkinson Hyperlegible Next", 18.0))
         self.assertEqual(styles.getByName("Heading 1").CharHeight, 28)  # legacy tier kept
         page = self.doc.getStyleFamilies().getByName("PageStyles").getByName("Standard")
         self.assertTrue(page.IsLandscape)

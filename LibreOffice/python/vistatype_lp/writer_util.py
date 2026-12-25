@@ -28,6 +28,8 @@ LINE_BREAK = 1  # com.sun.star.text.ControlCharacter.LINE_BREAK
 # Programmatic (API) name. "Default Paragraph Style" is only the name shown in the
 # UI: LibreOffice 24.2 also accepts it in getByName, 26.8 does not.
 DEFAULT_PARAGRAPH_STYLE = "Standard"
+# Font applied by every large-print conversion. It must be installed on the computer.
+LARGE_PRINT_FONT = "Atkinson Hyperlegible Next"
 
 
 def pt_to_hmm(points: float) -> int:

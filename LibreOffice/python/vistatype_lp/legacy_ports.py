@@ -15,6 +15,7 @@ import re
 from typing import Any, Iterable
 
 from .writer_util import (
+    LARGE_PRINT_FONT,
     PARAGRAPH_BREAK, body_paragraphs, iter_paragraphs, resolve_paragraph_style,
     selected_paragraphs, uno_constant,
 )
@@ -1356,7 +1357,7 @@ def default_lp_template_url() -> str:
     return writable.rstrip("/") + "/LargePrintTemplate.ott"
 
 
-def set_document_font(doc: Any, font_name: str = "Tahoma", size: float | None = None) -> int:
+def set_document_font(doc: Any, font_name: str = LARGE_PRINT_FONT, size: float | None = None) -> int:
     """Set the whole document's font (the "Converting document font to Tahoma" step).
 
     The name is applied directly to all text. The size is applied to everything
@@ -1440,7 +1441,7 @@ def refresh_document(doc: Any) -> dict[str, int]:
 
 def attach_template_and_convert(doc: Any, template_url: str | None = None,
                                 base_font_size: float = 18, already_lp: bool = False,
-                                font_name: str = "Tahoma", **page: Any) -> dict[str, Any]:
+                                font_name: str = LARGE_PRINT_FONT, **page: Any) -> dict[str, Any]:
     """Port of Lp_Attach_The_Template: the whole template-attach conversion workflow.
 
     In the macro's order: (unless ``already_lp``) fix common file errors; load
@@ -1470,6 +1471,7 @@ def attach_template_and_convert(doc: Any, template_url: str | None = None,
     attach_lp_template(doc, url)
     steps["styles_removed"] = C.remove_unused_custom_styles(doc)
     steps["font"] = set_document_font(doc, font_name, base_font_size)
+    C.apply_large_print_font(doc, font_name, reset_direct=False)
     steps["page"] = apply_page_setup(doc, **page)
     if not already_lp:
         steps["table_borders"] = C.set_table_border_weights(doc, base_font_size)

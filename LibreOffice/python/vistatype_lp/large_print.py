@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from .writer_util import pt_to_hmm, resolve_paragraph_style, uno_constant
+from .writer_util import LARGE_PRINT_FONT, pt_to_hmm, resolve_paragraph_style, uno_constant
 
 # Not a macro file: an empty tuple keeps these functions out of Tools > Macros. Run macros.py.
 g_exportedScripts = ()
@@ -65,7 +65,7 @@ def _line_spacing(percent: int) -> Any:
     except Exception as exc:
         raise RuntimeError("Could not build the proportional line-spacing value: %s" % exc) from exc
 
-def apply_large_print(doc: Any, font_size: float = 18, page_preset: str = "letter", font_name: str = "Liberation Sans", line_spacing_percent: int = 120, paragraph_spacing_pt: float | None = None) -> dict[str, Any]:
+def apply_large_print(doc: Any, font_size: float = 18, page_preset: str = "letter", font_name: str = LARGE_PRINT_FONT, line_spacing_percent: int = 120, paragraph_spacing_pt: float | None = None) -> dict[str, Any]:
     """Apply large-print defaults to Writer paragraph styles and current page style."""
     size = validate_font_size(font_size)
     if page_preset not in PAGE_PRESETS:

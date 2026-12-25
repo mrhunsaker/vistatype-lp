@@ -15,6 +15,10 @@ dialog of related macros: pick one and press **Run**.
 
 For table entries, click inside the table before pressing the button.
 
+## Behavior
+
+A command that finishes shows "Done."; report commands show their findings. Problems such as "Click inside a table first." appear in a message box. The dialogs are modal.
+
 ## Build and install
 
 From the `LibreOffice` directory, with LibreOffice closed:

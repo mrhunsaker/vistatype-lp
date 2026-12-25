@@ -353,6 +353,30 @@ class LiveWriterTests(unittest.TestCase):
         finally:
             doc.close(True)
 
+    def test_conversion_applies_large_print_font(self):
+        doc = P.new_doc()
+        try:
+            text = doc.getText()
+            cursor = text.createTextCursor()
+            cursor.setPropertyValue("CharFontName", "Courier New")
+            text.insertString(cursor, "imported ", False)
+            cursor.setPropertyValue("CharFontName", "OpenSymbol")
+            text.insertString(cursor, "symbol", False)
+
+            C.run_large_print_conversion(doc, base_font_size=18)
+
+            portions = text.createEnumeration().nextElement().createEnumeration()
+            fonts = []
+            while portions.hasMoreElements():
+                fonts.append(portions.nextElement().CharFontName)
+            self.assertEqual(fonts, ["Atkinson Hyperlegible Next", "OpenSymbol"])
+            styles = doc.StyleFamilies.getByName("ParagraphStyles")
+            self.assertEqual(styles.getByName("Heading 1").CharFontName, "Atkinson Hyperlegible Next")
+            self.assertNotEqual(styles.getByName("Preformatted Text").CharFontName,
+                                "Atkinson Hyperlegible Next")
+        finally:
+            doc.close(True)
+
     def test_full_pipeline(self):
         P.fill(self.doc, ["Title", "Body  text - here", "x"])
         P.body(self.doc)[0].setPropertyValue("ParaStyleName", "Heading 1")

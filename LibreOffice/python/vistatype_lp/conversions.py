@@ -14,6 +14,7 @@ import re
 from typing import Any, Iterable, Sequence
 
 from .writer_util import (
+    LARGE_PRINT_FONT,
     LINE_BREAK, PARAGRAPH_BREAK, body_paragraphs, canonical_style_name,
     cursor_after_table, insert_paragraphs, iter_paragraphs, paragraph_after_table,
     pt_to_hmm, resolve_paragraph_style, selected_paragraphs, uno_constant,
@@ -652,7 +653,7 @@ def fix_paragraph_space_errors(doc: Any) -> dict[str, int]:
 
 
 def normalize_paragraph_styles(doc: Any, base_font_size: float = 18,
-                               font_name: str = "Liberation Sans") -> dict[str, int]:
+                               font_name: str = LARGE_PRINT_FONT) -> dict[str, int]:
     """Normalize common imported body styles to Writer's default paragraph style.
 
     Only paragraph styles with the listed legacy names are reassigned, in
@@ -762,7 +763,7 @@ def _used_style_names(doc: Any) -> set[str]:
 
 
 def set_large_print_styles(doc: Any, base_font_size: float = 18,
-                           font_name: str = "Liberation Sans",
+                           font_name: str = LARGE_PRINT_FONT,
                            line_spacing_percent: int = 120,
                            paragraph_spacing_pt: float | None = None) -> dict[str, int]:
     """Set core paragraph and heading styles for a large-print document."""
@@ -791,6 +792,7 @@ def set_large_print_styles(doc: Any, base_font_size: float = 18,
             style.CharFontName = font_name
             style.CharHeight = min(72, round(float(base_font_size) * factor, 1))
             changed += 1
+    apply_large_print_font(doc, font_name, reset_direct=False)
     return {"styles_updated": changed}
 
 
@@ -1488,9 +1490,57 @@ def reset_direct_font_sizes(text: Any) -> int:
     return count
 
 
+_SYMBOL_FONTS = ("symbol", "wingding", "webding", "dingbat", "opensymbol", "math", "emoji")
+
+
+def apply_large_print_font(doc: Any, font_name: str = LARGE_PRINT_FONT,
+                           reset_direct: bool = True) -> dict[str, int]:
+    """Give every paragraph style the large-print font.
+
+    "Preformatted" styles keep their fixed-width font. With ``reset_direct``,
+    hand-applied fonts in body text and table cells are cleared too, except on
+    symbol fonts, whose characters would otherwise change.
+    """
+    styles = doc.getStyleFamilies().getByName("ParagraphStyles")
+    changed = 0
+    for name in styles.getElementNames():
+        if not name.startswith("Preformatted"):
+            styles.getByName(name).setPropertyValue("CharFontName", font_name)
+            changed += 1
+    reset = _reset_direct_fonts(doc.getText()) if reset_direct else 0
+    return {"styles_updated": changed, "direct_fonts_reset": reset}
+
+
+def _reset_direct_fonts(text: Any) -> int:
+    count = 0
+    elements = text.createEnumeration()
+    while elements.hasMoreElements():
+        element = elements.nextElement()
+        if element.supportsService("com.sun.star.text.TextTable"):
+            for cell_name in element.getCellNames():
+                count += _reset_direct_fonts(element.getCellByName(cell_name))
+            continue
+        if element.getPropertyValue("ParaStyleName").startswith("Preformatted"):
+            continue
+        portions = element.createEnumeration()
+        runs = []
+        while portions.hasMoreElements():
+            portion = portions.nextElement()
+            if portion.getPropertyValue("TextPortionType") == "Text":
+                runs.append(portion)
+        symbols = [run for run in runs if any(
+            key in run.getPropertyValue("CharFontName").lower() for key in _SYMBOL_FONTS)]
+        # Without symbols, reset the whole paragraph (also clears paragraph-level fonts).
+        targets = [run for run in runs if run not in symbols] if symbols else [element]
+        for target in targets:
+            element.getText().createTextCursorByRange(target).setPropertyToDefault("CharFontName")
+        count += 1
+    return count
+
+
 def run_large_print_conversion(doc: Any, base_font_size: float = 18,
                                page_preset: str = "letter",
-                               font_name: str = "Liberation Sans",
+                               font_name: str = LARGE_PRINT_FONT,
                                line_spacing_percent: int = 120,
                                paragraph_spacing_pt: float | None = None,
                                clean_text: bool = True,
@@ -1525,6 +1575,7 @@ def run_large_print_conversion(doc: Any, base_font_size: float = 18,
     result["direct_sizes_reset"] = reset_direct_font_sizes(doc.getText())
     if clean_text:
         result["cleanup"] = cleanup_text_artifacts(doc)
+    result["font"] = apply_large_print_font(doc, font_name)
     if adjust_table_borders:
         result["tables_bordered"] = set_table_border_weights(doc, base_font_size)
     if resize_graphics:

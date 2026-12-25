@@ -1,5 +1,7 @@
 # LibreOffice Large-Print Port Status
 
+> **Update, 2026-12-24.** Menu commands, a toolbar extension and the Atkinson Hyperlegible Next default have been added since the notes below. See `docs/developer.md` for current known limits.
+
 This inventory tracks functional parity against the Word/VBA large-print macros.
 "Implemented" means a Python/UNO function exists; it does not mean live Writer
 integration has been verified. No item in this file should be treated as

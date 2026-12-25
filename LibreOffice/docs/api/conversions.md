@@ -139,3 +139,10 @@ The implementation lives in `python/vistatype_lp/conversions.py`. All functions 
 - `remove_empty_paragraphs(doc, preserve_multiple=True)` collapses runs of blank paragraphs to one; new helpers `fix_paragraph_space_errors`, `toggle_space_after_font_size`, `collapse_blank_paragraphs`.
 - `insert_fill_in_to_margin(doc, cursor, line_count, character_count, measure=True)` measures the real line; `insert_fill_in_line` types single-underlined underscores after a non-underlined space.
 - `format_toc_page_numbers(doc, "TOC 1")` resolves the name to the Writer style and raises `ValueError` when none exists.
+
+## Fonts and direct formatting
+
+| Function | Purpose |
+|---|---|
+| `apply_large_print_font(doc, font_name=LARGE_PRINT_FONT, reset_direct=True)` | Set the font on all paragraph styles except Preformatted; optionally clear hand-applied fonts, keeping symbol fonts. |
+| `reset_direct_font_sizes(text)` | Clear hand-applied sizes in body text and table cells. |

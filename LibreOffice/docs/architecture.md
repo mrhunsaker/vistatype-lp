@@ -35,3 +35,7 @@ The CLI remains deferred until the conversion layer is complete. It should launc
 ## Runtime boundary
 
 In-process macros should use LibreOffice's bundled Python/UNO runtime. An external CLI Python may only be used when it has UNO bindings compatible with the LibreOffice process it controls.
+
+## Current Writer adapters
+
+`macros.py` holds the commands. The extension's `toolbar.py` imports it, passes it the script context and offers the commands in seven dialogs. The extension bundles the package under `Scripts/python/pythonpath/`.
