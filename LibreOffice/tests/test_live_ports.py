@@ -85,10 +85,10 @@ class LivePortTests(unittest.TestCase):
     def test_pg_tags(self):
         P.fill(self.doc, ["text $pg5 more", "", "$pg6"])
         self.assertGreaterEqual(LP.start_pg_tags_on_own_paragraph(self.doc), 2)
-        self.assertEqual(P.para_texts(self.doc), ["text ", "$pg5 more", "$pg6"])
+        self.assertEqual(P.para_texts(self.doc), ["text", "$pg5", "more", "$pg6"])
         self.assertEqual(LP.color_dollar_pg_red(self.doc), 2)
         self.assertEqual(self.doc.getText().createTextCursorByRange(
-            P.body(self.doc)[2].getStart()).CharColor, 0xFF0000)
+            P.body(self.doc)[3].getStart()).CharColor, 0xFF0000)
         self.assertEqual(LP.start_pg_tags_on_own_paragraph(self.doc), 0)
 
     def test_italics_to_dashed_underline(self):

@@ -10,7 +10,7 @@ finish, so check the document.
 |---|---|
 | `ApplyLargePrint18pt`, `RunLargePrintConversion18pt` | Body text and tables become 18 pt, headings larger, page becomes US Letter, the text cleanup below is applied, table borders thicken and the picture shrinks. |
 | `ApplyLargePrint24pt`, `RunLargePrintConversion24pt` | The same at 24 pt. |
-| `CleanupLargePrintText` | Section 3: extra spaces, edge tabs, non-breaking and zero-width spaces, square bullets and soft hyphens go; fractions become `1/2` and so on; ordinals leave superscript; small caps become capitals; italics become a dashed underline; white text becomes visible; the underlined tab becomes an underscore; `$pg 12` starts its own paragraph. The imported ABBYY styles become standard styles. |
+| `CleanupLargePrintText` | Section 3: extra spaces, edge tabs, non-breaking and zero-width spaces, square bullets and soft hyphens go; fractions become `1/2` and so on; ordinals leave superscript; small caps become capitals; italics become a dashed underline; white text becomes visible; the underlined tab becomes an underscore; `$pg 12` gets a paragraph of its own, with the text before and after it in separate paragraphs. The imported ABBYY styles become standard styles. |
 | `NormalizeLargePrintStyles` | The "Text body paragraph" line changes to the default style; default text becomes 18 pt. |
 | `ResizeLargePrintGraphics` | The 9 inch picture shrinks to 6.9 inches. |
 | `SetLargePrintStyles18pt` | Default, body, list and heading styles get the large-print font and sizes. |

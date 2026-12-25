@@ -130,7 +130,7 @@ def build(doc):
     para("Three blank paragraphs follow.")
     for _ in range(3):
         para("")
-    para("A page tag inside a line $pg 12 should move to its own paragraph.")
+    para("Text before the tag $pg 12 and text after the tag.")
 
     styles = doc.StyleFamilies.getByName("ParagraphStyles")
     for name in ("Heading #2", "Body text (1)"):  # ABBYY FineReader style names

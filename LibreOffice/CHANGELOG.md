@@ -8,6 +8,18 @@ field must point at the entry below that records the fix.
 Rules for entries: say what changed, why, how it was verified, and what is still unverified.
 Work happens on branch `feature/libreoffice-port`; only files under `LibreOffice/` are edited.
 
+## 2026-12-25 — Page tags inside a paragraph
+
+### Fixed
+- A `$pg 12` inside a paragraph turned the rest of the paragraph into the page number. The text before the
+  tag and after the number now go to their own paragraphs, also in table cells. The page number is the first
+  word after `$pg`.
+- Extension version 0.7.1.
+
+### Verified / unverified
+- New live test on LibreOffice 24.2.7. Not run on 26.8 or Windows. Documents already saved with a wrongly
+  marked paragraph are not repaired; convert a fresh copy of the source.
+
 ## 2026-12-25 — Page sizes and page number bars
 
 ### Fixed

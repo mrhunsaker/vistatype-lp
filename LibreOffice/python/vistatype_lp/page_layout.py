@@ -149,6 +149,9 @@ def format_page_number_bars(doc: Any) -> int:
     The right-hand number is preceded by "pn" in the bar's own color, so it can
     be searched for in a PDF but is not seen.
     """
+    from .legacy_ports import start_pg_tags_on_own_paragraph
+
+    start_pg_tags_on_own_paragraph(doc)  # keep surrounding text out of the bar
     found = []
     for paragraph in iter_paragraphs(doc):
         styled = paragraph.getPropertyValue("ParaStyleName") == "Print Pg Num"

@@ -135,7 +135,7 @@ Changing the size refits page number bars and contents tabs, shrinks pictures th
 
 # Print page numbers
 
-Put each print page number on its own line as **$pg 12**, typed or with the tagging commands. A conversion turns every such line into a pink bar from margin to margin, with the number at the far left and far right. Before the right-hand number is a “pn” in the same pink as the bar: you cannot see it, but you can search a PDF for “pn12” to go to page 12. Running it again also repairs bars made by earlier versions.
+Type **$pg 12** where the print page begins, or use the tagging commands. A tag inside a sentence is moved to its own line, and only the first word after $pg is taken as the page number, so write numbers without spaces (12, iv, A-3). A conversion turns every such line into a pink bar from margin to margin, with the number at the far left and far right. Before the right-hand number is a “pn” in the same pink as the bar: you cannot see it, but you can search a PDF for “pn12” to go to page 12. Running it again also repairs bars made by earlier versions.
 
 Once a line has become a bar it no longer has a $pg tag, so run validation and counting before converting.
 

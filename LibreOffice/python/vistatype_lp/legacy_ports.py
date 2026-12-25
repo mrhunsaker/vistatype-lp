@@ -148,22 +148,44 @@ def color_dollar_pg_red(doc: Any) -> int:
     return count
 
 
+_GAP = " \t\u00a0"
+# "$pg", an optional "pn", then the page number (one word such as 12, iv or A-3)
+_PAGE_TAG = re.compile(r"\$pg[ \t\u00a0]*(?:pn[ \t\u00a0]*)?(?!\$pg)[^\s\u00a0]+")
+
+
 def start_pg_tags_on_own_paragraph(doc: Any) -> int:
     """Port of Sh_Para_Before_Dollar.
 
-    Every ``$pg`` tag begins its own paragraph and blank paragraphs directly
-    before it are removed (the macro inserts a paragraph mark before each tag
+    Every ``$pg`` tag and its page number get a paragraph of their own: text
+    before the tag and text after the number move to separate paragraphs. The
+    page number is the first word after ``$pg``. Blank paragraphs directly
+    before a tag are removed (the macro inserts a paragraph mark before each tag
     and then collapses two or more marks to one).
     """
     changed = 0
     text = doc.getText()
-    for paragraph in list(body_paragraphs(doc)):
+    for paragraph in reversed(list(iter_paragraphs(doc))):  # table cells too
         value = paragraph.getString()
-        positions = [m.start() for m in re.finditer(re.escape("$pg"), value) if m.start() > 0]
-        for index in reversed(positions):  # right to left keeps earlier offsets valid
-            cursor = text.createTextCursorByRange(paragraph.getStart())
-            cursor.goRight(index, False)
-            text.insertControlCharacter(cursor, PARAGRAPH_BREAK, False)
+        breaks = set()
+        for match in _PAGE_TAG.finditer(value):
+            if match.start() > 0:
+                breaks.add(match.start())
+            if value[match.end():].strip():
+                breaks.add(match.end())
+        owner = paragraph.getText()
+        # A fixed anchor: after a split the paragraph object means the second half.
+        origin = owner.createTextCursorByRange(paragraph.getStart())
+        for index in sorted(breaks, reverse=True):  # right to left keeps earlier offsets valid
+            first, last = index, index  # drop the spaces around the new break
+            while first > 0 and value[first - 1] in _GAP:
+                first -= 1
+            while last < len(value) and value[last] in _GAP:
+                last += 1
+            cursor = owner.createTextCursorByRange(origin)
+            cursor.goRight(first, False)
+            cursor.goRight(last - first, True)
+            cursor.setString("")
+            owner.insertControlCharacter(cursor, PARAGRAPH_BREAK, False)
             changed += 1
     elements = []
     enumeration = text.createEnumeration()

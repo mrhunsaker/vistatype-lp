@@ -470,6 +470,21 @@ class LiveWriterTests(unittest.TestCase):
         finally:
             doc.close(True)
 
+    def test_page_tag_inside_a_sentence_takes_only_its_number(self):
+        from vistatype_lp import page_layout
+        doc = P.new_doc()
+        try:
+            doc.getText().setString("before the tag $pg 12 after the tag\r$pg iv\rx $pg 3 y $pg 4 z")
+            page_layout.format_page_number_bars(doc)
+            self.assertEqual([p.getString() for p in C.iter_paragraphs(doc)],
+                             ["before the tag", "12\tpn12", "after the tag", "iv\tpniv",
+                              "x", "3\tpn3", "y", "4\tpn4", "z"])
+            styles = [p.ParaStyleName for p in C.iter_paragraphs(doc)]
+            self.assertEqual([s == "Print Pg Num" for s in styles],
+                             [False, True, False, True, False, True, False, True, False])
+        finally:
+            doc.close(True)
+
     def test_full_pipeline(self):
         P.fill(self.doc, ["Title", "Body  text - here", "x"])
         P.body(self.doc)[0].setPropertyValue("ParaStyleName", "Heading 1")
