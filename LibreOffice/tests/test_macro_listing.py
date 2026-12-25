@@ -29,6 +29,13 @@ class MacroListingTests(unittest.TestCase):
                 else:
                     self.assertEqual(exported(path), [])
 
+    def test_every_public_macro_is_listed(self):
+        path = os.path.join(PACKAGE, "macros.py")
+        with open(path, encoding="utf-8") as handle:
+            public = [node.name for node in ast.parse(handle.read()).body
+                      if isinstance(node, ast.FunctionDef) and node.name[0].isupper()]
+        self.assertEqual(sorted(exported(path)), sorted(public))
+
 
 if __name__ == "__main__":
     unittest.main()

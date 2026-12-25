@@ -14,7 +14,7 @@ finish, so check the document.
 | `NormalizeLargePrintStyles` | The "Text body paragraph" line changes to the default style; default text becomes 18 pt. |
 | `ResizeLargePrintGraphics` | The 9 inch picture shrinks to 6.9 inches. |
 | `SetLargePrintStyles18pt` | Default, body, list and heading styles get the large-print font and sizes. |
-| `InspectLargePrintSettings` | Nothing changes and nothing is displayed. It only has to run without an error. |
+| `InspectLargePrintSettings` | Nothing changes; a message box shows the settings. |
 | `SetSelectedText18pt` | Select a sentence first: only it becomes 18 pt. With no selection, an error asking you to select text is expected. |
 | `FillEmptyLargePrintTableCells` | The three empty cells in the second table get a dash. |
 | `TransposeFirstLargePrintTable` | The first table's rows and columns swap. |
@@ -27,7 +27,6 @@ finish, so check the document.
 - Hyperlinks stay links, and the three blank paragraphs stay.
 - The header, page-number footer and footnote are not resized by the direct-size reset.
 
-## Not covered
+## Other macros
 
-The menu has no macros for reference page-number formatting, table-of-contents formatting, or list and
-table-to-list conversion, so this document cannot test those by hand.
+[macros.md](macros.md) lists every menu entry. For table entries, click inside a table first.

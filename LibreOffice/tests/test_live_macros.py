@@ -8,6 +8,7 @@ Uses a throw-away user profile, installs the package into its
 Tools > Macros would. Skipped when the script provider is not installed.
 """
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -111,6 +112,34 @@ class MacroLoadingTests(unittest.TestCase):
             self.assertEqual(doc.getText().getString(), "a  b")
         finally:
             doc.close(True)
+
+    def test_every_menu_entry_runs(self):
+        """Each entry runs on the manual test document, or fails for a known reason."""
+        with open(os.path.join(HERE, "..", "python", "vistatype_lp", "macros.py"),
+                  encoding="utf-8") as handle:
+            names = re.findall(r"\w+", handle.read().split("g_exportedScripts = (")[1])
+        expected = {  # macro: text of the error it should raise on this document
+            "SetSelectedText18pt": "Select text",
+            "TocCleanText": "Select the entire table of contents",
+            "ListsToText": "rendered list label",  # bulleted items have no label text
+            "TemplateAttachAndConvert": "does not exist",  # empty template folder
+        }
+        url = uno.systemPathToFileUrl(os.path.join(HERE, "fixtures", "macro-test.odt"))
+        for name in names:
+            with self.subTest(macro=name):
+                doc = self.desktop.loadComponentFromURL(url, "_blank", 0, ())
+                try:
+                    doc.getCurrentController().getFrame().activate()
+                    if name.startswith("Table"):
+                        cell = doc.getTextTables().getByIndex(0).getCellByName("B2")
+                        doc.getCurrentController().getViewCursor().gotoRange(cell.getStart(), False)
+                    if name in expected:
+                        with self.assertRaisesRegex(Exception, expected[name]):
+                            self.run_macro(doc, name)
+                    else:
+                        self.run_macro(doc, name)
+                finally:
+                    doc.close(True)
 
 
 if __name__ == "__main__":

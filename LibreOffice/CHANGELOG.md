@@ -8,6 +8,18 @@ field must point at the entry below that records the fix.
 Rules for entries: say what changed, why, how it was verified, and what is still unverified.
 Work happens on branch `feature/libreoffice-port`; only files under `LibreOffice/` are edited.
 
+## 2026-12-24 — Menu entries for the rest of the port
+
+### Added
+- 97 more entries in `macros.py` (cleanup, links, paragraph, styles, page, graphics, contents,
+  reference page numbers, fill-in lines, lists, tables, template and checks), listed in `docs/macros.md`.
+- Report entries and `InspectLargePrintSettings` now show their result in a message box.
+
+### Verified / unverified
+- A live test runs every entry on the test document with LibreOffice 24.2.7. It checks that each runs or
+  raises its expected message, not that the result is correct. Not run on 26.8 or Windows.
+- Known limit: `ListsToText` refuses documents with bulleted items.
+
 ## 2026-12-24 — Manual macro test document
 
 ### Added
