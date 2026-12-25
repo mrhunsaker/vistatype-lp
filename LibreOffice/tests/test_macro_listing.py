@@ -36,6 +36,12 @@ class MacroListingTests(unittest.TestCase):
                       if isinstance(node, ast.FunctionDef) and node.name[0].isupper()]
         self.assertEqual(sorted(exported(path)), sorted(public))
 
+    def test_every_size_from_18_to_42_is_offered(self):
+        names = set(exported(os.path.join(PACKAGE, "macros.py")))
+        for prefix in ("ApplyLargePrint", "SetLargePrintStyles", "SetSelectedText"):
+            for size in range(18, 43, 2):
+                self.assertIn("%s%dpt" % (prefix, size), names)
+
 
 if __name__ == "__main__":
     unittest.main()

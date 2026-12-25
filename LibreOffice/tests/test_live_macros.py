@@ -119,7 +119,7 @@ class MacroLoadingTests(unittest.TestCase):
                   encoding="utf-8") as handle:
             names = re.findall(r"\w+", handle.read().split("g_exportedScripts = (")[1])
         expected = {  # macro: text of the error it should raise on this document
-            "SetSelectedText18pt": "Select text",
+            **{"SetSelectedText%dpt" % size: "Select text" for size in range(18, 43, 2)},
             "TocCleanText": "Select the entire table of contents",
             "ListsToText": "rendered list label",  # bulleted items have no label text
             "TemplateAttachAndConvert": "does not exist",  # empty template folder

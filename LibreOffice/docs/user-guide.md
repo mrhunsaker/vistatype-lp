@@ -52,14 +52,14 @@ A message saying “Done.” means the command ran. It does not mean something n
 
 1. Open the document and use File > Save As to make a copy.
 2. Click the **Convert** button (the large A).
-3. Choose Apply Large Print 18 pt or 24 pt, then Run.
+3. Choose Apply Large Print at the size you want (18 to 42 pt in 2 pt steps), then Run.
 4. Read through the whole document. Check headings, tables, pictures and page breaks.
 5. Save.
 
 ## What a conversion changes
 
 - Font: Atkinson Hyperlegible Next in all paragraph styles, and in body text and tables where a font was applied by hand. Preformatted styles stay fixed-width. Symbol characters keep their symbol fonts.
-- Size: body text becomes 18 or 24 pt, headings larger. Hand-applied sizes in body text and tables are removed.
+- Size: body text becomes the size you chose, headings larger. Hand-applied sizes in body text and tables are removed.
 - Page: the current page style becomes US Letter with 0.65 inch top and bottom and 0.75 inch side margins, with 120% line spacing in body text.
 - Text: the same cleanup as Cleanup Large Print Text.
 - Tables: thicker borders.
@@ -75,9 +75,7 @@ Paragraph commands act on the paragraph holding the cursor. Table commands act o
 
 Toolbar button: ![Convert icon](images/convert_26.png){width=0.3in}
 
-**Apply Large Print 18pt.** Full conversion at 18 pt (see “What a conversion changes”).
-
-**Apply Large Print 24pt.** Full conversion at 24 pt.
+**Apply Large Print 18pt to 42pt.** Full conversion at the chosen size, in 2 pt steps: 18, 20, 22 and so on up to 42 (see “What a conversion changes”).
 
 **Run Large Print Conversion 18pt.** Same as Apply Large Print 18 pt.
 
@@ -153,9 +151,9 @@ Toolbar button: ![Paragraph and styles icon](images/styles_26.png){width=0.3in}
 
 **Normalize Large Print Styles.** Imported Body Text styles become the default style, set to 18 pt in the large-print font.
 
-**Set Large Print Styles 18pt.** Sets the main styles to 18 pt with larger headings, and all styles to the large-print font. Hand-applied formatting stays.
+**Set Large Print Styles 18pt to 42pt.** Sets the main styles to the chosen size with larger headings, and all styles to the large-print font. Hand-applied formatting stays.
 
-**Set Selected Text 18pt.** Makes the selected text 18 pt. Select text first.
+**Set Selected Text 18pt to 42pt.** Makes the selected text the chosen size. Select text first.
 
 **Toggle keep with next.** On/off: keep this paragraph on the same page as the next.
 

@@ -7,7 +7,7 @@ This directory contains the initial native LibreOffice Writer implementation. Th
 The functions are implemented independently of Writer menus and dialogs. Braille and Duxbury functionality is out of scope.
 
 ### Document setup and typography
-- Apply 18 pt or 24 pt large-print defaults; configure base font, page preset, line spacing and paragraph spacing.
+- Apply large-print defaults at 18 to 42 pt in 2 pt steps; configure base font, page preset, line spacing and paragraph spacing.
 - US Letter, US Legal and A4 page geometry.
 - Normalize common imported paragraph styles while preserving headings, lists and VistaType styles.
 - Set table border weights based on the base font size.

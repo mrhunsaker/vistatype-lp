@@ -20,6 +20,11 @@ finish, so check the document.
 | `TransposeFirstLargePrintTable` | The first table's rows and columns swap. |
 | `InsertCountedFillInLine` | Click after "Name:" first: a 40-character fill-in line appears. |
 
+## Sizes
+
+Apply, style and selected-text commands exist for every even size from 18 to 42 pt. Spot-check a middle and the
+largest size, watching headings, tables and page breaks.
+
 ## Font
 
 After any conversion, body, heading and table text is Atkinson Hyperlegible Next; the Preformatted Text line is not.

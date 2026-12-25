@@ -377,6 +377,18 @@ class LiveWriterTests(unittest.TestCase):
         finally:
             doc.close(True)
 
+    def test_conversion_at_every_offered_size(self):
+        for size in range(18, 43, 2):
+            with self.subTest(size=size):
+                doc = P.new_doc()
+                try:
+                    doc.getText().setString("body")
+                    C.run_large_print_conversion(doc, base_font_size=size)
+                    first = doc.getText().createEnumeration().nextElement()
+                    self.assertEqual(first.createEnumeration().nextElement().CharHeight, float(size))
+                finally:
+                    doc.close(True)
+
     def test_full_pipeline(self):
         P.fill(self.doc, ["Title", "Body  text - here", "x"])
         P.body(self.doc)[0].setPropertyValue("ParaStyleName", "Heading 1")

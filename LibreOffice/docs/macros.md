@@ -15,16 +15,51 @@ All entries are under Tools > Macros > Run Macro > My Macros > vistatype_lp > ma
 
 | Macro | Action |
 |---|---|
-| `ApplyLargePrint18pt` | Apply Large Print18pt. |
-| `ApplyLargePrint24pt` | Apply Large Print24pt. |
+| `ApplyLargePrint18pt` | Full conversion at the size in the name. |
+| `ApplyLargePrint20pt` | Full conversion at the size in the name. |
+| `ApplyLargePrint22pt` | Full conversion at the size in the name. |
+| `ApplyLargePrint24pt` | Full conversion at the size in the name. |
+| `ApplyLargePrint26pt` | Full conversion at the size in the name. |
+| `ApplyLargePrint28pt` | Full conversion at the size in the name. |
+| `ApplyLargePrint30pt` | Full conversion at the size in the name. |
+| `ApplyLargePrint32pt` | Full conversion at the size in the name. |
+| `ApplyLargePrint34pt` | Full conversion at the size in the name. |
+| `ApplyLargePrint36pt` | Full conversion at the size in the name. |
+| `ApplyLargePrint38pt` | Full conversion at the size in the name. |
+| `ApplyLargePrint40pt` | Full conversion at the size in the name. |
+| `ApplyLargePrint42pt` | Full conversion at the size in the name. |
 | `RunLargePrintConversion18pt` | Run Large Print Conversion18pt. |
 | `RunLargePrintConversion24pt` | Run Large Print Conversion24pt. |
 | `CleanupLargePrintText` | Cleanup Large Print Text. |
 | `NormalizeLargePrintStyles` | Normalize Large Print Styles. |
 | `ResizeLargePrintGraphics` | Resize Large Print Graphics. |
-| `SetLargePrintStyles18pt` | Set Large Print Styles18pt. |
+| `SetLargePrintStyles18pt` | Set the main styles to the size in the name. |
+| `SetLargePrintStyles20pt` | Set the main styles to the size in the name. |
+| `SetLargePrintStyles22pt` | Set the main styles to the size in the name. |
+| `SetLargePrintStyles24pt` | Set the main styles to the size in the name. |
+| `SetLargePrintStyles26pt` | Set the main styles to the size in the name. |
+| `SetLargePrintStyles28pt` | Set the main styles to the size in the name. |
+| `SetLargePrintStyles30pt` | Set the main styles to the size in the name. |
+| `SetLargePrintStyles32pt` | Set the main styles to the size in the name. |
+| `SetLargePrintStyles34pt` | Set the main styles to the size in the name. |
+| `SetLargePrintStyles36pt` | Set the main styles to the size in the name. |
+| `SetLargePrintStyles38pt` | Set the main styles to the size in the name. |
+| `SetLargePrintStyles40pt` | Set the main styles to the size in the name. |
+| `SetLargePrintStyles42pt` | Set the main styles to the size in the name. |
 | `InspectLargePrintSettings` | Inspect Large Print Settings. |
-| `SetSelectedText18pt` | Set Selected Text18pt. |
+| `SetSelectedText18pt` | Set the selected text to the size in the name. |
+| `SetSelectedText20pt` | Set the selected text to the size in the name. |
+| `SetSelectedText22pt` | Set the selected text to the size in the name. |
+| `SetSelectedText24pt` | Set the selected text to the size in the name. |
+| `SetSelectedText26pt` | Set the selected text to the size in the name. |
+| `SetSelectedText28pt` | Set the selected text to the size in the name. |
+| `SetSelectedText30pt` | Set the selected text to the size in the name. |
+| `SetSelectedText32pt` | Set the selected text to the size in the name. |
+| `SetSelectedText34pt` | Set the selected text to the size in the name. |
+| `SetSelectedText36pt` | Set the selected text to the size in the name. |
+| `SetSelectedText38pt` | Set the selected text to the size in the name. |
+| `SetSelectedText40pt` | Set the selected text to the size in the name. |
+| `SetSelectedText42pt` | Set the selected text to the size in the name. |
 | `FillEmptyLargePrintTableCells` | Fill Empty Large Print Table Cells. |
 | `TransposeFirstLargePrintTable` | Transpose First Large Print Table. |
 | `InsertCountedFillInLine` | Insert Counted Fill In Line. |

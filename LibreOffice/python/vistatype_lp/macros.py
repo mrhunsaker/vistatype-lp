@@ -89,6 +89,19 @@ def _convert(size):
     return "VistaType Large Print conversion complete: {0}.".format(result)
 
 
+def _set_styles(size):
+    result = _run("VistaType Large Print: set styles %d pt" % size, set_large_print_styles, size)
+    _warn_if_font_missing(_document())
+    return result
+
+
+def _set_selected(size):
+    doc = _document()
+    with _undo(doc, "VistaType Large Print: selected text %d pt" % size):
+        count = set_selected_text_size(doc, size)
+    return "Set selected text to {0} pt ({1} characters).".format(size, count)
+
+
 def ApplyLargePrint18pt(*args):
     return _convert(18)
 
@@ -124,9 +137,7 @@ def ResizeLargePrintGraphics(*args):
 
 
 def SetLargePrintStyles18pt(*args):
-    result = _run("VistaType Large Print: set styles 18 pt", set_large_print_styles, 18)
-    _warn_if_font_missing(_document())
-    return result
+    return _set_styles(18)
 
 
 def FillEmptyLargePrintTableCells(*args):
@@ -151,10 +162,7 @@ def InspectLargePrintSettings(*args):
 
 
 def SetSelectedText18pt(*args):
-    doc = _document()
-    with _undo(doc, "VistaType Large Print: selected text 18 pt"):
-        count = set_selected_text_size(doc, 18)
-    return "Set selected text to 18 pt ({0} characters).".format(count)
+    return _set_selected(18)
 
 
 # --- Helpers for the commands below ---------------------------------------
@@ -724,12 +732,152 @@ def ReportCompatibility(*args):
     return _show(doc, "File format check", L.check_compatibility(doc)[1] or "This document format is fine.")
 
 
+def ApplyLargePrint20pt(*args):
+    return _convert(20)
+
+
+def SetLargePrintStyles20pt(*args):
+    return _set_styles(20)
+
+
+def SetSelectedText20pt(*args):
+    return _set_selected(20)
+
+
+def ApplyLargePrint22pt(*args):
+    return _convert(22)
+
+
+def SetLargePrintStyles22pt(*args):
+    return _set_styles(22)
+
+
+def SetSelectedText22pt(*args):
+    return _set_selected(22)
+
+
+def SetLargePrintStyles24pt(*args):
+    return _set_styles(24)
+
+
+def SetSelectedText24pt(*args):
+    return _set_selected(24)
+
+
+def ApplyLargePrint26pt(*args):
+    return _convert(26)
+
+
+def SetLargePrintStyles26pt(*args):
+    return _set_styles(26)
+
+
+def SetSelectedText26pt(*args):
+    return _set_selected(26)
+
+
+def ApplyLargePrint28pt(*args):
+    return _convert(28)
+
+
+def SetLargePrintStyles28pt(*args):
+    return _set_styles(28)
+
+
+def SetSelectedText28pt(*args):
+    return _set_selected(28)
+
+
+def ApplyLargePrint30pt(*args):
+    return _convert(30)
+
+
+def SetLargePrintStyles30pt(*args):
+    return _set_styles(30)
+
+
+def SetSelectedText30pt(*args):
+    return _set_selected(30)
+
+
+def ApplyLargePrint32pt(*args):
+    return _convert(32)
+
+
+def SetLargePrintStyles32pt(*args):
+    return _set_styles(32)
+
+
+def SetSelectedText32pt(*args):
+    return _set_selected(32)
+
+
+def ApplyLargePrint34pt(*args):
+    return _convert(34)
+
+
+def SetLargePrintStyles34pt(*args):
+    return _set_styles(34)
+
+
+def SetSelectedText34pt(*args):
+    return _set_selected(34)
+
+
+def ApplyLargePrint36pt(*args):
+    return _convert(36)
+
+
+def SetLargePrintStyles36pt(*args):
+    return _set_styles(36)
+
+
+def SetSelectedText36pt(*args):
+    return _set_selected(36)
+
+
+def ApplyLargePrint38pt(*args):
+    return _convert(38)
+
+
+def SetLargePrintStyles38pt(*args):
+    return _set_styles(38)
+
+
+def SetSelectedText38pt(*args):
+    return _set_selected(38)
+
+
+def ApplyLargePrint40pt(*args):
+    return _convert(40)
+
+
+def SetLargePrintStyles40pt(*args):
+    return _set_styles(40)
+
+
+def SetSelectedText40pt(*args):
+    return _set_selected(40)
+
+
+def ApplyLargePrint42pt(*args):
+    return _convert(42)
+
+
+def SetLargePrintStyles42pt(*args):
+    return _set_styles(42)
+
+
+def SetSelectedText42pt(*args):
+    return _set_selected(42)
+
+
 g_exportedScripts = (
-    ApplyLargePrint18pt, ApplyLargePrint24pt,
+    ApplyLargePrint18pt, ApplyLargePrint20pt, ApplyLargePrint22pt, ApplyLargePrint24pt, ApplyLargePrint26pt, ApplyLargePrint28pt, ApplyLargePrint30pt, ApplyLargePrint32pt, ApplyLargePrint34pt, ApplyLargePrint36pt, ApplyLargePrint38pt, ApplyLargePrint40pt, ApplyLargePrint42pt,
     RunLargePrintConversion18pt, RunLargePrintConversion24pt,
     CleanupLargePrintText, NormalizeLargePrintStyles,
-    ResizeLargePrintGraphics, SetLargePrintStyles18pt,
-    InspectLargePrintSettings, SetSelectedText18pt,
+    ResizeLargePrintGraphics, SetLargePrintStyles18pt, SetLargePrintStyles20pt, SetLargePrintStyles22pt, SetLargePrintStyles24pt, SetLargePrintStyles26pt, SetLargePrintStyles28pt, SetLargePrintStyles30pt, SetLargePrintStyles32pt, SetLargePrintStyles34pt, SetLargePrintStyles36pt, SetLargePrintStyles38pt, SetLargePrintStyles40pt, SetLargePrintStyles42pt,
+    InspectLargePrintSettings, SetSelectedText18pt, SetSelectedText20pt, SetSelectedText22pt, SetSelectedText24pt, SetSelectedText26pt, SetSelectedText28pt, SetSelectedText30pt, SetSelectedText32pt, SetSelectedText34pt, SetSelectedText36pt, SetSelectedText38pt, SetSelectedText40pt, SetSelectedText42pt,
     FillEmptyLargePrintTableCells, TransposeFirstLargePrintTable,
     InsertCountedFillInLine,
     CleanupCollapseUnderscores,

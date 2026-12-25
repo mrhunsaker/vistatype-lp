@@ -8,6 +8,17 @@ field must point at the entry below that records the fix.
 Rules for entries: say what changed, why, how it was verified, and what is still unverified.
 Work happens on branch `feature/libreoffice-port`; only files under `LibreOffice/` are edited.
 
+## 2026-12-25 — Sizes from 18 to 42 pt
+
+### Added
+- `ApplyLargePrint`, `SetLargePrintStyles` and `SetSelectedText` for every even size from 18 to 42 pt, in
+  the Macros menu and the toolbar dialogs. `RunLargePrintConversion18pt` and `24pt` remain as before.
+- Extension version 0.5.0; user guide and macro reference updated.
+
+### Verified / unverified
+- A live test converts a one-line document at every size on LibreOffice 24.2.7. Page layout at the larger
+  sizes has not been checked by eye. Not run on 26.8 or Windows.
+
 ## 2026-12-25 — Atkinson Hyperlegible Next and documentation
 
 ### Changed
