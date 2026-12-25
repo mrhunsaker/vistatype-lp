@@ -15,6 +15,19 @@ All entries are under Tools > Macros > Run Macro > My Macros > vistatype_lp > ma
 
 | Macro | Action |
 |---|---|
+| `PrepareDocument18pt` | Tag page numbers, convert and stripe tables in one step; page size unchanged. |
+| `PrepareDocument20pt` | Tag page numbers, convert and stripe tables in one step; page size unchanged. |
+| `PrepareDocument22pt` | Tag page numbers, convert and stripe tables in one step; page size unchanged. |
+| `PrepareDocument24pt` | Tag page numbers, convert and stripe tables in one step; page size unchanged. |
+| `PrepareDocument26pt` | Tag page numbers, convert and stripe tables in one step; page size unchanged. |
+| `PrepareDocument28pt` | Tag page numbers, convert and stripe tables in one step; page size unchanged. |
+| `PrepareDocument30pt` | Tag page numbers, convert and stripe tables in one step; page size unchanged. |
+| `PrepareDocument32pt` | Tag page numbers, convert and stripe tables in one step; page size unchanged. |
+| `PrepareDocument34pt` | Tag page numbers, convert and stripe tables in one step; page size unchanged. |
+| `PrepareDocument36pt` | Tag page numbers, convert and stripe tables in one step; page size unchanged. |
+| `PrepareDocument38pt` | Tag page numbers, convert and stripe tables in one step; page size unchanged. |
+| `PrepareDocument40pt` | Tag page numbers, convert and stripe tables in one step; page size unchanged. |
+| `PrepareDocument42pt` | Tag page numbers, convert and stripe tables in one step; page size unchanged. |
 | `ApplyLargePrint18pt` | Full conversion at the size in the name. |
 | `ApplyLargePrint20pt` | Full conversion at the size in the name. |
 | `ApplyLargePrint22pt` | Full conversion at the size in the name. |

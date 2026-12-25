@@ -506,6 +506,28 @@ class LiveWriterTests(unittest.TestCase):
                 finally:
                     doc.close(True)
 
+    def test_prepare_document_does_everything_but_the_page(self):
+        from vistatype_lp import prepare
+        doc = P.new_doc()
+        try:
+            page = doc.StyleFamilies.getByName("PageStyles").getByName("Standard")
+            page.LeftMargin = 3000
+            before = (page.Width, page.Height, page.LeftMargin, page.RightMargin)
+            doc.getText().setString("12\rchapter text")
+            table = doc.createInstance("com.sun.star.text.TextTable")
+            table.initialize(3, 2)
+            doc.getText().insertTextContent(doc.getText().getEnd(), table, False)
+
+            result = prepare.prepare_document(doc, 24)
+
+            self.assertEqual((page.Width, page.Height, page.LeftMargin, page.RightMargin), before)
+            self.assertEqual(result["page_numbers_tagged"], 1)
+            self.assertEqual(next(iter(C.iter_paragraphs(doc))).getString(), "12\tpn12")
+            self.assertEqual(table.getCellByName("A1").BackColor, 0xFFFF5B)
+            self.assertTrue(table.RepeatHeadline)
+        finally:
+            doc.close(True)
+
     def test_full_pipeline(self):
         P.fill(self.doc, ["Title", "Body  text - here", "x"])
         P.body(self.doc)[0].setPropertyValue("ParaStyleName", "Heading 1")

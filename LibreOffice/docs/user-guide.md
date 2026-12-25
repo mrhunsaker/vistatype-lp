@@ -48,6 +48,19 @@ The buttons, from left to right, are Convert, Text cleanup, Paragraph and styles
 
 A message saying “Done.” means the command ran. It does not mean something needed changing. Reports show their findings instead.
 
+# One step: Prepare Document
+
+Set the page size first if you want to change it (see “Page size and margins”). Then click **Convert** and choose **Do everything at** your size, 18 to 42 pt. In one run it:
+
+1. Tags lines that are only a page number (12, iv, 3-4, A12).
+2. Does the full conversion: cleanup, font, sizes, colors, striped tables, pictures and page number bars.
+3. Types picture descriptions under pictures that have one.
+4. Repeats each table’s first row on new pages, and updates contents and fields.
+
+It does not change page size, margins or binding. A message then says how many page numbers it tagged. **Look through them:** a line that is only a number, such as a math answer, is treated as a page number. Page numbers inside table cells are not tagged automatically.
+
+It does not turn tables or lists into other forms, format contents lines, or remove headers and footers.
+
 # Convert your first document
 
 1. Open the document and use File > Save As to make a copy.

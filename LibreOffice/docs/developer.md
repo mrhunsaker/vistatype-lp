@@ -26,6 +26,11 @@ changing colors, rebuild `python/vistatype_lp/LargePrintTemplate.ott` with `pyth
 `VistaTypePageLayout`, and builds the bars. The bar color and the color of `pn` must stay identical
 (`BAR_PINK`, RGB F4A3D4). Word writes colors in BGR order, so convert VBA color numbers before using them.
 
+## One-step command
+
+`prepare.py` chains the tagger, the conversion, picture descriptions and table header repeat, then restores the
+page geometry. Add further steps there, and keep steps that can damage content out of it.
+
 ## Rules
 
 - Use API style names (`Standard`, not `Default Paragraph Style`). Resolve Word names with `resolve_paragraph_style`.

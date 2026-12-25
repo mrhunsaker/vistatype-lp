@@ -8,6 +8,16 @@ field must point at the entry below that records the fix.
 Rules for entries: say what changed, why, how it was verified, and what is still unverified.
 Work happens on branch `feature/libreoffice-port`; only files under `LibreOffice/` are edited.
 
+## 2026-12-25 — Prepare Document (one step)
+
+### Added
+- `PrepareDocument18pt` to `PrepareDocument42pt` (Convert dialog): auto-tag page numbers, full conversion,
+  picture descriptions, repeating table header rows and field refresh. Page size and margins are not changed.
+- Extension version 0.8.0.
+
+### Verified / unverified
+- Live test on LibreOffice 24.2.7. Not run on 26.8 or Windows.
+
 ## 2026-12-25 — Minimum text size
 
 ### Fixed

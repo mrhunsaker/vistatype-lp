@@ -11,7 +11,7 @@ PREFIX = "VistaType: "
 
 # button -> (dialog title, test for the macro names that belong to it)
 GROUPS = {
-    "Convert": ("Convert", r"(ApplyLargePrint|RunLargePrintConversion)\d"),
+    "Convert": ("Convert", r"(PrepareDocument|ApplyLargePrint|RunLargePrintConversion)\d"),
     "Cleanup": ("Text cleanup", r"Cleanup"),
     "Styles": ("Paragraph and styles",
                r"Paragraph|Styles|NormalizeLargePrintStyles|SetLargePrintStyles|SetSelectedText"),
@@ -86,7 +86,7 @@ def run_macro(name):
     except Exception:  # noqa: BLE001 - show it rather than a silent failure
         _message(label(name), traceback.format_exc(limit=3))
     else:
-        if name not in REPORTS:
+        if name not in REPORTS and not name.startswith("PrepareDocument"):
             _message(label(name), "Done.")
 
 

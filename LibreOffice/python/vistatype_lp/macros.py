@@ -169,7 +169,7 @@ def SetSelectedText18pt(*args):
 
 from vistatype_lp import conversions as C, legacy_ports as L, large_print as P  # noqa: E402
 from vistatype_lp.writer_util import LARGE_PRINT_FONT  # noqa: E402
-from vistatype_lp import page_layout, palette  # noqa: E402
+from vistatype_lp import page_layout, palette, prepare  # noqa: E402
 
 
 def _size(doc):
@@ -1038,8 +1038,94 @@ def PageTablet11Landscape(*args):
     """Page size: older 11-inch tablet, landscape."""
     return _run("VistaType: page size", page_layout.apply_page_layout, "Tablet11Landscape")
 
+def _prepare(size):
+    doc = _document()
+    with _undo(doc, "VistaType: prepare document %d pt" % size):
+        result = prepare.prepare_document(doc, size)
+    _warn_if_font_missing(doc)
+    return _show(doc, "Document prepared. Check the page numbers tagged.", result)
+
+
+def PrepareDocument18pt(*args):
+    """Do everything at 18 pt (tag page numbers, style, stripe tables)."""
+    return _prepare(18)
+
+
+def PrepareDocument20pt(*args):
+    """Do everything at 20 pt (tag page numbers, style, stripe tables)."""
+    return _prepare(20)
+
+
+def PrepareDocument22pt(*args):
+    """Do everything at 22 pt (tag page numbers, style, stripe tables)."""
+    return _prepare(22)
+
+
+def PrepareDocument24pt(*args):
+    """Do everything at 24 pt (tag page numbers, style, stripe tables)."""
+    return _prepare(24)
+
+
+def PrepareDocument26pt(*args):
+    """Do everything at 26 pt (tag page numbers, style, stripe tables)."""
+    return _prepare(26)
+
+
+def PrepareDocument28pt(*args):
+    """Do everything at 28 pt (tag page numbers, style, stripe tables)."""
+    return _prepare(28)
+
+
+def PrepareDocument30pt(*args):
+    """Do everything at 30 pt (tag page numbers, style, stripe tables)."""
+    return _prepare(30)
+
+
+def PrepareDocument32pt(*args):
+    """Do everything at 32 pt (tag page numbers, style, stripe tables)."""
+    return _prepare(32)
+
+
+def PrepareDocument34pt(*args):
+    """Do everything at 34 pt (tag page numbers, style, stripe tables)."""
+    return _prepare(34)
+
+
+def PrepareDocument36pt(*args):
+    """Do everything at 36 pt (tag page numbers, style, stripe tables)."""
+    return _prepare(36)
+
+
+def PrepareDocument38pt(*args):
+    """Do everything at 38 pt (tag page numbers, style, stripe tables)."""
+    return _prepare(38)
+
+
+def PrepareDocument40pt(*args):
+    """Do everything at 40 pt (tag page numbers, style, stripe tables)."""
+    return _prepare(40)
+
+
+def PrepareDocument42pt(*args):
+    """Do everything at 42 pt (tag page numbers, style, stripe tables)."""
+    return _prepare(42)
+
 
 g_exportedScripts = (
+    PrepareDocument18pt,
+    PrepareDocument20pt,
+    PrepareDocument22pt,
+    PrepareDocument24pt,
+    PrepareDocument26pt,
+    PrepareDocument28pt,
+    PrepareDocument30pt,
+    PrepareDocument32pt,
+    PrepareDocument34pt,
+    PrepareDocument36pt,
+    PrepareDocument38pt,
+    PrepareDocument40pt,
+    PrepareDocument42pt,
+    
     ApplyLargePrint18pt, ApplyLargePrint20pt, ApplyLargePrint22pt, ApplyLargePrint24pt, ApplyLargePrint26pt, ApplyLargePrint28pt, ApplyLargePrint30pt, ApplyLargePrint32pt, ApplyLargePrint34pt, ApplyLargePrint36pt, ApplyLargePrint38pt, ApplyLargePrint40pt, ApplyLargePrint42pt,
     RunLargePrintConversion18pt, RunLargePrintConversion24pt,
     CleanupLargePrintText, NormalizeLargePrintStyles,
