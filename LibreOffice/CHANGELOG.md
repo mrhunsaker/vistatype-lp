@@ -8,6 +8,18 @@ field must point at the entry below that records the fix.
 Rules for entries: say what changed, why, how it was verified, and what is still unverified.
 Work happens on branch `feature/libreoffice-port`; only files under `LibreOffice/` are edited.
 
+## 2026-12-25 — Minimum text size
+
+### Fixed
+- Captions, Illustration, Drawing, Figure, Table, Text, Comment, Footnote, Endnote, Preformatted Text, low
+  heading levels and other styles stayed small, and several italic. Conversion and `SetLargePrintStyles` now
+  raise every paragraph style to at least the chosen size and make it upright. Tables use the full size.
+- Conversion also clears hand-applied sizes in footnotes, endnotes, frames, headers and footers.
+- Extension version 0.7.2.
+
+### Verified / unverified
+- New live test on LibreOffice 24.2.7. Not run on 26.8 or Windows.
+
 ## 2026-12-25 — Page tags inside a paragraph
 
 ### Fixed

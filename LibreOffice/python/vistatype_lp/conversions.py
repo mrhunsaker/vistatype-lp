@@ -794,6 +794,7 @@ def set_large_print_styles(doc: Any, base_font_size: float = 18,
             style.CharHeight = min(72, round(float(base_font_size) * factor, 1))
             changed += 1
     apply_large_print_font(doc, font_name, reset_direct=False)
+    enforce_large_print_size(doc, base_font_size)
     return {"styles_updated": changed}
 
 
@@ -1539,6 +1540,45 @@ def _reset_direct_fonts(text: Any) -> int:
     return count
 
 
+def enforce_large_print_size(doc: Any, size: float) -> int:
+    """No paragraph style may be smaller than ``size`` or italic.
+
+    Covers captions, footnotes, endnotes, comments, preformatted text, low
+    heading levels and so on. Larger styles keep their size. "Horizontal Line"
+    is a spacer rather than text and is left alone.
+    """
+    import uno
+
+    upright = uno.Enum("com.sun.star.awt.FontSlant", "NONE")
+    styles = doc.getStyleFamilies().getByName("ParagraphStyles")
+    changed = 0
+    for name in styles.getElementNames():
+        if name == "Horizontal Line":
+            continue
+        style = styles.getByName(name)
+        if style.getPropertyValue("CharHeight") < size or style.getPropertyValue("CharPosture") != upright:
+            style.setPropertyValue("CharHeight", max(float(size), style.getPropertyValue("CharHeight")))
+            style.setPropertyValue("CharPosture", upright)
+            changed += 1
+    return changed
+
+
+def reset_direct_sizes_outside_body(doc: Any) -> int:
+    """Drop hand-applied sizes in footnotes, endnotes, frames, headers and footers."""
+    texts = []
+    for notes in (doc.getFootnotes(), doc.getEndnotes()):
+        texts += [notes.getByIndex(index) for index in range(notes.getCount())]
+    frames = doc.getTextFrames()
+    texts += [frames.getByName(name) for name in frames.getElementNames()]
+    pages = doc.getStyleFamilies().getByName("PageStyles")
+    for name in pages.getElementNames():
+        page = pages.getByName(name)
+        for part in ("Header", "Footer"):
+            if (name == "Standard" or page.isInUse()) and page.getPropertyValue(part + "IsOn"):
+                texts.append(page.getPropertyValue(part + "Text"))
+    return sum(reset_direct_font_sizes(text) for text in texts)
+
+
 def run_large_print_conversion(doc: Any, base_font_size: float = 18,
                                page_preset: str = "letter",
                                font_name: str = LARGE_PRINT_FONT,
@@ -1577,7 +1617,8 @@ def run_large_print_conversion(doc: Any, base_font_size: float = 18,
             "list_indents": set_legacy_list_paragraph_indents(doc, base_font_size),
             "borders": set_legacy_style_borders(doc, base_font_size),
         }
-    result["direct_sizes_reset"] = reset_direct_font_sizes(doc.getText())
+    result["direct_sizes_reset"] = reset_direct_font_sizes(doc.getText()) \
+        + reset_direct_sizes_outside_body(doc)
     if clean_text:
         result["cleanup"] = cleanup_text_artifacts(doc)
     result["font"] = apply_large_print_font(doc, font_name)
@@ -1589,6 +1630,7 @@ def run_large_print_conversion(doc: Any, base_font_size: float = 18,
         result["graphics_resized"] = resize_images_to_page(doc)
     if inline_graphics:
         result["graphics_inlined"] = set_images_inline(doc)
+    result["styles_enlarged"] = enforce_large_print_size(doc, base_font_size)
     from .page_layout import apply_page_layout, format_page_number_bars, stored_layout
 
     layout = stored_layout(doc)

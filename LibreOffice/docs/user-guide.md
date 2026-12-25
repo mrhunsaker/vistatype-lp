@@ -58,8 +58,8 @@ A message saying “Done.” means the command ran. It does not mean something n
 
 ## What a conversion changes
 
-- Font: Atkinson Hyperlegible Next in all paragraph styles, and in body text and tables where a font was applied by hand. Preformatted styles stay fixed-width. Symbol characters keep their symbol fonts.
-- Size: body text becomes the size you chose, headings larger. Hand-applied sizes in body text and tables are removed.
+- Font: Atkinson Hyperlegible Next in all paragraph styles, and in body text and tables where a font was applied by hand. Preformatted styles stay fixed-width but take the large size. Symbol characters keep their symbol fonts.
+- Size: body text becomes the size you chose, headings larger. No paragraph style is left smaller than that size or italic: captions, footnotes, endnotes, comments, preformatted text and tables all use it. Hand-applied sizes are removed, including in footnotes, frames, headers and footers.
 - Page: your chosen page size if you set one; otherwise US Letter with 0.65 inch top and bottom and 0.75 inch side margins. Body text gets 120% line spacing.
 - Page numbers: every $pg line becomes a page number bar.
 - Text: the same cleanup as Cleanup Large Print Text.
@@ -67,7 +67,7 @@ A message saying “Done.” means the command ran. It does not mean something n
 - Colors: the VistaType heading, box, highlight and caption styles (see “Colors”).
 - Pictures: oversized ones are shrunk.
 
-It does not remove headers or footers, convert tables or lists, or remove links. Text in frames, headers, footers and footnotes keeps any font or size applied by hand.
+It does not remove headers or footers, convert tables or lists, or remove links. Text in frames, headers, footers and footnotes keeps any font applied by hand.
 
 # Colors
 
@@ -414,7 +414,7 @@ Toolbar button: ![Tools icon](images/tools_26.png){width=0.3in}
 
 # Problems and answers
 
-**Some text did not get larger.** Its paragraph style may set its own size. Preformatted Text is the usual case. Select the text, choose Default Paragraph Style, and convert again.
+**Some text did not get larger.** Run the conversion again. If it is inside a drawing shape or an embedded object, resize it by hand.
 
 **The font looks wrong.** Check that Atkinson Hyperlegible Next is installed and restart LibreOffice.
 

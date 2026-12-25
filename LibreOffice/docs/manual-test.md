@@ -33,6 +33,9 @@ tables with white borders.
 
 ## Sizes
 
+After a conversion, captions, footnotes, the header, footer and the Preformatted Text line are at least the chosen
+size and upright.
+
 Apply, style and selected-text commands exist for every even size from 18 to 42 pt. Spot-check a middle and the
 largest size, watching headings, tables and page breaks.
 
@@ -42,10 +45,8 @@ After any conversion, body, heading and table text is Atkinson Hyperlegible Next
 
 ## Expected non-changes
 
-- `Preformatted Text` keeps its own size in every conversion macro.
 - The space before the comma in "punctuation ," stays, as in the Word macro.
 - Hyperlinks stay links, and the three blank paragraphs stay.
-- The header, page-number footer and footnote are not resized by the direct-size reset.
 
 ## Other macros
 

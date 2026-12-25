@@ -485,6 +485,27 @@ class LiveWriterTests(unittest.TestCase):
         finally:
             doc.close(True)
 
+    def test_no_style_stays_small_or_italic(self):
+        for apply in (C.run_large_print_conversion, C.set_large_print_styles):
+            with self.subTest(apply=apply.__name__):
+                doc = P.new_doc()
+                try:
+                    text = doc.getText()
+                    text.setString("body")
+                    note = doc.createInstance("com.sun.star.text.Footnote")
+                    text.insertTextContent(text.getEnd(), note, False)
+                    note.setString("note")
+                    note.createTextCursorByRange(note).setPropertyValue("CharHeight", 8.0)
+                    apply(doc, base_font_size=24)
+                    styles = doc.StyleFamilies.getByName("ParagraphStyles")
+                    small = [n for n in styles.getElementNames() if n != "Horizontal Line" and (
+                        styles.getByName(n).CharHeight < 24 or styles.getByName(n).CharPosture.value != "NONE")]
+                    self.assertEqual(small, [])
+                    if apply is C.run_large_print_conversion:
+                        self.assertEqual(note.createEnumeration().nextElement().CharHeight, 24.0)
+                finally:
+                    doc.close(True)
+
     def test_full_pipeline(self):
         P.fill(self.doc, ["Title", "Body  text - here", "x"])
         P.body(self.doc)[0].setPropertyValue("ParaStyleName", "Heading 1")

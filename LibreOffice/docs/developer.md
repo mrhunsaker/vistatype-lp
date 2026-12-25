@@ -60,5 +60,6 @@ Hyperlegible Next installed only for on-screen appearance; it checks the font na
 - `TocFormatPageNumbers` changes every paragraph ending in a number.
 - `ListsToText` refuses documents with bulleted items.
 - `ParagraphFixSpacing` passes no spacing values, so it has no visible effect.
-- Direct font and size reset does not cover frames, headers, footers or footnotes.
+- The direct font reset does not cover frames, headers, footers or footnotes (the size reset does). Comment text
+  typed with its own size is not reset.
 - Full conversion and `PageSetup` use different margins.
