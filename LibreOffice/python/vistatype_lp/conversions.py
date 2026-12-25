@@ -1549,7 +1549,8 @@ def run_large_print_conversion(doc: Any, base_font_size: float = 18,
                                inline_graphics: bool = False,
                                adjust_table_borders: bool = True,
                                legacy_styles: bool = True,
-                               colors: bool = True) -> dict[str, Any]:
+                               colors: bool = True,
+                               page_numbers: bool = True) -> dict[str, Any]:
     """Apply the supported large-print conversion pipeline.
 
     The pipeline does not delete headers/footers, convert tables, flatten lists,
@@ -1588,6 +1589,13 @@ def run_large_print_conversion(doc: Any, base_font_size: float = 18,
         result["graphics_resized"] = resize_images_to_page(doc)
     if inline_graphics:
         result["graphics_inlined"] = set_images_inline(doc)
+    from .page_layout import apply_page_layout, format_page_number_bars, stored_layout
+
+    layout = stored_layout(doc)
+    if layout:  # keep the page size the person chose
+        result["page_layout"] = apply_page_layout(doc, layout)
+    if page_numbers:
+        result["page_number_bars"] = format_page_number_bars(doc)
     return result
 
 

@@ -8,6 +8,26 @@ field must point at the entry below that records the fix.
 Rules for entries: say what changed, why, how it was verified, and what is still unverified.
 Work happens on branch `feature/libreoffice-port`; only files under `LibreOffice/` are edited.
 
+## 2026-12-25 — Page sizes and page number bars
+
+### Fixed
+- The `pn` in page number bars was visible: the Word color value was read with red and blue swapped. It now
+  matches the bar (RGB F4A3D4). Bars made earlier are repaired by running the command or a conversion again.
+
+### Added
+- `page_layout.py`: letter layouts with 1, 0.75 and 0.5 inch margins, single-sided or mirrored with a binding
+  margin; iPad mini, 11-inch, Pro 11 and 13, Air 13 and the older Word tablet sizes in both orientations.
+  The choice is saved in the document and kept by later conversions.
+- Extension version 0.7.0.
+
+### Changed
+- A conversion now formats every `$pg` line as a full-width page number bar.
+- The three page number formatting commands now do the same thing.
+
+### Verified / unverified
+- Bound letter and iPad mini output inspected as PDF renderings on LibreOffice 24.2.7. iPad sizes come from
+  third-party spec listings, not from Apple, and were not tried on devices. Not run on 26.8 or Windows.
+
 ## 2026-12-25 — VistaType colors, banded tables and captions
 
 ### Added

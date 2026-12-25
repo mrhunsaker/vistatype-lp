@@ -169,7 +169,7 @@ def SetSelectedText18pt(*args):
 
 from vistatype_lp import conversions as C, legacy_ports as L, large_print as P  # noqa: E402
 from vistatype_lp.writer_util import LARGE_PRINT_FONT  # noqa: E402
-from vistatype_lp import palette  # noqa: E402
+from vistatype_lp import page_layout, palette  # noqa: E402
 
 
 def _size(doc):
@@ -549,17 +549,17 @@ def RefPagesColorTags(*args):
 
 def RefPagesFormatTagged(*args):
     """Format tagged page numbers."""
-    return _run("VistaType: Format tagged page numbers", C.format_tagged_reference_page_paragraphs)
+    return _run("VistaType: Format tagged page numbers", page_layout.format_page_number_bars)
 
 
 def RefPagesFormatStyled(*args):
     """Format Print Pg Num paragraphs."""
-    return _run("VistaType: Format Print Pg Num paragraphs", C.format_print_page_number_paragraphs)
+    return _run("VistaType: Format Print Pg Num paragraphs", page_layout.format_page_number_bars)
 
 
 def RefPagesHiddenNumber(*args):
     """Add hidden page numbers to the page number bar."""
-    return _run("VistaType: Add hidden page numbers to the page number bar", L.add_hidden_pn_to_page_number_bar)
+    return _run("VistaType: Add hidden page numbers to the page number bar", page_layout.format_page_number_bars)
 
 
 def RefPagesFixAroundTables(*args):
@@ -909,6 +909,136 @@ def GraphicsShowDescriptions(*args):
     return _run("VistaType: picture descriptions", palette.show_image_descriptions)
 
 
+def PageLetter1Inch(*args):
+    """Page size: letter, 1 inch margins."""
+    return _run("VistaType: page size", page_layout.apply_page_layout, "Letter1Inch")
+
+
+def PageLetter1InchBound(*args):
+    """Page size: letter, 1 inch margins, bound with mirrored margins."""
+    return _run("VistaType: page size", page_layout.apply_page_layout, "Letter1InchBound")
+
+
+def PageLetter075Inch(*args):
+    """Page size: letter, 0.75 inch margins."""
+    return _run("VistaType: page size", page_layout.apply_page_layout, "Letter075Inch")
+
+
+def PageLetter075InchBound(*args):
+    """Page size: letter, 0.75 inch margins, bound with mirrored margins."""
+    return _run("VistaType: page size", page_layout.apply_page_layout, "Letter075InchBound")
+
+
+def PageLetterHalfInch(*args):
+    """Page size: letter, 0.5 inch margins."""
+    return _run("VistaType: page size", page_layout.apply_page_layout, "LetterHalfInch")
+
+
+def PageLetterHalfInchBound(*args):
+    """Page size: letter, 0.5 inch margins, bound with mirrored margins."""
+    return _run("VistaType: page size", page_layout.apply_page_layout, "LetterHalfInchBound")
+
+
+def PageIpadMiniPortrait(*args):
+    """Page size: iPad mini (A20 Pro), portrait."""
+    return _run("VistaType: page size", page_layout.apply_page_layout, "IpadMiniPortrait")
+
+
+def PageIpadMiniLandscape(*args):
+    """Page size: iPad mini (A20 Pro), landscape."""
+    return _run("VistaType: page size", page_layout.apply_page_layout, "IpadMiniLandscape")
+
+
+def PageIpad11Portrait(*args):
+    """Page size: iPad and iPad Air 11-inch, portrait."""
+    return _run("VistaType: page size", page_layout.apply_page_layout, "Ipad11Portrait")
+
+
+def PageIpad11Landscape(*args):
+    """Page size: iPad and iPad Air 11-inch, landscape."""
+    return _run("VistaType: page size", page_layout.apply_page_layout, "Ipad11Landscape")
+
+
+def PageIpadPro11Portrait(*args):
+    """Page size: iPad Pro 11-inch (M5), portrait."""
+    return _run("VistaType: page size", page_layout.apply_page_layout, "IpadPro11Portrait")
+
+
+def PageIpadPro11Landscape(*args):
+    """Page size: iPad Pro 11-inch (M5), landscape."""
+    return _run("VistaType: page size", page_layout.apply_page_layout, "IpadPro11Landscape")
+
+
+def PageIpadAir13Portrait(*args):
+    """Page size: iPad Air 13-inch, portrait."""
+    return _run("VistaType: page size", page_layout.apply_page_layout, "IpadAir13Portrait")
+
+
+def PageIpadAir13Landscape(*args):
+    """Page size: iPad Air 13-inch, landscape."""
+    return _run("VistaType: page size", page_layout.apply_page_layout, "IpadAir13Landscape")
+
+
+def PageIpadPro13Portrait(*args):
+    """Page size: iPad Pro 13-inch (M5), portrait."""
+    return _run("VistaType: page size", page_layout.apply_page_layout, "IpadPro13Portrait")
+
+
+def PageIpadPro13Landscape(*args):
+    """Page size: iPad Pro 13-inch (M5), landscape."""
+    return _run("VistaType: page size", page_layout.apply_page_layout, "IpadPro13Landscape")
+
+
+def PageTablet97Portrait(*args):
+    """Page size: older 9.7-inch tablet, portrait."""
+    return _run("VistaType: page size", page_layout.apply_page_layout, "Tablet97Portrait")
+
+
+def PageTablet97Landscape(*args):
+    """Page size: older 9.7-inch tablet, landscape."""
+    return _run("VistaType: page size", page_layout.apply_page_layout, "Tablet97Landscape")
+
+
+def PageTablet101Portrait(*args):
+    """Page size: older 10.1-inch tablet, portrait."""
+    return _run("VistaType: page size", page_layout.apply_page_layout, "Tablet101Portrait")
+
+
+def PageTablet101Landscape(*args):
+    """Page size: older 10.1-inch tablet, landscape."""
+    return _run("VistaType: page size", page_layout.apply_page_layout, "Tablet101Landscape")
+
+
+def PageTablet102Portrait(*args):
+    """Page size: older 10.2-inch tablet, portrait."""
+    return _run("VistaType: page size", page_layout.apply_page_layout, "Tablet102Portrait")
+
+
+def PageTablet102Landscape(*args):
+    """Page size: older 10.2-inch tablet, landscape."""
+    return _run("VistaType: page size", page_layout.apply_page_layout, "Tablet102Landscape")
+
+
+def PageTablet105Portrait(*args):
+    """Page size: older 10.5-inch tablet, portrait."""
+    return _run("VistaType: page size", page_layout.apply_page_layout, "Tablet105Portrait")
+
+
+def PageTablet105Landscape(*args):
+    """Page size: older 10.5-inch tablet, landscape."""
+    return _run("VistaType: page size", page_layout.apply_page_layout, "Tablet105Landscape")
+
+
+def PageTablet11Portrait(*args):
+    """Page size: older 11-inch tablet, portrait."""
+    return _run("VistaType: page size", page_layout.apply_page_layout, "Tablet11Portrait")
+
+
+def PageTablet11Landscape(*args):
+    """Page size: older 11-inch tablet, landscape."""
+    return _run("VistaType: page size", page_layout.apply_page_layout, "Tablet11Landscape")
+
+
 g_exportedScripts = (
     ApplyLargePrint18pt, ApplyLargePrint20pt, ApplyLargePrint22pt, ApplyLargePrint24pt, ApplyLargePrint26pt, ApplyLargePrint28pt, ApplyLargePrint30pt, ApplyLargePrint32pt, ApplyLargePrint34pt, ApplyLargePrint36pt, ApplyLargePrint38pt, ApplyLargePrint40pt, ApplyLargePrint42pt,
     RunLargePrintConversion18pt, RunLargePrintConversion24pt,
@@ -1021,4 +1151,30 @@ g_exportedScripts = (
     TableColorRemove,
     ParagraphMarkAsCaption,
     GraphicsShowDescriptions,
+    PageLetter1Inch,
+    PageLetter1InchBound,
+    PageLetter075Inch,
+    PageLetter075InchBound,
+    PageLetterHalfInch,
+    PageLetterHalfInchBound,
+    PageIpadMiniPortrait,
+    PageIpadMiniLandscape,
+    PageIpad11Portrait,
+    PageIpad11Landscape,
+    PageIpadPro11Portrait,
+    PageIpadPro11Landscape,
+    PageIpadAir13Portrait,
+    PageIpadAir13Landscape,
+    PageIpadPro13Portrait,
+    PageIpadPro13Landscape,
+    PageTablet97Portrait,
+    PageTablet97Landscape,
+    PageTablet101Portrait,
+    PageTablet101Landscape,
+    PageTablet102Portrait,
+    PageTablet102Landscape,
+    PageTablet105Portrait,
+    PageTablet105Landscape,
+    PageTablet11Portrait,
+    PageTablet11Landscape,
 )

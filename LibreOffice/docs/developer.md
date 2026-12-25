@@ -20,6 +20,12 @@
 descriptions. Banding is direct cell formatting, so rows added later need the table command run again. After
 changing colors, rebuild `python/vistatype_lp/LargePrintTemplate.ott` with `python3 templates/build_template.py`.
 
+## Page layouts and page number bars
+
+`page_layout.py` defines the sizes (`TABLETS`, `PAPER_MARGINS`), stores the choice in the document property
+`VistaTypePageLayout`, and builds the bars. The bar color and the color of `pn` must stay identical
+(`BAR_PINK`, RGB F4A3D4). Word writes colors in BGR order, so convert VBA color numbers before using them.
+
 ## Rules
 
 - Use API style names (`Standard`, not `Default Paragraph Style`). Resolve Word names with `resolve_paragraph_style`.

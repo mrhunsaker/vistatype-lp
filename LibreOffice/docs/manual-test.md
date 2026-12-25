@@ -20,6 +20,11 @@ finish, so check the document.
 | `TransposeFirstLargePrintTable` | The first table's rows and columns swap. |
 | `InsertCountedFillInLine` | Click after "Name:" first: a 40-character fill-in line appears. |
 
+## Page size and page numbers
+
+Type `$pg 12` on its own line, choose a bound letter layout and convert. Check the pink bar reaches both margins,
+shows 12 at each end with no visible `pn`, and that the inside margin alternates between facing pages.
+
 ## Colors
 
 After a conversion: Heading 2 brown, 3 green, 4 violet, 5 blue; tables banded yellow and white; the figure caption

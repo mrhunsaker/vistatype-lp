@@ -427,6 +427,49 @@ class LiveWriterTests(unittest.TestCase):
         finally:
             doc.close(True)
 
+    def test_page_number_bars_hide_pn_and_span_the_margins(self):
+        from vistatype_lp import page_layout
+        doc = P.new_doc()
+        try:
+            doc.getText().setString("$pg 12\rbody\r\u00a0pn 7\tpn 7\u00a0")
+            paragraphs = list(C.iter_paragraphs(doc))
+            paragraphs[2].ParaStyleName = "Heading 1"
+            C.run_large_print_conversion(doc, base_font_size=18)
+            bar = next(iter(C.iter_paragraphs(doc)))
+            self.assertEqual(bar.getString(), "12\tpn12")
+            self.assertEqual(bar.ParaStyleName, "Print Pg Num")
+            cursor = doc.getText().createTextCursorByRange(bar.getStart())
+            cursor.goRight(3, False)
+            cursor.goRight(2, True)
+            self.assertEqual((cursor.getString(), cursor.CharColor), ("pn", 0xF4A3D4))
+            page = doc.StyleFamilies.getByName("PageStyles").getByName("Standard")
+            style = doc.StyleFamilies.getByName("ParagraphStyles").getByName("Print Pg Num")
+            self.assertAlmostEqual(style.ParaTabStops[0].Position, page_layout.text_width_hmm(page), delta=2)
+            self.assertEqual(page_layout.page_label("pn 7\tpn 7", True), "7")
+            self.assertEqual(page_layout.format_page_number_bars(doc), 1)  # repeatable
+            self.assertEqual(next(iter(C.iter_paragraphs(doc))).getString(), "12\tpn12")
+        finally:
+            doc.close(True)
+
+    def test_every_page_layout_and_conversion_keeps_it(self):
+        from vistatype_lp import page_layout
+        doc = P.new_doc()
+        try:
+            page = doc.StyleFamilies.getByName("PageStyles").getByName("Standard")
+            for key, spec in page_layout.layouts().items():
+                with self.subTest(layout=key):
+                    page_layout.apply_page_layout(doc, key)
+                    self.assertAlmostEqual(page.Width, spec["width"] * 2540, delta=2)
+                    self.assertAlmostEqual(page.Height, spec["height"] * 2540, delta=2)
+                    self.assertAlmostEqual(page.GutterMargin, spec["binding"] * 2540, delta=2)
+                    self.assertEqual(page.PageStyleLayout.value, "MIRRORED" if spec["binding"] else "ALL")
+            page_layout.apply_page_layout(doc, "Letter1InchBound")
+            C.run_large_print_conversion(doc, base_font_size=18)
+            self.assertAlmostEqual(page.LeftMargin, 2540, delta=2)
+            self.assertAlmostEqual(page.GutterMargin, 1270, delta=2)
+        finally:
+            doc.close(True)
+
     def test_full_pipeline(self):
         P.fill(self.doc, ["Title", "Body  text - here", "x"])
         P.body(self.doc)[0].setPropertyValue("ParaStyleName", "Heading 1")

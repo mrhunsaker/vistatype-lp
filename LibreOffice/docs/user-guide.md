@@ -60,7 +60,8 @@ A message saying “Done.” means the command ran. It does not mean something n
 
 - Font: Atkinson Hyperlegible Next in all paragraph styles, and in body text and tables where a font was applied by hand. Preformatted styles stay fixed-width. Symbol characters keep their symbol fonts.
 - Size: body text becomes the size you chose, headings larger. Hand-applied sizes in body text and tables are removed.
-- Page: the current page style becomes US Letter with 0.65 inch top and bottom and 0.75 inch side margins, with 120% line spacing in body text.
+- Page: your chosen page size if you set one; otherwise US Letter with 0.65 inch top and bottom and 0.75 inch side margins. Body text gets 120% line spacing.
+- Page numbers: every $pg line becomes a page number bar.
 - Text: the same cleanup as Cleanup Large Print Text.
 - Tables: thicker borders and yellow and white bands.
 - Colors: the VistaType heading, box, highlight and caption styles (see “Colors”).
@@ -98,6 +99,45 @@ A picture’s description (its alternative text) is normally invisible. Run **Sh
 ## The template
 
 A LargePrintTemplate.ott with these styles is included. **Attach the large-print template** uses yours from the Writer template folder if you saved one there, and the included one otherwise. A template cannot color tables by itself; use a conversion or a table color command.
+
+# Page size and margins
+
+Open **Page and graphics** (or Macros) and choose a command beginning **Page size**. Do this before or after converting. The choice is saved with the document and later conversions keep it.
+
+## Letter paper (8.5 × 11 in)
+
+Choose 1 inch, 0.75 inch or 0.5 inch margins. The **bound** versions are book style for binding or binders: margins mirror between facing pages, and a binding margin of half the margin width is added to the inside edge.
+
+| Margins | Outside, top, bottom | Inside when bound |
+|---|---|---|
+| 1 in | 1 in | 1.5 in |
+| 0.75 in | 0.75 in | 1.125 in |
+| 0.5 in | 0.5 in | 0.75 in |
+
+## Tablets
+
+Each tablet has a portrait and a landscape command, with 0.2 inch margins. The page is the physical size of the screen, shown here in portrait.
+
+| Tablet | Page size |
+|---|---|
+| IPad mini (A20 Pro) | 4.64 × 7.10 in |
+| IPad and iPad Air 11-inch | 6.21 × 8.94 in |
+| IPad Pro 11-inch (M5) | 6.32 × 9.17 in |
+| IPad Air 13-inch | 7.76 × 10.35 in |
+| IPad Pro 13-inch (M5) | 7.82 × 10.42 in |
+| Older 9.7-inch tablet | 5.82 × 7.76 in |
+| Older 10.1-inch tablet | 5.33 × 8.52 in |
+| Older 10.2-inch tablet | 6.14 × 8.18 in |
+| Older 10.5-inch tablet | 6.32 × 8.42 in |
+| Older 11-inch tablet | 6.30 × 9.01 in |
+
+Changing the size refits page number bars and contents tabs, shrinks pictures that no longer fit and narrows tables that are too wide. Pictures already shrunk do not grow again when you return to a larger page. Check page breaks and wide tables after changing size.
+
+# Print page numbers
+
+Put each print page number on its own line as **$pg 12**, typed or with the tagging commands. A conversion turns every such line into a pink bar from margin to margin, with the number at the far left and far right. Before the right-hand number is a “pn” in the same pink as the bar: you cannot see it, but you can search a PDF for “pn12” to go to page 12. Running it again also repairs bars made by earlier versions.
+
+Once a line has become a bar it no longer has a $pg tag, so run validation and counting before converting.
 
 # Command reference
 
@@ -224,6 +264,8 @@ Toolbar button: ![Paragraph and styles icon](images/styles_26.png){width=0.3in}
 
 Toolbar button: ![Page and graphics icon](images/page_26.png){width=0.3in}
 
+**Page size (the “Page size” commands).** See “Page size and margins”.
+
 **Show picture descriptions as captions.** Types each picture’s description under it. Running it again adds nothing.
 
 **Resize Large Print Graphics.** Shrinks pictures larger than 6.9 by 9.5 inches. Never enlarges.
@@ -267,11 +309,11 @@ Toolbar button: ![Contents and page numbers icon](images/contents_26.png){width=
 
 **Color page tags red.** Colors every $pg red.
 
-**Format tagged page numbers.** Lays out tagged paragraphs as print page number lines.
+**Format tagged page numbers.** Turns every $pg line and existing page number line into a pink bar.
 
-**Format Print Pg Num paragraphs.** Lays out paragraphs already in the Print Pg Num style.
+**Format Print Pg Num paragraphs.** Same as Format tagged page numbers.
 
-**Add hidden page numbers to the page number bar.** Adds a light-colored pn after tabs in print page number lines.
+**Add hidden page numbers to the page number bar.** Same as Format tagged page numbers; repairs a visible “pn”.
 
 **Check page numbers around tables.** Checks page numbers around tables and reports a table at the very top.
 

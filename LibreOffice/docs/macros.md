@@ -135,6 +135,32 @@ All entries are under Tools > Macros > Run Macro > My Macros > vistatype_lp > ma
 
 | Macro | Action |
 |---|---|
+| `PageLetter1Inch` | Page size: letter, 1 inch margins. |
+| `PageLetter1InchBound` | Page size: letter, 1 inch margins, bound with mirrored margins. |
+| `PageLetter075Inch` | Page size: letter, 0.75 inch margins. |
+| `PageLetter075InchBound` | Page size: letter, 0.75 inch margins, bound with mirrored margins. |
+| `PageLetterHalfInch` | Page size: letter, 0.5 inch margins. |
+| `PageLetterHalfInchBound` | Page size: letter, 0.5 inch margins, bound with mirrored margins. |
+| `PageIpadMiniPortrait` | Page size: iPad mini (A20 Pro), portrait. |
+| `PageIpadMiniLandscape` | Page size: iPad mini (A20 Pro), landscape. |
+| `PageIpad11Portrait` | Page size: iPad and iPad Air 11-inch, portrait. |
+| `PageIpad11Landscape` | Page size: iPad and iPad Air 11-inch, landscape. |
+| `PageIpadPro11Portrait` | Page size: iPad Pro 11-inch (M5), portrait. |
+| `PageIpadPro11Landscape` | Page size: iPad Pro 11-inch (M5), landscape. |
+| `PageIpadAir13Portrait` | Page size: iPad Air 13-inch, portrait. |
+| `PageIpadAir13Landscape` | Page size: iPad Air 13-inch, landscape. |
+| `PageIpadPro13Portrait` | Page size: iPad Pro 13-inch (M5), portrait. |
+| `PageIpadPro13Landscape` | Page size: iPad Pro 13-inch (M5), landscape. |
+| `PageTablet97Portrait` | Page size: older 9.7-inch tablet, portrait. |
+| `PageTablet97Landscape` | Page size: older 9.7-inch tablet, landscape. |
+| `PageTablet101Portrait` | Page size: older 10.1-inch tablet, portrait. |
+| `PageTablet101Landscape` | Page size: older 10.1-inch tablet, landscape. |
+| `PageTablet102Portrait` | Page size: older 10.2-inch tablet, portrait. |
+| `PageTablet102Landscape` | Page size: older 10.2-inch tablet, landscape. |
+| `PageTablet105Portrait` | Page size: older 10.5-inch tablet, portrait. |
+| `PageTablet105Landscape` | Page size: older 10.5-inch tablet, landscape. |
+| `PageTablet11Portrait` | Page size: older 11-inch tablet, portrait. |
+| `PageTablet11Landscape` | Page size: older 11-inch tablet, landscape. |
 | `PageSetup` | Apply the large-print page setup. |
 | `PageBreaksFromSections` | Replace section breaks with page breaks. |
 | `PageRemoveHeadersAndFooters` | Remove all headers and footers. |
