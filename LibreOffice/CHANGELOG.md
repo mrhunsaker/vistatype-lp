@@ -8,6 +8,18 @@ field must point at the entry below that records the fix.
 Rules for entries: say what changed, why, how it was verified, and what is still unverified.
 Work happens on branch `feature/libreoffice-port`; only files under `LibreOffice/` are edited.
 
+## 2026-12-24 — Toolbar extension
+
+### Added
+- `extension/`: a LibreOffice extension with a Writer toolbar of seven bright pink icons, each opening a
+  dialog of related macros. `extension/build_extension.py` builds `dist/vistatype-lp.oxt`.
+- `docs/toolbar.md` and `tests/test_extension.py`.
+
+### Verified / unverified
+- On LibreOffice 24.2.7 under a virtual X display: the extension installs, the toolbar shows, the text
+  cleanup dialog opens and Run cleans the test document. The other six buttons were not clicked.
+  Not run on 26.8 or Windows.
+
 ## 2026-12-24 — Menu entries for the rest of the port
 
 ### Added

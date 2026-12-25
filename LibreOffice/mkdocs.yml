@@ -36,6 +36,7 @@ nav:
       - Conversion functions: api/conversions.md
       - Ported legacy routines: api/legacy-ports.md
       - Large-print layout: api/large-print.md
+  - Toolbar extension: toolbar.md
   - Macro reference: macros.md
   - Guides:
       - Table conversions: guides/table-conversions.md

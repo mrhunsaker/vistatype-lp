@@ -19,6 +19,8 @@ rm -rf "$dest/vistatype_lp" "$dest/vistatype-lp"
 cp -r python/vistatype_lp "$dest/"
 ```
 
+For a toolbar with dialogs, install the [extension](toolbar.md) instead of copying the folder.
+
 The `ApplyLargePrint` and `RunLargePrintConversion` macros do the same thing. They replace hand-applied
 font sizes in body text and tables with the style sizes, and show no message when they finish. Work on a
 copy of the document. All menu entries are listed in [macros.md](macros.md).

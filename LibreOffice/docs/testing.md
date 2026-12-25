@@ -51,6 +51,7 @@ At the 2026-12-21 audit 0 of 28 checks passed while all 104 unit tests passed; a
 ## Test files
 
 - `test_conversions.py`, `test_large_print.py`: mock-based unit tests (no LibreOffice needed).
+- `test_extension.py`: checks that each macro is in one toolbar dialog and that the package is complete.
 - `test_macro_listing.py`: checks that only `macros.py` offers scripts in Tools > Macros.
 - `test_style_names.py`: checks that default-style lookups work when only API names are accepted.
 - `test_live.py`, `test_live_ports.py`: live tests against a headless LibreOffice (skipped without `soffice`/`uno`).

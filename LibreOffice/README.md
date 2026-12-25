@@ -73,3 +73,7 @@ See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) for the staged plan, [ARCHI
 ## Documentation site
 
 The developer reference is maintained in `docs/` and configured by `zensical.toml` (primary) and `mkdocs.yml` (compatibility). It uses the `catppuccin-zensical` extension with the `catppuccin-latte` scheme. Install `requirements-docs.txt` and run `zensical serve` or `zensical build` from this directory.
+
+## Toolbar extension
+
+Build with `python3 extension/build_extension.py`; see [docs/toolbar.md](docs/toolbar.md).
