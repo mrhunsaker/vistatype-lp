@@ -929,3 +929,37 @@ Public Sub NormalizeLargePrintStyles()
 Failed:
     VistaTypeCore.Module1.VT_ShowError "Normalize large-print styles", Error$
 End Sub
+
+
+Public Sub CleanupAbbyyStyles()
+    On Error GoTo Failed
+    Dim doc As Object, count As Long
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
+    count = VistaTypeLegacy.Module1.VT_FixAbbyyParagraphStyles(doc)
+    VistaTypeCore.Module1.VT_ShowInfo "ABBYY styles", "Paragraph styles normalized: " & CStr(count)
+    Exit Sub
+Failed:
+    VistaTypeCore.Module1.VT_ShowError "ABBYY styles", Error$
+End Sub
+
+Public Sub ListsToText()
+    On Error GoTo Failed
+    Dim doc As Object, count As Long
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
+    count = VistaTypeLegacy.Module1.VT_ConvertWriterListsToText(doc)
+    VistaTypeCore.Module1.VT_ShowInfo "Lists to text", "Numbered paragraphs converted: " & CStr(count) & ". List labels were captured from Writer before numbering was removed."
+    Exit Sub
+Failed:
+    VistaTypeCore.Module1.VT_ShowError "Lists to text", Error$
+End Sub
+
+Public Sub StylesHeadings()
+    On Error GoTo Failed
+    Dim doc As Object, count As Long
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
+    count = VistaTypeLegacy.Module1.VT_ApplyLegacyHeadingStyles(doc, 18)
+    VistaTypeCore.Module1.VT_ShowInfo "Heading styles", "Heading styles updated: " & CStr(count) & " at the 18 pt base-size tier."
+    Exit Sub
+Failed:
+    VistaTypeCore.Module1.VT_ShowError "Heading styles", Error$
+End Sub
