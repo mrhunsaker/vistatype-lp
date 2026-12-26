@@ -552,12 +552,18 @@ End Function
 Private Function VT_ProcessHyperlinksInText(ByVal text As Object, ByVal mode As String) As Long
     Dim paragraphs As Object, paragraph As Object, portions As Object, portion As Object
     Dim targets() As Variant, urls() As String, n As Long, i As Long, url As String
-    Dim cursor As Object, label As String, changed As Long
+    Dim cursor As Object, label As String, changed As Long, cells As Variant, j As Long, cell As Object
     On Error GoTo Finished
     paragraphs = text.createEnumeration()
     Do While paragraphs.hasMoreElements()
         paragraph = paragraphs.nextElement()
-        If paragraph.supportsService("com.sun.star.text.Paragraph") Then
+        If paragraph.supportsService("com.sun.star.text.TextTable") Then
+            cells = paragraph.getCellNames()
+            For j = LBound(cells) To UBound(cells)
+                cell = paragraph.getCellByName(CStr(cells(j)))
+                changed = changed + VT_ProcessHyperlinksInText(cell, mode)
+            Next j
+        ElseIf paragraph.supportsService("com.sun.star.text.Paragraph") Then
             n = 0
             portions = paragraph.createEnumeration()
             Do While portions.hasMoreElements()
@@ -616,23 +622,28 @@ Public Function VT_ConvertHyperlinksToAddresses(ByVal doc As Object) As Long
 End Function
 
 Public Function VT_RemoveHyperlinkFormatting(ByVal doc As Object) As Long
-    Dim changed As Long, styles As Object, names As Variant, i As Long, style As Object
+    Dim changed As Long, styles As Object, style As Object
     changed = VT_ProcessHyperlinksInText(doc.getText(), "remove")
     On Error Resume Next
     styles = doc.getStyleFamilies().getByName("CharacterStyles")
-    For Each i In Array(0, 1, 2)
-        Select Case i
-            Case 0: If styles.hasByName("Internet Link") Then style = styles.getByName("Internet Link")
-            Case 1: If styles.hasByName("Visited Internet Link") Then style = styles.getByName("Visited Internet Link")
-            Case 2: If styles.hasByName("Internet link") Then style = styles.getByName("Internet link")
-        End Select
-        If Not IsNull(style) Then
-            style.setPropertyValue("CharUnderline", 0)
-            style.setPropertyValue("CharColor", -1)
-            changed = changed + 1
-        End If
-        style = Null
-    Next i
+    If styles.hasByName("Internet Link") Then
+        style = styles.getByName("Internet Link")
+        style.setPropertyValue("CharUnderline", 0)
+        style.setPropertyValue("CharColor", -1)
+        changed = changed + 1
+    End If
+    If styles.hasByName("Visited Internet Link") Then
+        style = styles.getByName("Visited Internet Link")
+        style.setPropertyValue("CharUnderline", 0)
+        style.setPropertyValue("CharColor", -1)
+        changed = changed + 1
+    End If
+    If styles.hasByName("Internet link") Then
+        style = styles.getByName("Internet link")
+        style.setPropertyValue("CharUnderline", 0)
+        style.setPropertyValue("CharColor", -1)
+        changed = changed + 1
+    End If
     On Error GoTo 0
     VT_RemoveHyperlinkFormatting = changed
 End Function
