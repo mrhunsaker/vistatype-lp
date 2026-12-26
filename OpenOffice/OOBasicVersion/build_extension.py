@@ -46,6 +46,7 @@ def main():
     mapping = {
         "VistaTypeCore": "VistaTypeCore.bas",
         "VistaTypeConversions": "VistaTypeConversions.bas",
+        "VistaTypeLegacy": "VistaTypeLegacy.bas",
         "VistaTypePalette": "VistaTypePalette.bas",
         "VistaTypeLayout": "VistaTypeLayout.bas",
         "VistaTypeCommands": "VistaTypeCommands.bas",
@@ -53,7 +54,6 @@ def main():
     }
     for library, filename in mapping.items():
         files.update(library_files(library, BASIC / filename))
-    # Reuse the exact LibreOffice icons rather than redrawing or approximating them.
     icon_root = REPO / "LibreOffice" / "extension" / "icons"
     for icon in sorted(icon_root.glob("*.png")):
         files["icons/" + icon.name] = icon.read_bytes()
