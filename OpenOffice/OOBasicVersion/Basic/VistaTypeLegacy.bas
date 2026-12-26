@@ -100,6 +100,7 @@ End Function
 Public Function VT_FillEmptyTableCells(ByVal doc As Object, Optional ByVal replacement As String = "—") As Long
     Dim tables As Object, tableNames As Variant, i As Long, table As Object
     Dim cells As Variant, j As Long, cell As Object, value As String, count As Long
+    textFormatted = VistaTypeLegacy.Module1.VT_ApplyLargePrintAcrossStories(doc, baseFontSize)
     tables = doc.getTextTables()
     tableNames = tables.getElementNames()
     For i = LBound(tableNames) To UBound(tableNames)
@@ -272,7 +273,7 @@ Public Function VT_PrepareDocument(ByVal doc As Object, ByVal baseFontSize As Do
     Dim standard As Object, widthHmm As Long, heightHmm As Long, tables As Object
     Dim tableNames As Variant, table As Object, stylesChanged As Long, paletteChanged As Long
     Dim cleaned As Long, banded As Long, headers As Long, pictures As Long, resized As Long
-    Dim refreshed As Long, result As String
+    Dim refreshed As Long, textFormatted As Long, result As String
     If baseFontSize < 12 Or baseFontSize > 72 Then Err.Raise 1401, "VistaType", "Base font size must be between 12 and 72 points."
     ' This preparation workflow deliberately does not assign page dimensions or margins.
     pageStyles = doc.getStyleFamilies().getByName("PageStyles")
@@ -317,6 +318,7 @@ Public Function VT_PrepareDocument(ByVal doc As Object, ByVal baseFontSize As Do
     result = result & "Styles updated: " & CStr(stylesChanged) & Chr(10)
     result = result & "Palette styles updated: " & CStr(paletteChanged) & Chr(10)
     result = result & "Text replacements: " & CStr(cleaned) & Chr(10)
+    result = result & "Paragraphs formatted across document stories: " & CStr(textFormatted) & Chr(10)
     result = result & "Table cells banded: " & CStr(banded) & Chr(10)
     result = result & "Tables with repeat-header setting: " & CStr(headers) & Chr(10)
     result = result & "Image descriptions added: " & CStr(pictures) & Chr(10)
