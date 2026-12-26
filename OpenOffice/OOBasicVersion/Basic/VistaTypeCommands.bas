@@ -742,3 +742,190 @@ Public Sub LinksRemove()
 Failed:
     VistaTypeCore.Module1.VT_ShowError "Remove links", Error$
 End Sub
+
+
+' TOC and reference-page command adapters.
+Public Sub TocCleanText()
+    On Error GoTo Failed
+    Dim doc As Object, count As Long
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
+    count = VistaTypeLegacy.Module1.VT_CleanTocText(doc)
+    VistaTypeCore.Module1.VT_ShowInfo "Clean contents text", "Selected TOC ranges changed: " & CStr(count) & "."
+    Exit Sub
+Failed:
+    VistaTypeCore.Module1.VT_ShowError "Clean contents text", Error$
+End Sub
+
+Public Sub TocFormatPageNumbers()
+    On Error GoTo Failed
+    Dim doc As Object, count As Long
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
+    count = VistaTypeLegacy.Module1.VT_FormatTocPageNumbers(doc)
+    VistaTypeCore.Module1.VT_ShowInfo "Format contents page numbers", "TOC paragraphs formatted: " & CStr(count) & "."
+    Exit Sub
+Failed:
+    VistaTypeCore.Module1.VT_ShowError "Format contents page numbers", Error$
+End Sub
+
+Public Sub RefPagesAutoTag()
+    On Error GoTo Failed
+    Dim doc As Object, count As Long
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
+    count = VistaTypeLegacy.Module1.VT_AutoTagPageNumbers(doc)
+    VistaTypeCore.Module1.VT_ShowInfo "Tag reference page numbers", "Page tags inserted or normalized: " & CStr(count) & ". Review the red tags before publication."
+    Exit Sub
+Failed:
+    VistaTypeCore.Module1.VT_ShowError "Tag reference page numbers", Error$
+End Sub
+
+Public Sub RefPagesTagParagraph()
+    On Error GoTo Failed
+    Dim doc As Object, value As String
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
+    value = VistaTypeLegacy.Module1.VT_TagCurrentParagraph(doc)
+    VistaTypeCore.Module1.VT_ShowInfo "Tag paragraph", value
+    Exit Sub
+Failed:
+    VistaTypeCore.Module1.VT_ShowError "Tag paragraph", Error$
+End Sub
+
+Public Sub RefPagesRemoveTag()
+    On Error GoTo Failed
+    Dim doc As Object, removed As Boolean
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
+    removed = VistaTypeLegacy.Module1.VT_RemoveCurrentPageTag(doc)
+    VistaTypeCore.Module1.VT_ShowInfo "Remove page tag", IIf(removed, "Leading $pg tag removed.", "No leading $pg tag was found.")
+    Exit Sub
+Failed:
+    VistaTypeCore.Module1.VT_ShowError "Remove page tag", Error$
+End Sub
+
+Public Sub RefPagesTagsOnOwnParagraph()
+    On Error GoTo Failed
+    Dim doc As Object, count As Long
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
+    count = VistaTypeLegacy.Module1.VT_StartPageTagsOnOwnParagraph(doc)
+    VistaTypeCore.Module1.VT_ShowInfo "Separate page tags", "Paragraph splits performed: " & CStr(count)
+    Exit Sub
+Failed:
+    VistaTypeCore.Module1.VT_ShowError "Separate page tags", Error$
+End Sub
+
+Public Sub RefPagesColorTags()
+    On Error GoTo Failed
+    Dim doc As Object, count As Long
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
+    count = VistaTypeLegacy.Module1.VT_ColorPageTags(doc)
+    VistaTypeCore.Module1.VT_ShowInfo "Color page tags", "Tags colored red: " & CStr(count)
+    Exit Sub
+Failed:
+    VistaTypeCore.Module1.VT_ShowError "Color page tags", Error$
+End Sub
+
+Public Sub RefPagesFormatTagged()
+    VT_RunPageNumberBars
+End Sub
+Public Sub RefPagesFormatStyled()
+    VT_RunPageNumberBars
+End Sub
+Public Sub RefPagesHiddenNumber()
+    VT_RunPageNumberBars
+End Sub
+
+Private Sub VT_RunPageNumberBars()
+    On Error GoTo Failed
+    Dim doc As Object, count As Long
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
+    count = VistaTypeLegacy.Module1.VT_FormatPageNumberBars(doc)
+    VistaTypeCore.Module1.VT_ShowInfo "Format page number bars", "Reference-page bars formatted: " & CStr(count)
+    Exit Sub
+Failed:
+    VistaTypeCore.Module1.VT_ShowError "Format page number bars", Error$
+End Sub
+
+Public Sub RefPagesValidate()
+    On Error GoTo Failed
+    Dim doc As Object, report As String
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
+    report = VistaTypeLegacy.Module1.VT_ValidatePageTags(doc)
+    MsgBox report, 64, "VistaType: Page tag validation"
+    Exit Sub
+Failed:
+    VistaTypeCore.Module1.VT_ShowError "Page tag validation", Error$
+End Sub
+
+Public Sub RefPagesCount()
+    On Error GoTo Failed
+    Dim doc As Object, count As Long
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
+    count = VistaTypeLegacy.Module1.VT_ColorPageTags(doc)
+    VistaTypeCore.Module1.VT_ShowInfo "Tagged page numbers", "Paragraphs containing tags: " & CStr(count)
+    Exit Sub
+Failed:
+    VistaTypeCore.Module1.VT_ShowError "Tagged page numbers", Error$
+End Sub
+
+Public Sub RefPagesFindCandidates()
+    On Error GoTo Failed
+    Dim doc As Object, text As Object, enum As Object, para As Object, value As String, report As String, count As Long
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
+    text = doc.getText(): enum = text.createEnumeration()
+    Do While enum.hasMoreElements()
+        para = enum.nextElement()
+        If para.supportsService("com.sun.star.text.Paragraph") Then
+            value = Trim(para.getString())
+            If value <> "" And Left(value, 3) <> "$pg" Then
+                If IsNumeric(value) Or (Len(value) <= 10 And InStr("IVXLCDMivxlcdm", Left(value, 1)) > 0) Then
+                    count = count + 1
+                    If count <= 40 Then report = report & value & Chr(10)
+                End If
+            End If
+        End If
+    Loop
+    If count = 0 Then report = "No simple numeric or Roman-numeral candidates found."
+    VistaTypeCore.Module1.VT_ShowInfo "Possible page numbers (" & CStr(count) & ")", report
+    Exit Sub
+Failed:
+    VistaTypeCore.Module1.VT_ShowError "Possible page numbers", Error$
+End Sub
+
+Public Sub RefPagesFixAroundTables()
+    On Error GoTo Failed
+    Dim doc As Object, text As Object, enum As Object, first As Object, report As String
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
+    text = doc.getText(): enum = text.createEnumeration()
+    If enum.hasMoreElements() Then
+        first = enum.nextElement()
+        If first.supportsService("com.sun.star.text.TextTable") Then
+            report = "The document begins with a table. Insert a paragraph before it manually (Writer does not expose a safe insertion point before the first table)."
+        Else
+            report = "Writer maintains a paragraph after each table. Check that each table has a paragraph above it."
+        End If
+    End If
+    VistaTypeCore.Module1.VT_ShowInfo "Reference pages around tables", report
+    Exit Sub
+Failed:
+    VistaTypeCore.Module1.VT_ShowError "Reference pages around tables", Error$
+End Sub
+
+Public Sub PageTabStops()
+    On Error GoTo Failed
+    Dim doc As Object, count As Long
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
+    count = VistaTypeLegacy.Module1.VT_SetTocAndPageNumberTabStops(doc)
+    VistaTypeCore.Module1.VT_ShowInfo "TOC and page-number tabs", "Styles updated: " & CStr(count)
+    Exit Sub
+Failed:
+    VistaTypeCore.Module1.VT_ShowError "TOC and page-number tabs", Error$
+End Sub
+
+Public Sub NormalizeLargePrintStyles()
+    On Error GoTo Failed
+    Dim doc As Object, count As Long
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
+    count = VistaTypeLegacy.Module1.VT_NormalizeParagraphStyles(doc, 18)
+    VistaTypeCore.Module1.VT_ShowInfo "Normalize large-print styles", "Paragraphs reassigned: " & CStr(count) & ". Default paragraph style set to 18 pt."
+    Exit Sub
+Failed:
+    VistaTypeCore.Module1.VT_ShowError "Normalize large-print styles", Error$
+End Sub
