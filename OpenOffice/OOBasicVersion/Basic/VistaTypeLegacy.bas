@@ -116,3 +116,67 @@ Public Function VT_FillEmptyTableCells(ByVal doc As Object, Optional ByVal repla
     Next i
     VT_FillEmptyTableCells = count
 End Function
+
+Public Function VT_BandAllTables(ByVal doc As Object, ByVal scheme As String) As Long
+    Dim tables As Object, names As Variant, i As Long, table As Object
+    Dim cells As Variant, j As Long, cell As Object, cellName As String
+    Dim rowNumber As Long, k As Long, ch As String, color As Long, ink As Long
+    Dim enum As Object, para As Object, cursor As Object, count As Long
+    If scheme <> "yellow" And scheme <> "gray" And scheme <> "black" And scheme <> "none" Then
+        Err.Raise 1201, "VistaType", "Unknown table color scheme: " & scheme
+    End If
+    tables = doc.getTextTables()
+    names = tables.getElementNames()
+    For i = LBound(names) To UBound(names)
+        table = tables.getByName(CStr(names(i)))
+        cells = table.getCellNames()
+        For j = LBound(cells) To UBound(cells)
+            cellName = CStr(cells(j))
+            rowNumber = 0
+            For k = 1 To Len(cellName)
+                ch = Mid(cellName, k, 1)
+                If ch >= "0" And ch <= "9" Then rowNumber = rowNumber * 10 + Val(ch)
+            Next k
+            ink = -1
+            Select Case scheme
+                Case "none": color = -1
+                Case "yellow"
+                    If rowNumber = 1 Or rowNumber Mod 2 = 0 Then color = &HFFFF5B Else color = &HFFFFFF
+                Case "gray"
+                    If rowNumber = 1 Then color = &HBFBFBF Else If rowNumber Mod 2 = 0 Then color = &HD2D2D2 Else color = &HFFFFFF
+                Case "black"
+                    If rowNumber = 1 Or rowNumber Mod 2 = 1 Then color = &H000000: ink = &HFFFF00 Else color = &HFFFF5B: ink = &H000000
+            End Select
+            cell = table.getCellByName(cellName)
+            cell.setPropertyValue("BackColor", color)
+            If ink <> -1 Then
+                enum = cell.createEnumeration()
+                Do While enum.hasMoreElements()
+                    para = enum.nextElement()
+                    If para.supportsService("com.sun.star.text.Paragraph") Then
+                        cursor = para.getText().createTextCursorByRange(para)
+                        cursor.setPropertyValue("CharColor", ink)
+                    End If
+                Loop
+            End If
+            count = count + 1
+        Next j
+    Next i
+    VT_BandAllTables = count
+End Function
+
+Public Function VT_RepeatTableHeaders(ByVal doc As Object) As Long
+    Dim tables As Object, names As Variant, i As Long, table As Object, count As Long
+    tables = doc.getTextTables()
+    names = tables.getElementNames()
+    For i = LBound(names) To UBound(names)
+        table = tables.getByName(CStr(names(i)))
+        On Error Resume Next
+        table.setPropertyValue("RepeatHeadline", True)
+        table.setPropertyValue("HeaderRowCount", 1)
+        If Err = 0 Then count = count + 1
+        Err.Clear
+        On Error GoTo 0
+    Next i
+    VT_RepeatTableHeaders = count
+End Function
