@@ -1066,7 +1066,7 @@ End Function
 Public Function VT_ConvertWriterListsToText(ByVal doc As Object) As Long
     Dim text As Object, enum As Object, para As Object, label As String, originalStyle As String
     Dim targets() As Variant, labels() As String, styles() As String, n As Long, i As Long
-    Dim isList As Boolean, cursor As Object, prefix As String, changed As Long
+    Dim isList As Boolean, cursor As Object, prefix As String, changed As Long, failureMessage As String
     Dim changedTargets() As Variant, changedLengths() As Long, changedStyles() As String, changedCount As Long
     text = doc.getText()
     enum = text.createEnumeration()
@@ -1117,7 +1117,6 @@ Public Function VT_ConvertWriterListsToText(ByVal doc As Object) As Long
     VT_ConvertWriterListsToText = changed
     Exit Function
 Rollback:
-    Dim failureMessage As String
     failureMessage = Error$
     On Error Resume Next
     For i = changedCount - 1 To 0 Step -1
