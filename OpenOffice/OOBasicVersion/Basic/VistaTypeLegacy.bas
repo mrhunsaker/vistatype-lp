@@ -60,6 +60,7 @@ Public Function VT_SetImagesInline(ByVal doc As Object) As Long
     Dim graphics As Object, names As Variant, i As Long, graphic As Object, count As Long
     graphics = doc.getGraphicObjects()
     names = graphics.getElementNames()
+    If UBound(names) < LBound(names) Then VT_ResizeImagesToPage = 0: Exit Function
     For i = LBound(names) To UBound(names)
         On Error Resume Next
         graphic = graphics.getByName(CStr(names(i)))
@@ -77,6 +78,7 @@ Public Function VT_ResizeImagesToPage(ByVal doc As Object, Optional ByVal maxWid
     Dim w As Double, h As Double, scale As Double, count As Long
     graphics = doc.getGraphicObjects()
     names = graphics.getElementNames()
+    If UBound(names) < LBound(names) Then VT_ShowImageDescriptions = 0: Exit Function
     For i = LBound(names) To UBound(names)
         On Error Resume Next
         graphic = graphics.getByName(CStr(names(i)))
@@ -103,6 +105,7 @@ Public Function VT_FillEmptyTableCells(ByVal doc As Object, Optional ByVal repla
     textFormatted = VistaTypeLegacy.Module1.VT_ApplyLargePrintAcrossStories(doc, baseFontSize)
     tables = doc.getTextTables()
     tableNames = tables.getElementNames()
+    If UBound(tableNames) >= LBound(tableNames) Then
     For i = LBound(tableNames) To UBound(tableNames)
         table = tables.getByName(CStr(tableNames(i)))
         cells = table.getCellNames()
@@ -128,6 +131,7 @@ Public Function VT_BandAllTables(ByVal doc As Object, ByVal scheme As String) As
     End If
     tables = doc.getTextTables()
     names = tables.getElementNames()
+    If UBound(names) < LBound(names) Then VT_BandAllTables = 0: Exit Function
     For i = LBound(names) To UBound(names)
         table = tables.getByName(CStr(names(i)))
         cells = table.getCellNames()
@@ -176,6 +180,7 @@ Public Function VT_RepeatTableHeaders(ByVal doc As Object) As Long
     Dim tables As Object, names As Variant, i As Long, table As Object, count As Long
     tables = doc.getTextTables()
     names = tables.getElementNames()
+    If UBound(names) < LBound(names) Then VT_RepeatTableHeaders = 0: Exit Function
     For i = LBound(names) To UBound(names)
         table = tables.getByName(CStr(names(i)))
         If VistaTypeCore.Module1.VT_HasProperty(table, "RepeatHeadline") Then
@@ -312,6 +317,7 @@ Public Function VT_PrepareDocument(ByVal doc As Object, ByVal baseFontSize As Do
         Err.Clear
         On Error GoTo 0
     Next i
+    End If
     refreshed = VistaTypeLegacy.Module1.VT_RefreshDocument(doc)
     result = "Large-print preparation finished." & Chr(10)
     result = result & "Base font size: " & CStr(baseFontSize) & " pt" & Chr(10)
