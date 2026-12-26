@@ -683,16 +683,39 @@ Private Function VT_CleanTocValue(ByVal value As String) As String
 End Function
 
 Private Function VT_IsRomanPage(ByVal value As String) As Boolean
-    Dim i As Long, ch As String, upperValue As String
+    Dim i As Long, ch As String, upperValue As String, total As Long
+    Dim currentValue As Long, nextValue As Long, tens As Variant, ones As Variant, canonical As String
     value = Trim(value)
     If Len(value) = 0 Or Len(value) > 10 Then Exit Function
+    If value <> UCase(value) And value <> LCase(value) Then Exit Function
     upperValue = UCase(value)
     For i = 1 To Len(upperValue)
         ch = Mid(upperValue, i, 1)
-        If InStr("IVXLCDM", ch) = 0 Then Exit Function
+        Select Case ch
+            Case "I": currentValue = 1
+            Case "V": currentValue = 5
+            Case "X": currentValue = 10
+            Case "L": currentValue = 50
+            Case "C": currentValue = 100
+            Case Else: Exit Function
+        End Select
+        nextValue = 0
+        If i < Len(upperValue) Then
+            Select Case Mid(upperValue, i + 1, 1)
+                Case "I": nextValue = 1
+                Case "V": nextValue = 5
+                Case "X": nextValue = 10
+                Case "L": nextValue = 50
+                Case "C": nextValue = 100
+            End Select
+        End If
+        If currentValue < nextValue Then total = total - currentValue Else total = total + currentValue
     Next i
-    ' Restrict to canonical Roman numerals 1-99, avoiding ordinary words.
-    If InStr("|I|II|III|IV|V|VI|VII|VIII|IX|X|XI|XII|XIII|XIV|XV|XVI|XVII|XVIII|XIX|XX|XXI|XXII|XXIII|XXIV|XXV|XXVI|XXVII|XXVIII|XXIX|XXX|XL|L|LX|LXX|LXXX|XC|", "|" & upperValue & "|") > 0 Then VT_IsRomanPage = True
+    If total < 1 Or total > 99 Then Exit Function
+    tens = Array("", "X", "XX", "XXX", "XL", "L", "LX", "LXX", "LXXX", "XC")
+    ones = Array("", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX")
+    canonical = CStr(tens(Int(total / 10))) & CStr(ones(total Mod 10))
+    VT_IsRomanPage = (canonical = upperValue)
 End Function
 
 Private Function VT_IsPageToken(ByVal value As String) As Boolean
@@ -969,7 +992,7 @@ End Function
 Public Function VT_SetTocAndPageNumberTabStops(ByVal doc As Object) As Long
     Dim page As Object, styles As Object, style As Object, names As Variant
     Dim i As Long, position As Long, wordNames As Variant, fills As Variant, name As String
-    Dim stop As Object, count As Long
+    Dim tabStopObj As Object, count As Long
     page = doc.getStyleFamilies().getByName("PageStyles").getByName("Standard")
     position = page.getPropertyValue("Width") - page.getPropertyValue("LeftMargin") - page.getPropertyValue("RightMargin")
     styles = doc.getStyleFamilies().getByName("ParagraphStyles")
@@ -979,12 +1002,12 @@ Public Function VT_SetTocAndPageNumberTabStops(ByVal doc As Object) As Long
         name = CStr(wordNames(i))
         If styles.hasByName(name) Then
             style = styles.getByName(name)
-            stop = CreateUnoStruct("com.sun.star.style.TabStop")
-            stop.Position = position
-            stop.Alignment = CreateUnoEnum("com.sun.star.style.TabAlign", "RIGHT")
-            stop.FillChar = CStr(fills(i))
-            stop.DecimalChar = "."
-            style.setPropertyValue("ParaTabStops", Array(stop))
+            tabStopObj = CreateUnoStruct("com.sun.star.style.TabStop")
+            tabStopObj.Position = position
+            tabStopObj.Alignment = CreateUnoEnum("com.sun.star.style.TabAlign", "RIGHT")
+            tabStopObj.FillChar = CStr(fills(i))
+            tabStopObj.DecimalChar = "."
+            style.setPropertyValue("ParaTabStops", Array(tabStopObj))
             count = count + 1
         End If
     Next i
