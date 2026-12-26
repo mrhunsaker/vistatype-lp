@@ -1059,3 +1059,117 @@ Public Function VT_NormalizeParagraphStyles(ByVal doc As Object, ByVal baseFontS
     defaultStyle.setPropertyValue("CharFontName", "Atkinson Hyperlegible Next")
     VT_NormalizeParagraphStyles = changed
 End Function
+
+
+' Writer list materialization: preflight every rendered label and numbering
+' property before modifying the first paragraph. Roll back text/numbering on failure.
+Public Function VT_ConvertWriterListsToText(ByVal doc As Object) As Long
+    Dim text As Object, enum As Object, para As Object, label As String, originalStyle As String
+    Dim targets() As Variant, labels() As String, styles() As String, n As Long, i As Long
+    Dim isList As Boolean, cursor As Object, prefix As String, changed As Long
+    Dim changedTargets() As Variant, changedLengths() As Long, changedStyles() As String, changedCount As Long
+    text = doc.getText()
+    enum = text.createEnumeration()
+    Do While enum.hasMoreElements()
+        para = enum.nextElement()
+        If para.supportsService("com.sun.star.text.Paragraph") Then
+            isList = False
+            On Error Resume Next
+            isList = CBool(para.getPropertyValue("NumberingIsNumber"))
+            On Error GoTo 0
+            If isList Then
+                label = ""
+                On Error Resume Next
+                label = CStr(para.getPropertyValue("ListLabelString"))
+                If label = "" Then label = CStr(para.getPropertyValue("NumberingLabelString"))
+                originalStyle = CStr(para.getPropertyValue("NumberingStyleName"))
+                If Err <> 0 Or label = "" Or Not VistaTypeCore.Module1.VT_HasProperty(para, "NumberingStyleName") Then
+                    On Error GoTo 0
+                    Err.Raise 1701, "VistaType", "Writer did not expose a rendered list label and writable numbering style; no list items were changed."
+                End If
+                On Error GoTo 0
+                ReDim Preserve targets(n): ReDim Preserve labels(n): ReDim Preserve styles(n)
+                targets(n) = para: labels(n) = label: styles(n) = originalStyle
+                n = n + 1
+            End If
+        End If
+    Loop
+    For i = LBound(targets) To UBound(targets)
+        para = targets(i)
+        prefix = RTrim(labels(i))
+        If prefix <> "" Then
+            cursor = text.createTextCursorByRange(para.getStart())
+            text.insertString(cursor, prefix & " ", False)
+            ReDim Preserve changedTargets(changedCount)
+            ReDim Preserve changedLengths(changedCount)
+            ReDim Preserve changedStyles(changedCount)
+            changedTargets(changedCount) = para
+            changedLengths(changedCount) = Len(prefix) + 1
+            changedStyles(changedCount) = styles(i)
+            changedCount = changedCount + 1
+            para.setPropertyValue("NumberingStyleName", "")
+            changed = changed + 1
+        End If
+    Next i
+    VT_ConvertWriterListsToText = changed
+End Function
+
+Public Function VT_FixAbbyyParagraphStyles(ByVal doc As Object) As Long
+    Dim text As Object, enum As Object, para As Object, current As String, replacement As String
+    Dim styles As Object, headingLevel As Long, suffix As String, changed As Long
+    styles = doc.getStyleFamilies().getByName("ParagraphStyles")
+    text = doc.getText(): enum = text.createEnumeration()
+    Do While enum.hasMoreElements()
+        para = enum.nextElement()
+        If para.supportsService("com.sun.star.text.Paragraph") Then
+            current = Trim(CStr(para.getPropertyValue("ParaStyleName")))
+            replacement = ""
+            If LCase(Left(current, 9)) = "heading #" Then
+                suffix = Mid(current, 10)
+                If IsNumeric(suffix) Then
+                    headingLevel = CLng(suffix)
+                    If headingLevel >= 1 And headingLevel <= 9 Then
+                        If headingLevel > 5 Then headingLevel = 5
+                        replacement = "Heading " & CStr(headingLevel)
+                    End If
+                End If
+            ElseIf LCase(Left(current, 11)) = "body text (" And Right(current, 1) = ")" Then
+                suffix = Mid(current, 12, Len(current) - 12)
+                If IsNumeric(suffix) And Len(suffix) = 1 Then replacement = "Standard"
+            ElseIf LCase(current) = "other" Then
+                replacement = "Standard"
+            End If
+            If replacement <> "" Then
+                If replacement = "Standard" And Not styles.hasByName(replacement) Then replacement = "Default Paragraph Style"
+                If styles.hasByName(replacement) And current <> replacement Then
+                    para.setPropertyValue("ParaStyleName", replacement)
+                    changed = changed + 1
+                End If
+            End If
+        End If
+    Loop
+    VT_FixAbbyyParagraphStyles = changed
+End Function
+
+Public Function VT_ApplyLegacyHeadingStyles(ByVal doc As Object, ByVal baseFontSize As Long) As Long
+    Dim styles As Object, style As Object, offsets As Variant, spacingPt As Double
+    Dim i As Long, name As String, changed As Long
+    If baseFontSize < 14 Or baseFontSize > 42 Or baseFontSize Mod 2 <> 0 Then
+        Err.Raise 1702, "VistaType", "Heading base size must be an even value from 14 through 42 pt."
+    End If
+    spacingPt = 1.8 + ((baseFontSize - 14) / 2) * 0.1
+    styles = doc.getStyleFamilies().getByName("ParagraphStyles")
+    offsets = Array(10, 8, 6, 4, 2)
+    For i = 1 To 5
+        name = "Heading " & CStr(i)
+        If styles.hasByName(name) Then
+            style = styles.getByName(name)
+            style.setPropertyValue("CharHeight", CDbl(baseFontSize + offsets(i - 1)))
+            style.setPropertyValue("CharWeight", 150)
+            style.setPropertyValue("CharEscapement", 0)
+            style.setPropertyValue("CharKerning", CLng(spacingPt * 2540 / 72))
+            changed = changed + 1
+        End If
+    Next i
+    VT_ApplyLegacyHeadingStyles = changed
+End Function
