@@ -74,6 +74,7 @@ class BasicPortStructureTests(unittest.TestCase):
                           "RefPagesColorTags", "RefPagesFormatTagged", "RefPagesFormatStyled",
                           "RefPagesHiddenNumber", "RefPagesFixAroundTables", "RefPagesValidate",
                           "RefPagesFindCandidates", "RefPagesCount", "PageTabStops", "NormalizeLargePrintStyles",
+                          "CleanupAbbyyStyles", "ListsToText", "StylesHeadings",
                           "TransposeFirstLargePrintTable", "TableTranspose",
                           "TableToAccessibleList", "ListsHorizontalToVertical",
                           "RunLargePrintConversion18pt",
@@ -122,6 +123,17 @@ class BasicPortStructureTests(unittest.TestCase):
                           "RefPagesFormatTagged", "RefPagesValidate", "PageTabStops",
                           "NormalizeLargePrintStyles"):
             self.assertRegex(commands, r"Public Sub " + procedure + r"\(\)")
+
+    def test_list_and_paragraph_style_adapters_are_wired(self):
+        legacy = (BASIC / "Basic/VistaTypeLegacy.bas").read_text(encoding="utf-8")
+        commands = (BASIC / "Basic/VistaTypeCommands.bas").read_text(encoding="utf-8")
+        for procedure in ("VT_ConvertWriterListsToText", "VT_FixAbbyyParagraphStyles",
+                          "VT_ApplyLegacyHeadingStyles"):
+            self.assertIn("Function " + procedure, legacy)
+        for procedure in ("ListsToText", "CleanupAbbyyStyles", "StylesHeadings"):
+            self.assertRegex(commands, r"Public Sub " + procedure + r"\(\)")
+        self.assertIn("Rollback:", legacy)
+        self.assertIn("NumberingStyleName", legacy)
 
 if __name__ == "__main__":
     unittest.main()
