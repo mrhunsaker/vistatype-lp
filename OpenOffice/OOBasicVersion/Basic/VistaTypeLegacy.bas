@@ -227,3 +227,106 @@ Public Function VT_InsertCountedFillLine(ByVal doc As Object, Optional ByVal cha
     cursor.CharUnderline = 1
     VT_InsertCountedFillLine = characterCount
 End Function
+
+Public Function VT_ShowImageDescriptions(ByVal doc As Object) As Long
+    Dim graphics As Object, names As Variant, i As Long, graphic As Object
+    Dim description As String, anchor As Object, text As Object, cursor As Object, probe As Object
+    Dim line As String, count As Long
+    graphics = doc.getGraphicObjects()
+    names = graphics.getElementNames()
+    For i = LBound(names) To UBound(names)
+        On Error Resume Next
+        graphic = graphics.getByName(CStr(names(i)))
+        description = Trim(CStr(graphic.getPropertyValue("Description")))
+        If description = "" Then description = Trim(CStr(graphic.getPropertyValue("Title")))
+        If description <> "" Then
+            line = "Image description: " & description
+            anchor = graphic.getAnchor()
+            text = anchor.getText()
+            cursor = text.createTextCursorByRange(anchor)
+            cursor.gotoEndOfParagraph(False)
+            probe = text.createTextCursorByRange(cursor)
+            If Not probe.gotoNextParagraph(False) Then
+                text.insertControlCharacter(cursor, 0, False)
+                text.insertString(cursor, line, False)
+                If doc.getStyleFamilies().getByName("ParagraphStyles").hasByName("Caption") Then cursor.setPropertyValue("ParaStyleName", "Caption")
+                count = count + 1
+            Else
+                probe.gotoEndOfParagraph(True)
+                If probe.getString() <> line Then
+                    text.insertControlCharacter(cursor, 0, False)
+                    text.insertString(cursor, line, False)
+                    If doc.getStyleFamilies().getByName("ParagraphStyles").hasByName("Caption") Then cursor.setPropertyValue("ParaStyleName", "Caption")
+                    count = count + 1
+                End If
+            End If
+        End If
+        Err.Clear
+        On Error GoTo 0
+    Next i
+    VT_ShowImageDescriptions = count
+End Function
+
+Public Function VT_PrepareDocument(ByVal doc As Object, ByVal baseFontSize As Double) As String
+    Dim pageStyles As Object, page As Object, names As Variant, i As Long
+    Dim standard As Object, widthHmm As Long, heightHmm As Long, tables As Object
+    Dim tableNames As Variant, table As Object, stylesChanged As Long, paletteChanged As Long
+    Dim cleaned As Long, banded As Long, headers As Long, pictures As Long, resized As Long
+    Dim refreshed As Long, result As String
+    If baseFontSize < 12 Or baseFontSize > 72 Then Err.Raise 1401, "VistaType", "Base font size must be between 12 and 72 points."
+    ' This preparation workflow deliberately does not assign page dimensions or margins.
+    pageStyles = doc.getStyleFamilies().getByName("PageStyles")
+    names = pageStyles.getElementNames()
+    For i = LBound(names) To UBound(names)
+        page = pageStyles.getByName(CStr(names(i)))
+        If CStr(names(i)) = "Standard" Then standard = page
+    Next i
+    If IsEmpty(standard) Then Err.Raise 1402, "VistaType", "The document has no Standard page style."
+    widthHmm = VistaTypeCore.Module1.VT_GetTextWidthHmm(standard)
+    heightHmm = standard.getPropertyValue("Height") - standard.getPropertyValue("TopMargin") - standard.getPropertyValue("BottomMargin")
+    ' Normalize publisher page-number marker spellings without guessing which
+    ' ordinary numeric paragraphs are page numbers.
+    cleaned = VistaTypeCore.Module1.VT_ReplaceAll(doc, "$ppn", "$pg", False, True)
+    cleaned = cleaned + VistaTypeCore.Module1.VT_ReplaceAll(doc, "$pn", "$pg", False, True)
+    cleaned = cleaned + VistaTypeCore.Module1.VT_ReplaceAll(doc, "ppn", "$pg", False, True)
+    stylesChanged = VistaTypePalette.Module1.VT_ApplyLargePrintStyles(doc, baseFontSize)
+    paletteChanged = VistaTypePalette.Module1.VT_ApplyPaletteStyles(doc, baseFontSize)
+    cleaned = cleaned + VistaTypeConversions.Module1.VT_CleanupMultipleSpaces(doc)
+    cleaned = cleaned + VistaTypeConversions.Module1.VT_CollapseRepeatedUnderscores(doc)
+    cleaned = cleaned + VistaTypeConversions.Module1.VT_RemoveTabsAtParagraphEdges(doc)
+    cleaned = cleaned + VistaTypeConversions.Module1.VT_ReplaceNonbreakingSpaces(doc)
+    cleaned = cleaned + VistaTypeConversions.Module1.VT_RemoveSpacesBeforePunctuation(doc)
+    cleaned = cleaned + VistaTypeConversions.Module1.VT_RemoveParagraphEdgeSpaces(doc)
+    cleaned = cleaned + VistaTypeConversions.Module1.VT_NormalizeLegacyHyphens(doc)
+    cleaned = cleaned + VistaTypeConversions.Module1.VT_ExpandFractions(doc)
+    cleaned = cleaned + VistaTypeConversions.Module1.VT_DeleteZeroWidthSpaces(doc)
+    cleaned = cleaned + VistaTypeConversions.Module1.VT_ReplaceManualLineBreaks(doc)
+    cleaned = cleaned + VistaTypeConversions.Module1.VT_ReplaceSquareBullets(doc)
+    tables = doc.getTextTables()
+    tableNames = tables.getElementNames()
+    banded = VistaTypeLegacy.Module1.VT_BandAllTables(doc, "yellow")
+    headers = VistaTypeLegacy.Module1.VT_RepeatTableHeaders(doc)
+    pictures = VistaTypeLegacy.Module1.VT_ShowImageDescriptions(doc)
+    resized = VistaTypeLegacy.Module1.VT_ResizeImagesToPage(doc, widthHmm / 2540 - 0.05, heightHmm / 2540 - 0.25)
+    For i = LBound(tableNames) To UBound(tableNames)
+        table = tables.getByName(CStr(tableNames(i)))
+        On Error Resume Next
+        If table.getPropertyValue("Width") > widthHmm Then table.setPropertyValue("HoriOrient", 6)
+        Err.Clear
+        On Error GoTo 0
+    Next i
+    refreshed = VistaTypeLegacy.Module1.VT_RefreshDocument(doc)
+    result = "Large-print preparation finished." & Chr(10)
+    result = result & "Base font size: " & CStr(baseFontSize) & " pt" & Chr(10)
+    result = result & "Page dimensions and margins: preserved" & Chr(10)
+    result = result & "Styles updated: " & CStr(stylesChanged) & Chr(10)
+    result = result & "Palette styles updated: " & CStr(paletteChanged) & Chr(10)
+    result = result & "Text replacements: " & CStr(cleaned) & Chr(10)
+    result = result & "Table cells banded: " & CStr(banded) & Chr(10)
+    result = result & "Tables with repeat-header setting: " & CStr(headers) & Chr(10)
+    result = result & "Image descriptions added: " & CStr(pictures) & Chr(10)
+    result = result & "Images resized: " & CStr(resized) & Chr(10)
+    result = result & "Field/index refresh count: " & CStr(refreshed) & Chr(10)
+    result = result & "Page number candidates were not automatically tagged; inspect publisher page markers before printing."
+    VT_PrepareDocument = result
+End Function
