@@ -1276,3 +1276,36 @@ Public Function VT_FindPageNumberCandidates(ByVal doc As Object) As String
     If count = 0 Then report = "No page-number candidates found."
     VT_FindPageNumberCandidates = "Candidates: " & CStr(count) & Chr(10) & report
 End Function
+
+
+Public Function VT_ConvertWriterTableToColumnText(ByVal doc As Object, ByVal table As Object) As Long
+    Dim rows As Long, cols As Long, cells As Variant, values As Variant
+    Dim r As Long, c As Long, index As Long, text As Object, cursor As Object
+    rows = table.Rows.getCount()
+    cols = table.Columns.getCount()
+    cells = table.getCellNames()
+    If rows < 1 Or cols < 1 Or UBound(cells) - LBound(cells) + 1 <> rows * cols Then
+        Err.Raise 1530, "VistaType", "Merged or irregular tables cannot be converted to column text."
+    End If
+    ReDim values(0 To rows * cols - 1)
+    For r = 0 To rows - 1
+        For c = 0 To cols - 1
+            values(index) = Replace(CStr(table.getCellByPosition(c, r).getString()), Chr(13), "")
+            index = index + 1
+        Next c
+    Next r
+    text = doc.getText()
+    cursor = VT_CursorAfterTable(doc, table)
+    On Error GoTo Failed
+    For index = LBound(values) To UBound(values)
+        text.insertString(cursor, CStr(values(index)), False)
+        text.insertControlCharacter(cursor, 0, False)
+    Next index
+    table.dispose()
+    VT_ConvertWriterTableToColumnText = rows * cols
+    Exit Function
+Failed:
+    On Error Resume Next
+    On Error GoTo 0
+    Err.Raise 1531, "VistaType", "Table-to-column-text conversion failed: " & Error$
+End Function
