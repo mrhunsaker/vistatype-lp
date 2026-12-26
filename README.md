@@ -41,4 +41,9 @@ a Windows computer with Word over SSH (copy `build.config.example` to `build.con
 
 ## License
 
+### Word VBA scripts and implementation
+
 [GNU General Public License v3.0](LICENSE) · © 2015–2026 Jerry Whittaker.
+
+### LibreOffice and OpenOffice scripts and implementation
+[GNU General Public License v3.0](LICENSE) · © 2026- Michael Ryan Hunsaker, M.Ed., Ph.D.
