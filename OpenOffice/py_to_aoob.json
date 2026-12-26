@@ -488,7 +488,7 @@
     "baseline_branch": "main",
     "baseline_commit": "3d1fc5488a3f5e434da65b3f58ba859f296c1b92",
     "initial_scope": "Expanded Basic tranche: Writer-native cleanup operations, title case, keep-lines toggle, graphic anchoring/resizing, empty table-cell filling, field/index refresh, six Letter and twenty tablet layouts, initial palette styles, selected-text sizing, toolbar structure, and extension registration for seven Basic libraries.",
-    "current_limitations": "Partial parity. 139 of 191 LibreOffice public macro names currently have a same-named Basic public Sub; 52 remain without one. Same-name presence does not establish behavioral equivalence, and several wrappers implement only a subset. TOC cleanup can flatten selected-range character formatting; auto-tagging and candidate reporting use narrowed but not exact legacy token heuristics; page-number bars, tab stops, style aliases and nested text-story behavior require Apache OpenOffice fixture validation. Paragraph-style normalization recurses through body paragraphs and table cells but not every text story. ListsToText detects NumberingStyleName or NumberingRules and depends on rendered-label and numbering properties that need AOO runtime verification. Table reflow/cleanup/header controls, template operations, and many legacy VBA routines remain. Table transpose and table-to-list conversions preserve plain cell strings only. No AOO runtime execution or clean OXT build has been performed.",
+    "current_limitations": "Partial parity. 139 of 191 LibreOffice public macro names currently have a same-named Basic public Sub; 52 remain without one. Same-name presence does not establish behavioral equivalence, and several wrappers implement only a subset. TOC cleanup can flatten selected-range character formatting; auto-tagging and candidate reporting use narrowed but not exact legacy token heuristics; page-number bars, tab stops, style aliases and nested text-story behavior require Apache OpenOffice fixture validation. Paragraph-style normalization recurses through body paragraphs and table cells but not every text story. ListsToText detects NumberingStyleName or NumberingRules and depends on rendered-label and numbering properties that need AOO runtime verification. Table reflow into page columns, table cleanup/header controls, template operations, and many legacy VBA routines remain. Table transpose and table-to-list conversions preserve plain cell strings only. No AOO runtime execution or clean OXT build has been performed.",
     "last_updated": "2026-12-26",
     "command_inventory_count": 191,
     "toolbar_group_counts": {
@@ -553,7 +553,8 @@
       "toc_reference_page_token_recognition_tightened": true,
       "reference_page_count_corrected_to_paragraphs": true,
       "paragraph_style_normalization_recurses_table_cells": true,
-      "list_detection_includes_numbering_rules_for_bullets": true
+      "list_detection_includes_numbering_rules_for_bullets": true,
+      "table_to_column_text_command_added": true
     }
   }
 }
