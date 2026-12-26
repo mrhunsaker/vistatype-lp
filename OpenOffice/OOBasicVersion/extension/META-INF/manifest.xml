@@ -4,6 +4,7 @@
   <manifest:file-entry manifest:media-type="application/vnd.sun.star.configuration-data" manifest:full-path="WriterWindowState.xcu"/>
   <manifest:file-entry manifest:media-type="application/vnd.sun.star.basic-library" manifest:full-path="Basic/VistaTypeCore/"/>
   <manifest:file-entry manifest:media-type="application/vnd.sun.star.basic-library" manifest:full-path="Basic/VistaTypeConversions/"/>
+  <manifest:file-entry manifest:media-type="application/vnd.sun.star.basic-library" manifest:full-path="Basic/VistaTypeLegacy/"/>
   <manifest:file-entry manifest:media-type="application/vnd.sun.star.basic-library" manifest:full-path="Basic/VistaTypePalette/"/>
   <manifest:file-entry manifest:media-type="application/vnd.sun.star.basic-library" manifest:full-path="Basic/VistaTypeLayout/"/>
   <manifest:file-entry manifest:media-type="application/vnd.sun.star.basic-library" manifest:full-path="Basic/VistaTypeCommands/"/>
