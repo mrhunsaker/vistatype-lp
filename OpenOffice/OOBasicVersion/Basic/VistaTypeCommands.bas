@@ -59,6 +59,8 @@ Private Sub VT_RunCleanup(ByVal title As String, ByVal functionName As String)
         Case "VT_RemoveParagraphEdgeSpaces": count = VistaTypeConversions.Module1.VT_RemoveParagraphEdgeSpaces(doc)
         Case "VT_RemoveTabSpaceCombinations": count = VistaTypeConversions.Module1.VT_RemoveTabSpaceCombinations(doc)
         Case "VT_NormalizeLegacyHyphens": count = VistaTypeConversions.Module1.VT_NormalizeLegacyHyphens(doc)
+        Case "VT_NormalizeEnDash": count = VistaTypeConversions.Module1.VT_NormalizeEnDash(doc)
+        Case "VT_NormalizeEmDash": count = VistaTypeConversions.Module1.VT_NormalizeEmDash(doc)
     End Select
     VistaTypeCore.Module1.VT_ShowInfo title, "Completed. Replacements: " & CStr(count)
     Exit Sub
@@ -578,4 +580,17 @@ Private Sub VT_RunTableBand(ByVal scheme As String)
     Exit Sub
 Failed:
     VistaTypeCore.Module1.VT_ShowError "Table colors", Error$
+End Sub
+
+Public Sub CleanupEnDashSpacing()
+    VT_RunCleanup "Remove spaces around en dashes", "VT_NormalizeEnDash"
+End Sub
+Public Sub CleanupEmDashSpacing()
+    VT_RunCleanup "Remove spaces around em dashes", "VT_NormalizeEmDash"
+End Sub
+Public Sub RunLargePrintConversion18pt()
+    VT_ApplyBaseSize 18
+End Sub
+Public Sub RunLargePrintConversion24pt()
+    VT_ApplyBaseSize 24
 End Sub
