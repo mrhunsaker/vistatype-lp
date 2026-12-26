@@ -1,7 +1,7 @@
 Option Explicit
 
 ' Seven-dialog toolbar UI mirrors LibreOffice toolbar.py group names and order.
-' Command lists are progressively enabled as Basic parity work is completed.
+' Full source command lists are retained; implementation coverage is tracked separately.
 
 Public Sub Convert()
     VT_OpenGroup "Convert", Array("ApplyLargePrint18pt", "ApplyLargePrint24pt", "RunLargePrintConversion18pt", "RunLargePrintConversion24pt", "ApplyLargePrint20pt", "ApplyLargePrint22pt", "ApplyLargePrint26pt", "ApplyLargePrint28pt", "ApplyLargePrint30pt", "ApplyLargePrint32pt", "ApplyLargePrint34pt", "ApplyLargePrint36pt", "ApplyLargePrint38pt", "ApplyLargePrint40pt", "ApplyLargePrint42pt", "PrepareDocument18pt", "PrepareDocument20pt", "PrepareDocument22pt", "PrepareDocument24pt", "PrepareDocument26pt", "PrepareDocument28pt", "PrepareDocument30pt", "PrepareDocument32pt", "PrepareDocument34pt", "PrepareDocument36pt", "PrepareDocument38pt", "PrepareDocument40pt", "PrepareDocument42pt")
