@@ -525,3 +525,11 @@ Public Function VT_ConvertHorizontalTablesToParagraphs(ByVal doc As Object) As L
     Next i
     VT_ConvertHorizontalTablesToParagraphs = count
 End Function
+
+Public Function VT_GetCurrentWriterTable(ByVal doc As Object) As Object
+    Dim table As Object, view As Object
+    view = doc.getCurrentController().getViewCursor()
+    table = view.getPropertyValue("TextTable")
+    If IsNull(table) Then Err.Raise 1520, "VistaType", "Place the cursor inside a table first."
+    VT_GetCurrentWriterTable = table
+End Function
