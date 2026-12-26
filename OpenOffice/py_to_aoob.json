@@ -523,9 +523,9 @@
     },
     "implementation_metrics": {
       "libreoffice_public_macro_count": 191,
-      "basic_public_procedure_count": 215,
-      "libreoffice_macro_names_with_same_named_basic_public_procedure": 139,
-      "libreoffice_macro_names_without_same_named_basic_public_procedure": 52,
+      "basic_public_procedure_count": 219,
+      "libreoffice_macro_names_with_same_named_basic_public_procedure": 140,
+      "libreoffice_macro_names_without_same_named_basic_public_procedure": 51,
       "prepare_document_size_tiers": [
         18,
         20,
