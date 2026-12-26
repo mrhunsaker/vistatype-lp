@@ -16,12 +16,12 @@ The builder packages native Basic libraries and reuses the original toolbar PNG 
 
 ## Implemented tranche
 
-The current Basic sources include document/property helpers; a first set of Writer-native text cleanup operations; title case and paragraph keep-lines toggling; image inline anchoring and proportional downscaling; empty table-cell filling; field/index refresh; Letter and tablet page layouts; initial palette styles; selected-text sizing; and the seven toolbar dialog structures.
+The current Basic sources include document/property helpers; Writer-native text cleanup operations; title case and paragraph keep-lines toggling; image inline anchoring and proportional downscaling; empty table-cell filling and banding; field/index refresh; Letter and tablet page layouts; core paragraph and heading style sizing; selected-text sizing; and a first-pass preparation workflow exposed at every 18–42 pt tier. Preparation preserves page dimensions and margins, applies palette styles and cleanup, formats paragraphs across several text stories, bands tables, attempts repeat headers, adds image-description captions, resizes graphics, fits oversized tables, and refreshes fields/indexes.
 
-The toolbar lists the complete original macro inventory, but many listed commands are not yet implemented. Do not infer parity from their presence in the UI. See PARITY.md for the current feature boundary and known differences.
+The toolbar lists the complete original macro inventory, but many commands remain unimplemented or only partially equivalent. Static inventory currently finds 113 source macro names with a same-named Basic public procedure; 78 have no same-named procedure. A matching procedure is not proof of behavioral parity. See PARITY.md for the feature boundary and known differences.
 
 ## Validation requirements
 
-Run the structural tests under OpenOffice/OOBasicVersion/tests/, build the OXT from a clean checkout, then install it in Apache OpenOffice 4.1.x. Verify Basic library registration, toolbar dispatch, dialog behavior, regex semantics, text-story traversal, page geometry, tables, graphics, and representative ODT/DOCX round trips. Static source checks and a successful ZIP build are not proof of UNO runtime compatibility.
+Run the structural tests under OpenOffice/OOBasicVersion/tests/, build the OXT from a clean checkout, then install it in Apache OpenOffice 4.1.x. Verify Basic library registration, toolbar dispatch, dialog behavior, regex semantics, text-story traversal, page geometry, tables, graphics, and representative ODT/DOCX round trips. Static source checks and a successful ZIP build are not proof of UNO runtime compatibility. The current preparation workflow intentionally does not auto-tag page-number candidates or format print-page-number bars, because the matching logic has not yet been ported safely.
 
 The JSON migration plan remains at OpenOffice/py_to_aoob.json.
