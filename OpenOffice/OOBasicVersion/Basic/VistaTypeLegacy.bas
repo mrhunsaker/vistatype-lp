@@ -795,7 +795,8 @@ End Function
 Public Function VT_AutoTagPageNumbers(ByVal doc As Object) As Long
     Dim text As Object, enum As Object, para As Object, value As String
     Dim cursor As Object, tagged As Long, normalized As Long
-    normalized = VistaTypeCore.Module1.VT_ReplaceAll(doc, "$pn", "$pg", False, True)
+    normalized = VistaTypeConversions.Module1.VT_RemoveParagraphEdgeSpaces(doc)
+    normalized = normalized + VistaTypeCore.Module1.VT_ReplaceAll(doc, "$pn", "$pg", False, True)
     normalized = normalized + VistaTypeCore.Module1.VT_ReplaceAll(doc, "$ppn", "$pg", False, True)
     normalized = normalized + VistaTypeCore.Module1.VT_ReplaceAll(doc, "ppn", "$pg", False, True)
     text = doc.getText()
@@ -856,12 +857,16 @@ Public Function VT_TagCurrentParagraph(ByVal doc As Object) As String
 End Function
 
 Public Function VT_RemoveCurrentPageTag(ByVal doc As Object) As Boolean
-    Dim view As Object, cursor As Object
+    Dim view As Object, cursor As Object, value As String
     view = doc.getCurrentController().getViewCursor()
     cursor = view.getText().createTextCursorByRange(view)
     cursor.gotoStartOfParagraph(False)
-    If Left(cursor.getString(), 3) <> "$pg" Then Exit Function
-    cursor.goRight(3, True): cursor.setString("")
+    cursor.gotoEndOfParagraph(True)
+    value = cursor.getString()
+    If Left(value, 3) <> "$pg" Then Exit Function
+    cursor.collapseToStart()
+    cursor.goRight(3, True)
+    cursor.setString("")
     VT_RemoveCurrentPageTag = True
 End Function
 
@@ -924,6 +929,7 @@ Public Function VT_FormatPageNumberBars(ByVal doc As Object) As Long
     Dim label As String, tabPos As Long, styles As Object, bar As Object
     Dim cursor As Object, hidden As Object, changed As Long
     Call VT_StartPageTagsOnOwnParagraph(doc)
+    Call VT_SetTocAndPageNumberTabStops(doc)
     styles = doc.getStyleFamilies().getByName("ParagraphStyles")
     If Not styles.hasByName("Print Pg Num") Then bar = VistaTypePalette.Module1.VT_EnsureParagraphStyle(doc, "Print Pg Num") Else bar = styles.getByName("Print Pg Num")
     bar.setPropertyValue("ParaLeftMargin", 0)
