@@ -298,6 +298,7 @@ Public Function VT_PrepareDocument(ByVal doc As Object, ByVal baseFontSize As Do
     cleaned = cleaned + VistaTypeConversions.Module1.VT_DeleteZeroWidthSpaces(doc)
     cleaned = cleaned + VistaTypeConversions.Module1.VT_ReplaceManualLineBreaks(doc)
     cleaned = cleaned + VistaTypeConversions.Module1.VT_ReplaceSquareBullets(doc)
+    textFormatted = VistaTypeLegacy.Module1.VT_ApplyLargePrintAcrossStories(doc, baseFontSize)
     tables = doc.getTextTables()
     tableNames = tables.getElementNames()
     banded = VistaTypeLegacy.Module1.VT_BandAllTables(doc, "yellow")
