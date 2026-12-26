@@ -1067,27 +1067,39 @@ Public Function VT_ValidatePageTags(ByVal doc As Object) As String
     VT_ValidatePageTags = "Tagged paragraphs: " & total & Chr(10) & "Empty tags: " & emptyCount & Chr(10) & "Tags not at paragraph start: " & misplaced
 End Function
 
-Public Function VT_NormalizeParagraphStyles(ByVal doc As Object, ByVal baseFontSize As Double) As Long
-    Dim text As Object, enum As Object, para As Object, styleName As String
-    Dim aliases As Variant, i As Long, defaultName As String, styles As Object, defaultStyle As Object, changed As Long
-    aliases = Array("Body Text", "Body Text 2", "Body Text 3", "Body Text First Indent", "Body Text First Indent 2", "Body Text Indent", "Body Text Indent 2", "Body Text Indent 3", "Normal (Web)", "Plain Text", "HTML Address", "Normal Indent", "Normal Indent 2", "Text body")
-    styles = doc.getStyleFamilies().getByName("ParagraphStyles")
-    defaultName = "Standard"
-    If Not styles.hasByName(defaultName) Then defaultName = "Default Paragraph Style"
-    text = doc.getText(): enum = text.createEnumeration()
+Private Function VT_NormalizeParagraphStylesInText(ByVal text As Object, ByVal aliases As Variant, ByVal defaultName As String) As Long
+    Dim enum As Object, element As Object, table As Object, cells As Variant
+    Dim i As Long, styleName As String, changed As Long
+    enum = text.createEnumeration()
     Do While enum.hasMoreElements()
-        para = enum.nextElement()
-        If para.supportsService("com.sun.star.text.Paragraph") Then
-            styleName = CStr(para.getPropertyValue("ParaStyleName"))
+        element = enum.nextElement()
+        If element.supportsService("com.sun.star.text.Paragraph") Then
+            styleName = CStr(element.getPropertyValue("ParaStyleName"))
             For i = LBound(aliases) To UBound(aliases)
                 If LCase(styleName) = LCase(CStr(aliases(i))) And styleName <> defaultName Then
-                    para.setPropertyValue("ParaStyleName", defaultName)
+                    element.setPropertyValue("ParaStyleName", defaultName)
                     changed = changed + 1
                     Exit For
                 End If
             Next i
+        ElseIf element.supportsService("com.sun.star.text.TextTable") Then
+            table = element
+            cells = table.getCellNames()
+            For i = LBound(cells) To UBound(cells)
+                changed = changed + VT_NormalizeParagraphStylesInText(table.getCellByName(CStr(cells(i))), aliases, defaultName)
+            Next i
         End If
     Loop
+    VT_NormalizeParagraphStylesInText = changed
+End Function
+
+Public Function VT_NormalizeParagraphStyles(ByVal doc As Object, ByVal baseFontSize As Double) As Long
+    Dim aliases As Variant, defaultName As String, styles As Object, defaultStyle As Object, changed As Long
+    aliases = Array("Body Text", "Body Text 2", "Body Text 3", "Body Text First Indent", "Body Text First Indent 2", "Body Text Indent", "Body Text Indent 2", "Body Text Indent 3", "Normal (Web)", "Plain Text", "HTML Address", "Normal Indent", "Normal Indent 2", "Text body")
+    styles = doc.getStyleFamilies().getByName("ParagraphStyles")
+    defaultName = "Standard"
+    If Not styles.hasByName(defaultName) Then defaultName = "Default Paragraph Style"
+    changed = VT_NormalizeParagraphStylesInText(doc.getText(), aliases, defaultName)
     defaultStyle = styles.getByName(defaultName)
     defaultStyle.setPropertyValue("CharHeight", baseFontSize)
     defaultStyle.setPropertyValue("CharFontName", "Atkinson Hyperlegible Next")
