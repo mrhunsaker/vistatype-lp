@@ -1,9 +1,8 @@
 Option Explicit
 
-' Public macro entry points. The first tranche implements selected-text sizing,
-' text cleanup, palette creation, and Letter layouts. Remaining commands are
-' deliberately surfaced as explicit "not yet ported" notices until their parity
-' implementation is complete; they never silently perform a partial conversion.
+' Public macro entry points for the currently implemented native Basic subset.
+' Dialog membership mirrors LibreOffice, but commands without a same-named
+' procedure remain unavailable and are tracked in PARITY.md.
 
 Public Sub CleanupMultipleSpaces()
     VT_RunCleanup "Remove multiple spaces", "VT_CleanupMultipleSpaces"
