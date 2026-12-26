@@ -215,6 +215,7 @@ Public Function VT_InsertCountedFillLine(ByVal doc As Object, Optional ByVal cha
     cursor.collapseToEnd()
     value = String(characterCount, "_")
     cursor.setString(value)
+    cursor.goLeft(characterCount, True)
     cursor.CharUnderline = 1
     VT_InsertCountedFillLine = characterCount
 End Function
