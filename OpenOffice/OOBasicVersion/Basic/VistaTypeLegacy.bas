@@ -647,3 +647,355 @@ Public Function VT_RemoveHyperlinkFormatting(ByVal doc As Object) As Long
     On Error GoTo 0
     VT_RemoveHyperlinkFormatting = changed
 End Function
+
+
+' -------------------------------------------------------------------------
+' TOC and reference-page operations ported from conversions.py/page_layout.py.
+' -------------------------------------------------------------------------
+Private Function VT_ReplaceLiteral(ByVal value As String, ByVal source As String, ByVal target As String) As String
+    VT_ReplaceLiteral = Replace(value, source, target, 1, -1, 0)
+End Function
+
+Private Function VT_CleanTocValue(ByVal value As String) As String
+    Dim marks As String, i As Long, ch As String
+    value = VT_ReplaceLiteral(value, ChrW(&H2666), "")
+    value = VT_ReplaceLiteral(value, "*", "")
+    value = VT_ReplaceLiteral(value, ChrW(&H2026), "")
+    value = VT_ReplaceLiteral(value, ChrW(&HAD), "")
+    value = VT_ReplaceLiteral(value, ChrW(&H200B), "")
+    value = VT_ReplaceLiteral(value, ChrW(&H200C), "")
+    value = VT_ReplaceLiteral(value, ChrW(&H200D), "")
+    value = VT_ReplaceLiteral(value, ChrW(&H2013), "-")
+    value = VT_ReplaceLiteral(value, ChrW(&H2014), "-")
+    value = VT_ReplaceLiteral(value, ChrW(&HB7), "")
+    value = VT_ReplaceLiteral(value, ChrW(&HFB01), "fi")
+    value = VT_ReplaceLiteral(value, ChrW(&HFB02), "fl")
+    value = VT_ReplaceLiteral(value, ChrW(&H9), " ")
+    value = VT_ReplaceLiteral(value, ChrW(&HA0), " ")
+    marks = ChrW(&H2022) & ChrW(&H2023) & ChrW(&H25AA) & ChrW(&H25E6) & ChrW(&H25CF) & ChrW(&H25CB) & ChrW(&HF0B7)
+    For i = 1 To Len(marks)
+        value = VT_ReplaceLiteral(value, Mid(marks, i, 1), "")
+    Next i
+    Do While InStr(value, "  ") > 0
+        value = Replace(value, "  ", " ")
+    Loop
+    VT_CleanTocValue = Trim(value)
+End Function
+
+Private Function VT_IsRomanPage(ByVal value As String) As Boolean
+    Dim i As Long, ch As String, upperValue As String
+    value = Trim(value)
+    If Len(value) = 0 Or Len(value) > 10 Then Exit Function
+    upperValue = UCase(value)
+    For i = 1 To Len(upperValue)
+        ch = Mid(upperValue, i, 1)
+        If InStr("IVXLCDM", ch) = 0 Then Exit Function
+    Next i
+    ' Restrict to canonical Roman numerals 1-99, avoiding ordinary words.
+    If InStr("|I|II|III|IV|V|VI|VII|VIII|IX|X|XI|XII|XIII|XIV|XV|XVI|XVII|XVIII|XIX|XX|XXI|XXII|XXIII|XXIV|XXV|XXVI|XXVII|XXVIII|XXIX|XXX|XL|L|LX|LXX|LXXX|XC|", "|" & upperValue & "|") > 0 Then VT_IsRomanPage = True
+End Function
+
+Private Function VT_IsPageToken(ByVal value As String) As Boolean
+    Dim i As Long, ch As String, hasDigit As Boolean, hasLetter As Boolean
+    value = Trim(value)
+    If value = "" Or Len(value) > 30 Then Exit Function
+    If VT_IsRomanPage(value) Then VT_IsPageToken = True: Exit Function
+    For i = 1 To Len(value)
+        ch = Mid(value, i, 1)
+        If ch >= "0" And ch <= "9" Then
+            hasDigit = True
+        ElseIf (ch >= "A" And ch <= "Z") Or (ch >= "a" And ch <= "z") Then
+            hasLetter = True
+        ElseIf ch <> "-" Then
+            Exit Function
+        End If
+    Next i
+    If Not hasDigit Then Exit Function
+    If Left(value, 1) = "-" Or Right(value, 1) = "-" Or InStr(value, "--") > 0 Then Exit Function
+    VT_IsPageToken = True
+End Function
+
+Private Function VT_IsTrailingTocNumber(ByVal value As String, ByRef numberStart As Long, ByRef numberLength As Long) As Boolean
+    Dim i As Long, token As String
+    value = Replace(value, Chr(13), "")
+    i = Len(value)
+    Do While i > 0 And Mid(value, i, 1) <> " " And Mid(value, i, 1) <> Chr(9)
+        i = i - 1
+    Loop
+    If i = Len(value) Then Exit Function
+    token = Mid(value, i + 1)
+    If Not VT_IsPageToken(token) Then Exit Function
+    numberStart = i + 1
+    numberLength = Len(token)
+    VT_IsTrailingTocNumber = True
+End Function
+
+Public Function VT_CleanTocText(ByVal doc As Object) As Long
+    Dim selection As Object, ranges As Variant, i As Long, text As Object, cursor As Object
+    Dim value As String, cleaned As String, changed As Long
+    selection = doc.getCurrentController().getSelection()
+    If IsNull(selection) Then Err.Raise 1601, "VistaType", "Select the table of contents before cleaning it."
+    On Error GoTo SingleRange
+    For i = 0 To selection.getCount() - 1
+        cursor = selection.getByIndex(i)
+        value = cursor.getString()
+        cleaned = VT_CleanTocValue(value)
+        If cleaned <> value Then cursor.setString(cleaned): changed = changed + 1
+    Next i
+    VT_CleanTocText = changed
+    Exit Function
+SingleRange:
+    Err.Clear
+    On Error GoTo Failed
+    value = selection.getString()
+    cleaned = VT_CleanTocValue(value)
+    If cleaned <> value Then selection.setString(cleaned): changed = 1
+    VT_CleanTocText = changed
+    Exit Function
+Failed:
+    VT_CleanTocText = changed
+End Function
+
+Public Function VT_FormatTocPageNumbers(ByVal doc As Object) As Long
+    Dim text As Object, enum As Object, para As Object, value As String
+    Dim numberStart As Long, numberLength As Long, cursor As Object, styleName As String, changed As Long
+    text = doc.getText()
+    enum = text.createEnumeration()
+    styleName = "Contents 1"
+    If Not doc.getStyleFamilies().getByName("ParagraphStyles").hasByName(styleName) Then
+        If doc.getStyleFamilies().getByName("ParagraphStyles").hasByName("TOC 1") Then
+            styleName = "TOC 1"
+        Else
+            Err.Raise 1602, "VistaType", "A TOC 1 / Contents 1 paragraph style is required."
+        End If
+    End If
+    Do While enum.hasMoreElements()
+        para = enum.nextElement()
+        If para.supportsService("com.sun.star.text.Paragraph") Then
+            value = para.getString()
+            If Left(value, 3) <> "$pg" And CStr(para.getPropertyValue("ParaStyleName")) <> "Print Pg Num" Then
+                If VT_IsTrailingTocNumber(value, numberStart, numberLength) Then
+                    para.setPropertyValue("ParaStyleName", styleName)
+                    cursor = text.createTextCursorByRange(para.getStart())
+                    cursor.goRight(numberStart - 2, False)
+                    cursor.goRight(1, True)
+                    cursor.setString(Chr(9))
+                    cursor = text.createTextCursorByRange(para.getStart())
+                    cursor.goRight(numberStart - 1, False)
+                    cursor.goRight(numberLength, True)
+                    cursor.setPropertyValue("CharWeight", 150)
+                    changed = changed + 1
+                End If
+            End If
+        End If
+    Loop
+    VT_FormatTocPageNumbers = changed
+End Function
+
+Public Function VT_AutoTagPageNumbers(ByVal doc As Object) As Long
+    Dim text As Object, enum As Object, para As Object, value As String
+    Dim cursor As Object, tagged As Long, normalized As Long
+    normalized = VistaTypeCore.Module1.VT_ReplaceAll(doc, "$pn", "$pg", False, True)
+    normalized = normalized + VistaTypeCore.Module1.VT_ReplaceAll(doc, "$ppn", "$pg", False, True)
+    normalized = normalized + VistaTypeCore.Module1.VT_ReplaceAll(doc, "ppn", "$pg", False, True)
+    text = doc.getText()
+    enum = text.createEnumeration()
+    Do While enum.hasMoreElements()
+        para = enum.nextElement()
+        If para.supportsService("com.sun.star.text.Paragraph") Then
+            value = Trim(para.getString())
+            If Left(value, 3) <> "$pg" And value <> "" Then
+                If Left(value, 2) = "pn" And Len(value) > 2 And Mid(value, 3, 1) >= "0" And Mid(value, 3, 1) <= "9" Then
+                    cursor = text.createTextCursorByRange(para.getStart())
+                    cursor.goRight(2, True): cursor.setString("$pg")
+                    normalized = normalized + 1
+                ElseIf VT_IsPageToken(value) Then
+                    text.insertString(text.createTextCursorByRange(para.getStart()), "$pg", False)
+                    tagged = tagged + 1
+                End If
+            End If
+        End If
+    Loop
+    Call VT_ColorPageTags(doc)
+    VT_AutoTagPageNumbers = tagged + normalized
+End Function
+
+Public Function VT_ColorPageTags(ByVal doc As Object) As Long
+    Dim found As Object, count As Long
+    found = doc.findAll(doc.createSearchDescriptor())
+    ' Use Writer's search descriptor explicitly for literal $pg.
+    Dim descriptor As Object
+    descriptor = doc.createSearchDescriptor()
+    descriptor.setSearchString("$pg")
+    descriptor.SearchRegularExpression = False
+    found = doc.findAll(descriptor)
+    For count = 0 To found.getCount() - 1
+        found.getByIndex(count).setPropertyValue("CharColor", 16711680)
+    Next count
+    VT_ColorPageTags = found.getCount()
+End Function
+
+Public Function VT_TagCurrentParagraph(ByVal doc As Object) As String
+    Dim view As Object, cursor As Object, text As Object, value As String
+    view = doc.getCurrentController().getViewCursor()
+    cursor = view.getText().createTextCursorByRange(view)
+    cursor.gotoStartOfParagraph(False)
+    cursor.gotoEndOfParagraph(True)
+    value = cursor.getString()
+    If Left(value, 3) = "$pg" Then
+        cursor.goLeft(Len(value), True)
+        cursor.setString(Mid(value, 4))
+    End If
+    text = view.getText()
+    cursor = text.createTextCursorByRange(view)
+    cursor.gotoStartOfParagraph(False)
+    text.insertString(cursor, "$pg", False)
+    cursor = text.createTextCursorByRange(view)
+    cursor.gotoStartOfParagraph(False): cursor.goRight(3, True)
+    cursor.setPropertyValue("CharColor", 16711680)
+    VT_TagCurrentParagraph = cursor.getString()
+End Function
+
+Public Function VT_RemoveCurrentPageTag(ByVal doc As Object) As Boolean
+    Dim view As Object, cursor As Object
+    view = doc.getCurrentController().getViewCursor()
+    cursor = view.getText().createTextCursorByRange(view)
+    cursor.gotoStartOfParagraph(False)
+    If Left(cursor.getString(), 3) <> "$pg" Then Exit Function
+    cursor.goRight(3, True): cursor.setString("")
+    VT_RemoveCurrentPageTag = True
+End Function
+
+Public Function VT_StartPageTagsOnOwnParagraph(ByVal doc As Object) As Long
+    Dim text As Object, enum As Object, para As Object, value As String
+    Dim pos As Long, changed As Long, cursor As Object, tagEnd As Long
+    text = doc.getText()
+    enum = text.createEnumeration()
+    Do While enum.hasMoreElements()
+        para = enum.nextElement()
+        If para.supportsService("com.sun.star.text.Paragraph") Then
+            value = para.getString()
+            pos = InStr(value, "$pg")
+            If pos > 1 Then
+                cursor = text.createTextCursorByRange(para.getStart())
+                cursor.goRight(pos - 1, False)
+                cursor.goRight(3, True)
+                cursor.setString(Chr(13) & "$pg")
+                changed = changed + 1
+            End If
+        End If
+    Loop
+    VT_StartPageTagsOnOwnParagraph = changed
+End Function
+
+Public Function VT_FormatPageNumberBars(ByVal doc As Object) As Long
+    Dim text As Object, enum As Object, para As Object, value As String
+    Dim label As String, tabPos As Long, styles As Object, bar As Object
+    Dim cursor As Object, hidden As Object, changed As Long
+    Call VT_StartPageTagsOnOwnParagraph(doc)
+    styles = doc.getStyleFamilies().getByName("ParagraphStyles")
+    If Not styles.hasByName("Print Pg Num") Then bar = VistaTypePalette.Module1.VT_EnsureParagraphStyle(doc, "Print Pg Num") Else bar = styles.getByName("Print Pg Num")
+    bar.setPropertyValue("ParaLeftMargin", 0)
+    bar.setPropertyValue("ParaRightMargin", 0)
+    bar.setPropertyValue("ParaFirstLineIndent", 0)
+    bar.setPropertyValue("ParaBackColor", 16032724)
+    bar.setPropertyValue("ParaBackTransparent", False)
+    text = doc.getText()
+    enum = text.createEnumeration()
+    Do While enum.hasMoreElements()
+        para = enum.nextElement()
+        If para.supportsService("com.sun.star.text.Paragraph") Then
+            value = Trim(Replace(para.getString(), ChrW(&HA0), " "))
+            label = ""
+            If Left(value, 3) = "$pg" Then
+                label = Trim(Mid(value, 4))
+            ElseIf CStr(para.getPropertyValue("ParaStyleName")) = "Print Pg Num" Then
+                tabPos = InStr(value, Chr(9))
+                If tabPos > 0 Then label = Trim(Left(value, tabPos - 1))
+            End If
+            If Len(label) > 0 And Len(label) <= 20 Then
+                cursor = text.createTextCursorByRange(para)
+                cursor.setPropertyToDefault("CharColor")
+                cursor.setString(label & Chr(9) & "pn" & label)
+                cursor.setPropertyValue("ParaStyleName", "Print Pg Num")
+                hidden = text.createTextCursorByRange(para.getStart())
+                hidden.goRight(Len(label) + 1, False)
+                hidden.goRight(2, True)
+                hidden.setPropertyValue("CharColor", 16032724)
+                changed = changed + 1
+            End If
+        End If
+    Loop
+    VT_FormatPageNumberBars = changed
+End Function
+
+Public Function VT_SetTocAndPageNumberTabStops(ByVal doc As Object) As Long
+    Dim page As Object, styles As Object, style As Object, names As Variant
+    Dim i As Long, position As Long, wordNames As Variant, fills As Variant, name As String
+    Dim stop As Object, count As Long
+    page = doc.getStyleFamilies().getByName("PageStyles").getByName("Standard")
+    position = page.getPropertyValue("Width") - page.getPropertyValue("LeftMargin") - page.getPropertyValue("RightMargin")
+    styles = doc.getStyleFamilies().getByName("ParagraphStyles")
+    wordNames = Array("Contents 1", "Contents 2", "Contents 3", "Contents 4", "Contents 5", "Print Pg Num")
+    fills = Array(".", ".", ".", ".", ".", " ")
+    For i = LBound(wordNames) To UBound(wordNames)
+        name = CStr(wordNames(i))
+        If styles.hasByName(name) Then
+            style = styles.getByName(name)
+            stop = CreateUnoStruct("com.sun.star.style.TabStop")
+            stop.Position = position
+            stop.Alignment = CreateUnoEnum("com.sun.star.style.TabAlign", "RIGHT")
+            stop.FillChar = CStr(fills(i))
+            stop.DecimalChar = "."
+            style.setPropertyValue("ParaTabStops", Array(stop))
+            count = count + 1
+        End If
+    Next i
+    VT_SetTocAndPageNumberTabStops = count
+End Function
+
+Public Function VT_ValidatePageTags(ByVal doc As Object) As String
+    Dim text As Object, enum As Object, para As Object, value As String
+    Dim total As Long, emptyCount As Long, misplaced As Long
+    text = doc.getText(): enum = text.createEnumeration()
+    Do While enum.hasMoreElements()
+        para = enum.nextElement()
+        If para.supportsService("com.sun.star.text.Paragraph") Then
+            value = para.getString()
+            If InStr(value, "$pg") > 0 Then
+                total = total + 1
+                If Trim(Replace(value, "$pg", "")) = "" Then emptyCount = emptyCount + 1
+                If Left(value, 3) <> "$pg" Then misplaced = misplaced + 1
+            End If
+        End If
+    Loop
+    Call VT_ColorPageTags(doc)
+    VT_ValidatePageTags = "Tagged paragraphs: " & total & Chr(10) & "Empty tags: " & emptyCount & Chr(10) & "Tags not at paragraph start: " & misplaced
+End Function
+
+Public Function VT_NormalizeParagraphStyles(ByVal doc As Object, ByVal baseFontSize As Double) As Long
+    Dim text As Object, enum As Object, para As Object, styleName As String
+    Dim aliases As Variant, i As Long, defaultName As String, styles As Object, defaultStyle As Object, changed As Long
+    aliases = Array("Body Text", "Body Text 2", "Body Text 3", "Body Text First Indent", "Body Text First Indent 2", "Body Text Indent", "Body Text Indent 2", "Body Text Indent 3", "Normal (Web)", "Plain Text", "HTML Address", "Normal Indent", "Normal Indent 2", "Text body")
+    styles = doc.getStyleFamilies().getByName("ParagraphStyles")
+    defaultName = "Standard"
+    If Not styles.hasByName(defaultName) Then defaultName = "Default Paragraph Style"
+    text = doc.getText(): enum = text.createEnumeration()
+    Do While enum.hasMoreElements()
+        para = enum.nextElement()
+        If para.supportsService("com.sun.star.text.Paragraph") Then
+            styleName = CStr(para.getPropertyValue("ParaStyleName"))
+            For i = LBound(aliases) To UBound(aliases)
+                If LCase(styleName) = LCase(CStr(aliases(i))) And styleName <> defaultName Then
+                    para.setPropertyValue("ParaStyleName", defaultName)
+                    changed = changed + 1
+                    Exit For
+                End If
+            Next i
+        End If
+    Loop
+    defaultStyle = styles.getByName(defaultName)
+    defaultStyle.setPropertyValue("CharHeight", baseFontSize)
+    defaultStyle.setPropertyValue("CharFontName", "Atkinson Hyperlegible Next")
+    VT_NormalizeParagraphStyles = changed
+End Function
