@@ -9,7 +9,7 @@ The LibreOffice implementation remains the behavioral baseline. Native Basic is 
 | Toolbar structure | Seven original toolbar groups, ordering, command membership, captions | UI structure mirrored; runtime dispatch unverified |
 | UNO core | Writer document guard, property capability checks, guarded set, replace-all, inch-to-hmm conversion | Implemented; runtime validation pending |
 | Text cleanup | Multiple spaces, underscores, tabs, manual breaks, zero-width spaces, NBSP, punctuation spacing, empty paragraphs, dash normalization, 18 common fraction glyphs, square bullets, edge spaces, tab/space combinations, legacy hyphens, separate en/em dash spacing | Implemented subset; regex and story-scope differences require fixture tests |
-| Legacy helpers | Title case, keep-lines-together toggle, image inline anchoring, image downscaling, empty table-cell filling, field/index refresh | Initial equivalents; not yet UNO-tested |
+| Legacy helpers | Title case, keep-lines-together toggle, image inline anchoring, image downscaling, empty table-cell filling, table banding, repeat-header attempt, field/index refresh, document inspection, counted fill-in line | Initial equivalents; not yet UNO-tested |
 | Page layouts | Six Letter presets and all ten tablet sizes in portrait/landscape, binding fallback | Implemented in Basic source; AOO page-style behavior unverified |
 | Palette | Initial paragraph/character style creation and colors | Partial; table schemes, border structures, caption/description behavior remain |
 | Large print | Initial 18 pt body paragraph formatting and selected-text sizing | Partial; full style normalization and pipeline not ported |
@@ -23,7 +23,7 @@ The LibreOffice implementation remains the behavioral baseline. Native Basic is 
 ## Implemented native Basic operations
 
 - VistaTypeConversions: Writer-native regex replacements for the listed cleanup routines, full common Unicode fraction set, selected-text sizing.
-- VistaTypeLegacy: title-case conversion, paragraph keep-lines toggle, graphic anchoring and proportional downscaling, empty-cell fill, table banding, repeat-header property attempt, refresh fields/indexes.
+- VistaTypeLegacy: title-case conversion, paragraph keep-lines toggle, graphic anchoring and proportional downscaling, empty-cell fill, table banding, repeat-header property attempt, refresh fields/indexes, document inspection, counted fill-in line.
 - VistaTypeLayout: Letter and tablet dimensions and mirrored binding-margin fallback.
 - VistaTypeCommands: command wrappers for implemented cleanup, graphics, table, paragraph, refresh and layout operations; size-tier entry points and tablet layout macro names.
 - Builder and manifest include the additional VistaTypeLegacy library.
