@@ -117,7 +117,10 @@ class BasicPortStructureTests(unittest.TestCase):
                           "VT_TagCurrentParagraph", "VT_RemoveCurrentPageTag",
                           "VT_StartPageTagsOnOwnParagraph", "VT_ColorPageTags",
                           "VT_FormatPageNumberBars", "VT_SetTocAndPageNumberTabStops",
-                          "VT_ValidatePageTags", "VT_NormalizeParagraphStyles"):
+                          "VT_ValidatePageTags", "VT_NormalizeParagraphStyles",
+                          "VT_CountPageTagParagraphs", "VT_FindPageNumberCandidates",
+                          "VT_IsTocPageNumber", "VT_IsPageSegment",
+                          "VT_NormalizeParagraphStylesInText"):
             self.assertIn("Function " + procedure, legacy)
         for procedure in ("TocCleanText", "TocFormatPageNumbers", "RefPagesAutoTag",
                           "RefPagesFormatTagged", "RefPagesValidate", "PageTabStops",
@@ -134,6 +137,10 @@ class BasicPortStructureTests(unittest.TestCase):
             self.assertRegex(commands, r"Public Sub " + procedure + r"\(\)")
         self.assertIn("Rollback:", legacy)
         self.assertIn("NumberingStyleName", legacy)
+        self.assertIn("NumberingRules", legacy)
+        self.assertIn("VT_IsPageToken", legacy)
+        self.assertIn("VT_CountPageTagParagraphs", commands)
+        self.assertIn("VT_FindPageNumberCandidates", commands)
 
 if __name__ == "__main__":
     unittest.main()
