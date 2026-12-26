@@ -521,8 +521,8 @@
     },
     "implementation_metrics": {
       "libreoffice_public_macro_count": 191,
-      "basic_public_macro_procedure_count": 99,
-      "macro_names_without_public_basic_wrapper": 92,
+      "basic_public_macro_procedure_count": 101,
+      "macro_names_without_public_basic_wrapper": 90,
       "toolbar_group_membership_static_check": "passed",
       "apache_openoffice_runtime_validation": "not_run",
       "oxt_build_validation": "not_run"
