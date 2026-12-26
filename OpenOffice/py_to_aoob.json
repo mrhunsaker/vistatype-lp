@@ -488,7 +488,7 @@
     "baseline_branch": "main",
     "baseline_commit": "3d1fc5488a3f5e434da65b3f58ba859f296c1b92",
     "initial_scope": "Expanded Basic tranche: Writer-native cleanup operations, title case, keep-lines toggle, graphic anchoring/resizing, empty table-cell filling, field/index refresh, six Letter and twenty tablet layouts, initial palette styles, selected-text sizing, toolbar structure, and extension registration for seven Basic libraries.",
-    "current_limitations": "Partial parity. 120 of 191 LibreOffice public macro names currently have a same-named Basic public procedure; 74 remain without one. Same-name presence does not establish behavioral equivalence, and several wrappers implement only a subset. The preparation pipeline still omits automatic page-number candidate tagging and pink page-number bars, TOC tab stops, direct-font reset parity, and complete legacy style metrics. TOC/reference-page operations, many paragraph/style controls, list transformations, table reflow/cleanup/header controls, template operations, and most legacy VBA routines remain. Table transpose and table-to-list conversions preserve plain cell strings only. Text-story traversal, regex behavior, and UNO property semantics require Apache OpenOffice fixture validation. No AOO runtime execution or clean OXT build has been performed.",
+    "current_limitations": "Partial parity. 136 of 191 LibreOffice public macro names currently have a same-named Basic public Sub; 55 remain without one. Same-name presence does not establish behavioral equivalence, and several wrappers implement only a subset. TOC cleanup can flatten selected-range character formatting; auto-tagging and candidate reporting use simplified top-level paragraph heuristics; page-number bars, tab stops, style aliases and nested text-story behavior require Apache OpenOffice fixture validation. List transformations, table reflow/cleanup/header controls, template operations, and many legacy VBA routines remain. Table transpose and table-to-list conversions preserve plain cell strings only. No AOO runtime execution or clean OXT build has been performed.",
     "last_updated": "2026-12-26",
     "command_inventory_count": 191,
     "toolbar_group_counts": {
@@ -507,7 +507,8 @@
       "Ported guarded first-table/current-table transpose, current-table conversion to accessible paragraphs, and one-row table conversion to vertical paragraphs. These operations preserve cell text only, not formatting or embedded content.",
       "Explicitly avoided guessing at ordinary numeric page-number paragraphs. The workflow normalizes publisher marker spellings but reports that automatic page-number tagging and print bars remain unimplemented.",
       "Added structural tests for all preparation size tiers, workflow stages, and table transformation wrappers; updated parity documentation.",
-      "Added Basic wrappers for the three hyperlink commands: external link labels become addresses as plain text, all link labels become displayed addresses while retaining URL attributes, and links are unlinked with link styling cleared. Implementation currently traverses the main document text only; headers, footers, frames, footnotes, and nested table-story traversal remain to be implemented and verified."
+      "Added Basic wrappers for the three hyperlink commands: external link labels become addresses as plain text, all link labels become displayed addresses while retaining URL attributes, and links are unlinked with link styling cleared. Implementation currently traverses the main document text only; headers, footers, frames, footnotes, and nested table-story traversal remain to be implemented and verified.",
+      "Implemented Basic TOC cleanup on the current selection; TOC trailing-page-number detection, right-tab alignment and bolding; reference-page marker normalization and conservative automatic tagging; manual tag and remove; red tag coloring; page-tag paragraph splitting; pink Print Pg Num bar formatting; TOC/reference tab stops; page-tag validation, count and candidate reporting; table-edge advisory; and initial normalization of common imported body paragraph styles to the Writer default style. All commands are wired into the existing Contents and Page tool groups. Behavior remains partial pending AOO fixture tests."
     ],
     "source_baseline_files": {
       "LibreOffice/python/vistatype_lp/macros.py": "5d9aa2ccf9efc917168419f248b1dd25a0474da1",
@@ -521,9 +522,9 @@
     },
     "implementation_metrics": {
       "libreoffice_public_macro_count": 191,
-      "basic_public_procedure_count": 164,
-      "libreoffice_macro_names_with_same_named_basic_public_procedure": 120,
-      "libreoffice_macro_names_without_same_named_basic_public_procedure": 71,
+      "basic_public_procedure_count": 209,
+      "libreoffice_macro_names_with_same_named_basic_public_procedure": 136,
+      "libreoffice_macro_names_without_same_named_basic_public_procedure": 55,
       "prepare_document_size_tiers": [
         18,
         20,
@@ -545,7 +546,8 @@
       "python_structural_tests": "not_run",
       "apache_openoffice_runtime_validation": "not_run",
       "oxt_build_validation": "not_run",
-      "hyperlink_commands_added": 3
+      "hyperlink_commands_added": 3,
+      "toc_reference_page_commands_added": 17
     }
   }
-}\n
+}
