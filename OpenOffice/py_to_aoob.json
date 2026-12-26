@@ -488,7 +488,7 @@
     "baseline_branch": "main",
     "baseline_commit": "3d1fc5488a3f5e434da65b3f58ba859f296c1b92",
     "initial_scope": "Expanded Basic tranche: Writer-native cleanup operations, title case, keep-lines toggle, graphic anchoring/resizing, empty table-cell filling, field/index refresh, six Letter and twenty tablet layouts, initial palette styles, selected-text sizing, toolbar structure, and extension registration for seven Basic libraries.",
-    "current_limitations": "Still a partial port. Hyperlinks, full palette/table banding, complete large-print style pipeline, transpose and list/table transformations, TOC and reference-page operations, most legacy VBA routines, full prepare_document workflow, and several UI commands remain unimplemented. Text cleanup story-scope and regex semantics require AOO fixture validation. No Apache OpenOffice runtime execution or clean OXT build has been performed.",
+    "current_limitations": "Still a partial port. Most macro wrappers and core behaviors remain incomplete: full preparation pipeline, full large-print style normalization, remaining 92 public macro entry points, hyperlinks, TOC/reference-page operations, table transpose/list conversions and complex table semantics, legacy VBA operations, complete palette/border behavior, and text-story traversal. Some macro procedures are deliberate placeholders. Text cleanup regex and UNO property behavior require Apache OpenOffice fixture validation. No AOO runtime execution or clean OXT build has been performed.",
     "last_updated": "2026-12-26",
     "command_inventory_count": 191,
     "toolbar_group_counts": {
@@ -502,11 +502,12 @@
     },
     "ui_parity_note": "The seven original toolbar categories, titles, group ordering, and command membership rules from LibreOffice/extension/Scripts/python/toolbar.py are mirrored. Dialog labels reuse available macros.py docstrings, with a procedure-name fallback.",
     "completed_this_tranche": [
-      "Added VistaTypeLegacy Basic library for title case, keep-lines-together toggle, graphic inline anchoring, proportional image downscaling, empty table-cell filling, and field/index refresh.",
-      "Expanded text cleanup to 18 Unicode fraction glyphs, square bullets, paragraph-edge spaces, tab/space combinations, and legacy hyphen normalization.",
-      "Added all ten tablet size presets in portrait and landscape and retained Letter binding-margin fallback.",
-      "Added command wrappers for the newly implemented cleanup, graphics, table, paragraph, and refresh operations.",
-      "Registered VistaTypeLegacy in the OXT builder and manifest; extended structural tests."
+      "Added VistaTypeLegacy Basic library and registered it in the OXT builder and manifest.",
+      "Added native Basic helpers for title case, paragraph keep-lines toggle, graphic inline anchoring, proportional graphic downscaling, empty table-cell filling, table cell banding, repeat-header property attempt, field/index refresh, document inspection, and counted fill-in line insertion.",
+      "Expanded cleanup operations to 18 common Unicode fraction glyphs, square bullets, paragraph-edge spaces, tab/space combinations, legacy hyphens, and separate en/em dash spacing.",
+      "Implemented all ten tablet size presets in portrait and landscape, retaining Letter binding-margin fallback.",
+      "Added public command entry points for multiple large-print font-size tiers, selected-text tiers, palette-size tiers, tablet layouts, and implemented helper operations.",
+      "Preserved exact seven toolbar group command lists and 191 source macro names in the UI arrays; static comparison confirmed each group array matches the LibreOffice toolbar grouping rules."
     ],
     "source_baseline_files": {
       "LibreOffice/python/vistatype_lp/macros.py": "5d9aa2ccf9efc917168419f248b1dd25a0474da1",
@@ -517,6 +518,14 @@
       "LibreOffice/python/vistatype_lp/page_layout.py": "aac872825deb348463ee59d4eb5f2ec53b6f48ee",
       "LibreOffice/python/vistatype_lp/palette.py": "4c827d3731cd835923979909b19da637f7ca948e",
       "LibreOffice/extension/Scripts/python/toolbar.py": "84c3e03f873a3c3437cf865b07baca5040f299d4"
+    },
+    "implementation_metrics": {
+      "libreoffice_public_macro_count": 191,
+      "basic_public_macro_procedure_count": 99,
+      "macro_names_without_public_basic_wrapper": 92,
+      "toolbar_group_membership_static_check": "passed",
+      "apache_openoffice_runtime_validation": "not_run",
+      "oxt_build_validation": "not_run"
     }
   }
 }
