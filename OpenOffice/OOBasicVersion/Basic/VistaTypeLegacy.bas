@@ -407,3 +407,121 @@ Public Function VT_ApplyLargePrintAcrossStories(ByVal doc As Object, ByVal baseF
     On Error GoTo 0
     VT_ApplyLargePrintAcrossStories = count
 End Function
+
+Public Function VT_CursorAfterTable(ByVal doc As Object, ByVal table As Object) As Object
+    Dim text As Object, enum As Object, element As Object, found As Boolean, cursor As Object
+    text = doc.getText()
+    enum = text.createEnumeration()
+    Do While enum.hasMoreElements()
+        element = enum.nextElement()
+        If found And element.supportsService("com.sun.star.text.Paragraph") Then
+            cursor = text.createTextCursorByRange(element.getStart())
+            VT_CursorAfterTable = cursor
+            Exit Function
+        End If
+        If element.supportsService("com.sun.star.text.TextTable") Then
+            If CStr(element.getName()) = CStr(table.getName()) Then found = True
+        End If
+    Loop
+    Err.Raise 1501, "VistaType", "Could not find a following body paragraph for this table."
+End Function
+
+Public Function VT_TransposeWriterTable(ByVal doc As Object, ByVal table As Object) As Boolean
+    Dim rows As Long, cols As Long, cells As Variant, values As Variant
+    Dim r As Long, c As Long, cursor As Object, text As Object, destination As Object
+    rows = table.Rows.getCount()
+    cols = table.Columns.getCount()
+    If rows < 1 Or cols < 1 Then Err.Raise 1502, "VistaType", "Cannot transpose an empty table."
+    cells = table.getCellNames()
+    If UBound(cells) - LBound(cells) + 1 <> rows * cols Then Err.Raise 1503, "VistaType", "Merged or irregular tables cannot be transposed."
+    ReDim values(0 To rows - 1, 0 To cols - 1)
+    For r = 0 To rows - 1
+        For c = 0 To cols - 1
+            values(r, c) = table.getCellByPosition(c, r).getString()
+        Next c
+    Next r
+    text = doc.getText()
+    cursor = VT_CursorAfterTable(doc, table)
+    destination = doc.createInstance("com.sun.star.text.TextTable")
+    destination.initialize(cols, rows)
+    On Error GoTo Failed
+    text.insertTextContent(cursor, destination, False)
+    For r = 0 To rows - 1
+        For c = 0 To cols - 1
+            destination.getCellByPosition(r, c).setString(CStr(values(r, c)))
+        Next c
+    Next r
+    table.dispose()
+    VT_TransposeWriterTable = True
+    Exit Function
+Failed:
+    On Error Resume Next
+    destination.dispose()
+    On Error GoTo 0
+    Err.Raise 1504, "VistaType", "Table transpose failed before the source table could be replaced: " & Error$
+End Function
+
+Public Function VT_TransposeFirstWriterTable(ByVal doc As Object) As Long
+    Dim tables As Object, names As Variant, table As Object
+    tables = doc.getTextTables()
+    names = tables.getElementNames()
+    If UBound(names) < LBound(names) Then VT_TransposeFirstWriterTable = 0: Exit Function
+    table = tables.getByName(CStr(names(LBound(names))))
+    If VT_TransposeWriterTable(doc, table) Then VT_TransposeFirstWriterTable = 1
+End Function
+
+Public Function VT_ConvertWriterTableToAccessibleList(ByVal doc As Object, ByVal table As Object, Optional ByVal separator As String = " — ") As Long
+    Dim rows As Long, cols As Long, cells As Variant, values As Variant
+    Dim r As Long, c As Long, value As String, line As String, count As Long
+    Dim text As Object, cursor As Object
+    If separator <> " — " And separator <> "; " And separator <> " | " Then Err.Raise 1510, "VistaType", "Unsupported cell separator."
+    rows = table.Rows.getCount()
+    cols = table.Columns.getCount()
+    cells = table.getCellNames()
+    If rows < 1 Or cols < 1 Or UBound(cells) - LBound(cells) + 1 <> rows * cols Then Err.Raise 1511, "VistaType", "Merged or irregular tables cannot be converted."
+    ReDim values(0 To rows - 1)
+    For r = 0 To rows - 1
+        line = ""
+        For c = 0 To cols - 1
+            value = Trim(CStr(table.getCellByPosition(c, r).getString()))
+            If value <> "" Then
+                If line <> "" Then line = line & separator
+                line = line & value
+            End If
+        Next c
+        values(r) = line
+        If line <> "" Then count = count + 1
+    Next r
+    If count = 0 Then VT_ConvertWriterTableToAccessibleList = 0: Exit Function
+    text = doc.getText()
+    cursor = VT_CursorAfterTable(doc, table)
+    For r = 0 To rows - 1
+        If CStr(values(r)) <> "" Then
+            text.insertString(cursor, CStr(values(r)), False)
+            text.insertControlCharacter(cursor, 0, False)
+        End If
+    Next r
+    table.dispose()
+    VT_ConvertWriterTableToAccessibleList = count
+End Function
+
+Public Function VT_ConvertHorizontalTablesToParagraphs(ByVal doc As Object) As Long
+    Dim tables As Object, names As Variant, i As Long, table As Object
+    Dim rows As Long, cols As Long, cells As Variant, count As Long
+    tables = doc.getTextTables()
+    names = tables.getElementNames()
+    If UBound(names) < LBound(names) Then VT_ConvertHorizontalTablesToParagraphs = 0: Exit Function
+    For i = LBound(names) To UBound(names)
+        On Error Resume Next
+        table = tables.getByName(CStr(names(i)))
+        rows = table.Rows.getCount()
+        cols = table.Columns.getCount()
+        cells = table.getCellNames()
+        If rows = 1 And cols > 1 And UBound(cells) - LBound(cells) + 1 = cols Then
+            If VT_ConvertWriterTableToAccessibleList(doc, table, " — ") > 0 Then count = count + 1
+        End If
+        Err.Clear
+        On Error GoTo 0
+    Next i
+    VT_ConvertHorizontalTablesToParagraphs = count
+End Function
