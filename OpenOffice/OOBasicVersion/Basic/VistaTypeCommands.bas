@@ -42,46 +42,46 @@ End Sub
 Private Sub VT_RunCleanup(ByVal title As String, ByVal functionName As String)
     On Error GoTo Failed
     Dim doc As Object, count As Long
-    doc = VT_GetWriterDocument()
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
     Select Case functionName
-        Case "VT_CleanupMultipleSpaces": count = VT_CleanupMultipleSpaces(doc)
-        Case "VT_CollapseRepeatedUnderscores": count = VT_CollapseRepeatedUnderscores(doc)
-        Case "VT_ReplaceTabsWithSpaces": count = VT_ReplaceTabsWithSpaces(doc)
-        Case "VT_RemoveTabsAtParagraphEdges": count = VT_RemoveTabsAtParagraphEdges(doc)
-        Case "VT_ReplaceManualLineBreaks": count = VT_ReplaceManualLineBreaks(doc)
-        Case "VT_DeleteZeroWidthSpaces": count = VT_DeleteZeroWidthSpaces(doc)
-        Case "VT_ReplaceNonbreakingSpaces": count = VT_ReplaceNonbreakingSpaces(doc)
-        Case "VT_RemoveSpacesBeforePunctuation": count = VT_RemoveSpacesBeforePunctuation(doc)
-        Case "VT_RemoveEmptyParagraphs": count = VT_RemoveEmptyParagraphs(doc)
-        Case "VT_NormalizeDashes": count = VT_NormalizeDashes(doc)
-        Case "VT_ExpandFractions": count = VT_ExpandFractions(doc)
+        Case "VT_CleanupMultipleSpaces": count = VistaTypeConversions.Module1.VT_CleanupMultipleSpaces(doc)
+        Case "VT_CollapseRepeatedUnderscores": count = VistaTypeConversions.Module1.VT_CollapseRepeatedUnderscores(doc)
+        Case "VT_ReplaceTabsWithSpaces": count = VistaTypeConversions.Module1.VT_ReplaceTabsWithSpaces(doc)
+        Case "VT_RemoveTabsAtParagraphEdges": count = VistaTypeConversions.Module1.VT_RemoveTabsAtParagraphEdges(doc)
+        Case "VT_ReplaceManualLineBreaks": count = VistaTypeConversions.Module1.VT_ReplaceManualLineBreaks(doc)
+        Case "VT_DeleteZeroWidthSpaces": count = VistaTypeConversions.Module1.VT_DeleteZeroWidthSpaces(doc)
+        Case "VT_ReplaceNonbreakingSpaces": count = VistaTypeConversions.Module1.VT_ReplaceNonbreakingSpaces(doc)
+        Case "VT_RemoveSpacesBeforePunctuation": count = VistaTypeConversions.Module1.VT_RemoveSpacesBeforePunctuation(doc)
+        Case "VT_RemoveEmptyParagraphs": count = VistaTypeConversions.Module1.VT_RemoveEmptyParagraphs(doc)
+        Case "VT_NormalizeDashes": count = VistaTypeConversions.Module1.VT_NormalizeDashes(doc)
+        Case "VT_ExpandFractions": count = VistaTypeConversions.Module1.VT_ExpandFractions(doc)
     End Select
-    VT_ShowInfo title, "Completed. Replacements: " & CStr(count)
+    VistaTypeCore.Module1.VT_ShowInfo title, "Completed. Replacements: " & CStr(count)
     Exit Sub
 Failed:
-    VT_ShowError title, Error$
+    VistaTypeCore.Module1.VT_ShowError title, Error$
 End Sub
 
 Public Sub StylesVistaTypeColors()
     On Error GoTo Failed
     Dim doc As Object, count As Long
-    doc = VT_GetWriterDocument()
-    count = VT_ApplyPaletteStyles(doc, 18)
-    VT_ShowInfo "VistaType colors", "Created or updated " & CStr(count) & " styles."
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
+    count = VistaTypePalette.Module1.VT_ApplyPaletteStyles(doc, 18)
+    VistaTypeCore.Module1.VT_ShowInfo "VistaType colors", "Created or updated " & CStr(count) & " styles."
     Exit Sub
 Failed:
-    VT_ShowError "VistaType colors", Error$
+    VistaTypeCore.Module1.VT_ShowError "VistaType colors", Error$
 End Sub
 
 Public Sub SetSelectedText18pt()
     On Error GoTo Failed
     Dim doc As Object, count As Long
-    doc = VT_GetWriterDocument()
-    count = VT_SetSelectedTextSize(doc, 18)
-    VT_ShowInfo "Selected text", "Set selected text to 18 pt (" & CStr(count) & " characters)."
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
+    count = VistaTypeConversions.Module1.VT_SetSelectedTextSize(doc, 18)
+    VistaTypeCore.Module1.VT_ShowInfo "Selected text", "Set selected text to 18 pt (" & CStr(count) & " characters)."
     Exit Sub
 Failed:
-    VT_ShowError "Selected text", Error$
+    VistaTypeCore.Module1.VT_ShowError "Selected text", Error$
 End Sub
 
 Public Sub PageLetter1Inch()
@@ -106,18 +106,18 @@ End Sub
 Private Sub VT_RunLayout(ByVal key As String)
     On Error GoTo Failed
     Dim doc As Object, result As String
-    doc = VT_GetWriterDocument()
-    result = VT_ApplyPageLayout(doc, key)
-    VT_ShowInfo "Page layout", result
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
+    result = VistaTypeLayout.Module1.VT_ApplyPageLayout(doc, key)
+    VistaTypeCore.Module1.VT_ShowInfo "Page layout", result
     Exit Sub
 Failed:
-    VT_ShowError "Page layout", Error$
+    VistaTypeCore.Module1.VT_ShowError "Page layout", Error$
 End Sub
 
 Public Sub ApplyLargePrint18pt()
     On Error GoTo Failed
     Dim doc As Object, text As Object, enum As Object, para As Object, cursor As Object, count As Long
-    doc = VT_GetWriterDocument()
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
     text = doc.getText()
     enum = text.createEnumeration()
     count = 0
@@ -130,12 +130,12 @@ Public Sub ApplyLargePrint18pt()
             count = count + 1
         End If
     Loop
-    VT_ShowInfo "Large print 18 pt", "Updated paragraph formatting for " & CStr(count) & " paragraphs. Review the document before saving."
+    VistaTypeCore.Module1.VT_ShowInfo "Large print 18 pt", "Updated paragraph formatting for " & CStr(count) & " paragraphs. Review the document before saving."
     Exit Sub
 Failed:
-    VT_ShowError "Large print 18 pt", Error$
+    VistaTypeCore.Module1.VT_ShowError "Large print 18 pt", Error$
 End Sub
 
 Public Sub PrepareDocument18pt()
-    VT_ShowError "Prepare document", "The complete ordered preparation workflow is not yet ported. No document changes were made."
+    VistaTypeCore.Module1.VT_ShowError "Prepare document", "The complete ordered preparation workflow is not yet ported. No document changes were made."
 End Sub
