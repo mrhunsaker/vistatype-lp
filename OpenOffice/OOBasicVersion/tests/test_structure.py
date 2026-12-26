@@ -97,3 +97,12 @@ class BasicPortStructureTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_hyperlink_adapters_are_wired_and_documented(self):
+        legacy = (BASIC / "Basic/VistaTypeLegacy.bas").read_text(encoding="utf-8")
+        commands = (BASIC / "Basic/VistaTypeCommands.bas").read_text(encoding="utf-8")
+        for procedure in ("VT_ConvertHyperlinksToText", "VT_ConvertHyperlinksToAddresses",
+                          "VT_RemoveHyperlinkFormatting", "VT_ProcessHyperlinksInText"):
+            self.assertIn(procedure, legacy)
+        for procedure in ("LinksShowAddressesAsText", "LinksShowAddresses", "LinksRemove"):
+            self.assertRegex(commands, r"Public Sub " + procedure + r"\\(\\)")
