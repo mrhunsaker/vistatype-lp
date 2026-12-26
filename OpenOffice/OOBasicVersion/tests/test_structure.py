@@ -56,7 +56,7 @@ class BasicPortStructureTests(unittest.TestCase):
                           "VT_BandAllTables", "VT_RepeatTableHeaders",
                           "VT_InspectLargePrintSettings", "VT_InsertCountedFillLine",
                           "VT_TransposeWriterTable", "VT_ConvertWriterTableToAccessibleList",
-                          "VT_ConvertHorizontalTablesToParagraphs"):
+                          "VT_ConvertHorizontalTablesToParagraphs", "VT_ConvertWriterTableToColumnText"):
             self.assertIn("Function " + procedure, legacy)
         manifest = (BASIC / "extension/META-INF/manifest.xml").read_text(encoding="utf-8")
         self.assertIn("Basic/VistaTypeLegacy/", manifest)
@@ -75,7 +75,7 @@ class BasicPortStructureTests(unittest.TestCase):
                           "RefPagesHiddenNumber", "RefPagesFixAroundTables", "RefPagesValidate",
                           "RefPagesFindCandidates", "RefPagesCount", "PageTabStops", "NormalizeLargePrintStyles",
                           "CleanupAbbyyStyles", "ListsToText", "StylesHeadings",
-                          "TransposeFirstLargePrintTable", "TableTranspose",
+                          "TransposeFirstLargePrintTable", "TableTranspose", "TableToColumnText",
                           "TableToAccessibleList", "ListsHorizontalToVertical",
                           "RunLargePrintConversion18pt",
                           "RunLargePrintConversion24pt", "PageIpadMiniPortrait",
