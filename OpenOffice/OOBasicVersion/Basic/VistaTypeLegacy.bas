@@ -143,7 +143,13 @@ Public Function VT_BandAllTables(ByVal doc As Object, ByVal scheme As String) As
                 Case "yellow"
                     If rowNumber = 1 Or rowNumber Mod 2 = 0 Then color = &HFFFF5B Else color = &HFFFFFF
                 Case "gray"
-                    If rowNumber = 1 Then color = &HBFBFBF Else If rowNumber Mod 2 = 0 Then color = &HD2D2D2 Else color = &HFFFFFF
+                    If rowNumber = 1 Then
+                        color = &HBFBFBF
+                    ElseIf rowNumber Mod 2 = 0 Then
+                        color = &HD2D2D2
+                    Else
+                        color = &HFFFFFF
+                    End If
                 Case "black"
                     If rowNumber = 1 Or rowNumber Mod 2 = 1 Then color = &H000000: ink = &HFFFF00 Else color = &HFFFF5B: ink = &H000000
             End Select
