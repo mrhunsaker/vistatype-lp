@@ -958,3 +958,16 @@ Public Sub StylesHeadings()
 Failed:
     VistaTypeCore.Module1.VT_ShowError "Heading styles", Error$
 End Sub
+
+
+Public Sub TableToColumnText()
+    On Error GoTo Failed
+    Dim doc As Object, table As Object, count As Long
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
+    table = VistaTypeLegacy.Module1.VT_GetCurrentWriterTable(doc)
+    count = VistaTypeLegacy.Module1.VT_ConvertWriterTableToColumnText(doc, table)
+    VistaTypeCore.Module1.VT_ShowInfo "Table to column text", "Cell paragraphs inserted: " & CStr(count) & ". Cell formatting and embedded content are not retained."
+    Exit Sub
+Failed:
+    VistaTypeCore.Module1.VT_ShowError "Table to column text", Error$
+End Sub
