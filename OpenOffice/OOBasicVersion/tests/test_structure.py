@@ -69,6 +69,11 @@ class BasicPortStructureTests(unittest.TestCase):
                           "TableColorYellowOnWhite", "TableColorGrayScale",
                           "TableColorYellowOnBlack", "TableColorRemove",
                           "TableRepeatHeaderRow", "InspectLargePrintSettings", "InsertCountedFillInLine",
+                          "TocCleanText", "TocFormatPageNumbers", "RefPagesAutoTag",
+                          "RefPagesTagParagraph", "RefPagesRemoveTag", "RefPagesTagsOnOwnParagraph",
+                          "RefPagesColorTags", "RefPagesFormatTagged", "RefPagesFormatStyled",
+                          "RefPagesHiddenNumber", "RefPagesFixAroundTables", "RefPagesValidate",
+                          "RefPagesFindCandidates", "RefPagesCount", "PageTabStops", "NormalizeLargePrintStyles",
                           "TransposeFirstLargePrintTable", "TableTranspose",
                           "TableToAccessibleList", "ListsHorizontalToVertical",
                           "RunLargePrintConversion18pt",
@@ -102,6 +107,20 @@ class BasicPortStructureTests(unittest.TestCase):
                           "VT_RemoveHyperlinkFormatting", "VT_ProcessHyperlinksInText"):
             self.assertIn(procedure, legacy)
         for procedure in ("LinksShowAddressesAsText", "LinksShowAddresses", "LinksRemove"):
+            self.assertRegex(commands, r"Public Sub " + procedure + r"\(\)")
+
+    def test_toc_and_reference_page_operations_are_implemented(self):
+        legacy = (BASIC / "Basic/VistaTypeLegacy.bas").read_text(encoding="utf-8")
+        commands = (BASIC / "Basic/VistaTypeCommands.bas").read_text(encoding="utf-8")
+        for procedure in ("VT_CleanTocText", "VT_FormatTocPageNumbers", "VT_AutoTagPageNumbers",
+                          "VT_TagCurrentParagraph", "VT_RemoveCurrentPageTag",
+                          "VT_StartPageTagsOnOwnParagraph", "VT_ColorPageTags",
+                          "VT_FormatPageNumberBars", "VT_SetTocAndPageNumberTabStops",
+                          "VT_ValidatePageTags", "VT_NormalizeParagraphStyles"):
+            self.assertIn("Function " + procedure, legacy)
+        for procedure in ("TocCleanText", "TocFormatPageNumbers", "RefPagesAutoTag",
+                          "RefPagesFormatTagged", "RefPagesValidate", "PageTabStops",
+                          "NormalizeLargePrintStyles"):
             self.assertRegex(commands, r"Public Sub " + procedure + r"\(\)")
 
 if __name__ == "__main__":
