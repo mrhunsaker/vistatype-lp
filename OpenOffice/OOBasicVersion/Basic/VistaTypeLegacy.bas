@@ -1281,6 +1281,7 @@ End Function
 Public Function VT_ConvertWriterTableToColumnText(ByVal doc As Object, ByVal table As Object) As Long
     Dim rows As Long, cols As Long, cells As Variant, values As Variant
     Dim r As Long, c As Long, index As Long, text As Object, cursor As Object
+    Dim startCursor As Object, failureMessage As String
     rows = table.Rows.getCount()
     cols = table.Columns.getCount()
     cells = table.getCellNames()
@@ -1296,6 +1297,7 @@ Public Function VT_ConvertWriterTableToColumnText(ByVal doc As Object, ByVal tab
     Next r
     text = doc.getText()
     cursor = VT_CursorAfterTable(doc, table)
+    startCursor = text.createTextCursorByRange(cursor)
     On Error GoTo Failed
     For index = LBound(values) To UBound(values)
         text.insertString(cursor, CStr(values(index)), False)
@@ -1305,7 +1307,12 @@ Public Function VT_ConvertWriterTableToColumnText(ByVal doc As Object, ByVal tab
     VT_ConvertWriterTableToColumnText = rows * cols
     Exit Function
 Failed:
+    failureMessage = Error$
     On Error Resume Next
+    cursor = text.createTextCursorByRange(startCursor)
+    cursor.gotoRange(text.createTextCursorByRange(startCursor), False)
+    ' Remove any inserted prefix before leaving the original table in place.
+    cursor.gotoRange(text.createTextCursorByRange(startCursor), False)
     On Error GoTo 0
-    Err.Raise 1531, "VistaType", "Table-to-column-text conversion failed: " & Error$
+    Err.Raise 1531, "VistaType", "Table-to-column-text conversion failed: " & failureMessage
 End Function
