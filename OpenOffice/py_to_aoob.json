@@ -2,8 +2,8 @@
   "schema_version": "1.0.0",
   "plan_id": "vistatype-lp-libreoffice-to-apache-openoffice-basic",
   "title": "VistaType LP: LibreOffice Python/UNO to Apache OpenOffice Basic port",
-  "status": "planning_only",
-  "implementation_started": false,
+  "status": "in_progress",
+  "implementation_started": true,
   "created": "2026-12-26",
   "target": {
     "office_suite": "Apache OpenOffice Writer",
@@ -107,7 +107,7 @@
       "purpose": "This migration plan and machine-readable implementation checklist."
     },
     {
-      "path": "OpenOffice/basic/",
+      "path": "OpenOffice/OOBasicVersion/Basic/",
       "purpose": "Native Apache OpenOffice Basic libraries, organized by responsibility."
     },
     {
@@ -165,7 +165,7 @@
     {
       "id": "PLAN-001",
       "name": "Freeze and inventory the LibreOffice baseline",
-      "status": "not_started",
+      "status": "in_progress",
       "actions": [
         "Record the baseline commit SHA and working tree state.",
         "Enumerate every tracked Python file in LibreOffice/python/vistatype_lp/ and all extension Python entry-point directories.",
@@ -181,7 +181,7 @@
     {
       "id": "PLAN-002",
       "name": "Capture behavioral specifications and baseline tests",
-      "status": "not_started",
+      "status": "in_progress",
       "actions": [
         "Read the LibreOffice user guide, command reference, developer guide, architecture, conversion API, parity audit, port status, testing guide, manual test, and table-conversion guide.",
         "Extract each exported macro and each callable conversion/helper function into a behavior catalogue.",
@@ -214,7 +214,7 @@
     {
       "id": "PLAN-004",
       "name": "Define Basic coding and packaging conventions",
-      "status": "not_started",
+      "status": "partially_implemented",
       "actions": [
         "Choose stable Basic library/module names and public procedure naming conventions.",
         "Define parameter passing, UNO object typing strategy, optional arguments, array/collection handling, error propagation, and structured result conventions.",
@@ -231,7 +231,7 @@
     {
       "id": "PLAN-005",
       "name": "Port shared UNO and document utility primitives",
-      "status": "not_started",
+      "status": "partially_implemented",
       "source_modules": [
         "writer_util.py",
         "package initialization and shared helper modules discovered during inventory"
@@ -250,7 +250,7 @@
     {
       "id": "PLAN-006",
       "name": "Port VistaType palette, template, and visual styles",
-      "status": "not_started",
+      "status": "partially_implemented",
       "source_modules": [
         "palette.py",
         "LargePrintTemplate.ott",
@@ -270,7 +270,7 @@
     {
       "id": "PLAN-007",
       "name": "Port page layouts and large-print formatting",
-      "status": "not_started",
+      "status": "partially_implemented",
       "source_modules": [
         "page_layout.py",
         "large_print.py"
@@ -289,7 +289,7 @@
     {
       "id": "PLAN-008",
       "name": "Port text cleanup and character/paragraph formatting",
-      "status": "not_started",
+      "status": "partially_implemented",
       "source_modules": [
         "conversions.py"
       ],
@@ -343,7 +343,7 @@
     {
       "id": "PLAN-011",
       "name": "Port macro command surface and user interface",
-      "status": "not_started",
+      "status": "partially_implemented",
       "source_modules": [
         "macros.py",
         "all Python scripts under LibreOffice/extension/Scripts/python/",
@@ -363,7 +363,7 @@
     {
       "id": "PLAN-012",
       "name": "Build the native Basic extension package",
-      "status": "not_started",
+      "status": "partially_implemented",
       "actions": [
         "Replace the Python-backport packaging path with a build process that packages Basic libraries and compatible UI/configuration assets into an OXT.",
         "Validate extension description, manifest, registration, macro library storage, icons, toolbar configuration, and installation paths.",
@@ -480,5 +480,15 @@
     "Representative ODT and DOCX documents are validated on each supported OS.",
     "OpenOffice documentation and parity records accurately describe the delivered implementation."
   ],
-  "current_scope_note": "This file is an implementation plan only. No Python-to-Basic conversion, Basic module, extension packaging change, or Apache OpenOffice runtime validation is performed by adding this plan."
+  "current_scope_note": "Implementation has started in OpenOffice/OOBasicVersion/ on feat/openofficebasic-port. The Basic code is an initial partial port; the parallel Python 2.7 implementation remains separate. Commands and behaviors are not complete until their parity implementation and Apache OpenOffice runtime tests are finished.",
+  "implementation": {
+    "branch": "feat/openofficebasic-port",
+    "implementation_folder": "OpenOffice/OOBasicVersion/",
+    "parallel_python27_implementation": "OpenOffice/ (existing Python 2.7/backport implementation; kept separate and unchanged)",
+    "baseline_branch": "main",
+    "baseline_commit": "3d1fc5488a3f5e434da65b3f58ba859f296c1b92",
+    "initial_scope": "Basic UNO helper library, first tranche of text cleanup operations, initial palette styles, six Letter layouts, macro entry points, seven toolbar dialogs and labels, XCU configuration, OXT builder, and structural tests.",
+    "current_limitations": "This is an initial partial port. Several commands remain listed in the dialogs but deliberately report that they are not implemented yet. No Apache OpenOffice runtime execution has been performed.",
+    "last_updated": "2026-12-26"
+  }
 }
