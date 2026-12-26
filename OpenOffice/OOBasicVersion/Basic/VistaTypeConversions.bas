@@ -69,3 +69,10 @@ Public Function VT_SetSelectedTextSize(ByVal doc As Object, ByVal points As Doub
     VT_SetSelectedTextSize = Len(viewCursor.getString())
     viewCursor.CharHeight = points
 End Function
+
+Public Function VT_NormalizeEnDash(ByVal doc As Object) As Long
+    VT_NormalizeEnDash = VistaTypeCore.Module1.VT_ReplaceAll(doc, " *" & ChrW(&H2013) & " *", ChrW(&H2013), True, True)
+End Function
+Public Function VT_NormalizeEmDash(ByVal doc As Object) As Long
+    VT_NormalizeEmDash = VistaTypeCore.Module1.VT_ReplaceAll(doc, " *" & ChrW(&H2014) & " *", ChrW(&H2014), True, True)
+End Function
