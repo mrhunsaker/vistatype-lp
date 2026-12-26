@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[3]
 BASIC = ROOT / "OpenOffice" / "OOBasicVersion"
 
 GROUPS = {
-    "Convert": re.compile(r"(PrepareDocument|ApplyLargePrint|RunLargePrintConversion)\\d"),
+    "Convert": re.compile(r"(PrepareDocument|ApplyLargePrint|RunLargePrintConversion)\d"),
     "Cleanup": re.compile(r"Cleanup"),
     "Styles": re.compile(r"Paragraph|Styles|NormalizeLargePrintStyles|SetLargePrintStyles|SetSelectedText"),
     "Page": re.compile(r"Page|Graphics|ResizeLargePrintGraphics"),
@@ -19,12 +19,12 @@ GROUPS = {
 class BasicPortStructureTests(unittest.TestCase):
     def test_every_libreoffice_macro_is_present_in_matching_basic_dialog(self):
         source = (ROOT / "LibreOffice/python/vistatype_lp/macros.py").read_text(encoding="utf-8")
-        names = re.findall(r"^def ([A-Za-z_]\\w*)\\(", source, re.M)
+        names = re.findall(r"^def ([A-Za-z_]\w*)\(", source, re.M)
         names = [name for name in names if not name.startswith("_")]
         ui = (BASIC / "Basic/VistaTypeUI.bas").read_text(encoding="utf-8")
         for group, pattern in GROUPS.items():
             expected = [name for name in names if pattern.match(name)]
-            match = re.search(r"Public Sub " + group + r"\\(\\)(.*?)End Sub", ui, re.S)
+            match = re.search(r"Public Sub " + group + r"\(\)(.*?)End Sub", ui, re.S)
             self.assertIsNotNone(match, group)
             listed = re.findall(r'"([A-Za-z][A-Za-z0-9]+)"', match.group(1))
             self.assertEqual(expected, listed, group)
