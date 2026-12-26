@@ -3,56 +3,56 @@ Option Explicit
 ' Initial native Basic conversion tranche. All operations use Writer UNO services.
 
 Public Function VT_CleanupMultipleSpaces(ByVal doc As Object) As Long
-    VT_CleanupMultipleSpaces = VT_ReplaceAll(doc, " {2,}", " ", True, True)
+    VT_CleanupMultipleSpaces = VistaTypeCore.Module1.VT_ReplaceAll(doc, " {2,}", " ", True, True)
 End Function
 
 Public Function VT_CollapseRepeatedUnderscores(ByVal doc As Object) As Long
-    VT_CollapseRepeatedUnderscores = VT_ReplaceAll(doc, "_{2,}", "_", True, True)
+    VT_CollapseRepeatedUnderscores = VistaTypeCore.Module1.VT_ReplaceAll(doc, "_{2,}", "_", True, True)
 End Function
 
 Public Function VT_ReplaceTabsWithSpaces(ByVal doc As Object) As Long
-    VT_ReplaceTabsWithSpaces = VT_ReplaceAll(doc, Chr(9) & "+", " ", True, True)
+    VT_ReplaceTabsWithSpaces = VistaTypeCore.Module1.VT_ReplaceAll(doc, Chr(9) & "+", " ", True, True)
 End Function
 
 Public Function VT_RemoveTabsAtParagraphEdges(ByVal doc As Object) As Long
     Dim n As Long
-    n = VT_ReplaceAll(doc, "^" & Chr(9) & "+", "", True, True)
-    n = n + VT_ReplaceAll(doc, Chr(9) & "+$", "", True, True)
+    n = VistaTypeCore.Module1.VT_ReplaceAll(doc, "^" & Chr(9) & "+", "", True, True)
+    n = n + VistaTypeCore.Module1.VT_ReplaceAll(doc, Chr(9) & "+$", "", True, True)
     VT_RemoveTabsAtParagraphEdges = n
 End Function
 
 Public Function VT_ReplaceManualLineBreaks(ByVal doc As Object) As Long
-    VT_ReplaceManualLineBreaks = VT_ReplaceAll(doc, Chr(10), " ", False, True)
+    VT_ReplaceManualLineBreaks = VistaTypeCore.Module1.VT_ReplaceAll(doc, Chr(10), " ", False, True)
 End Function
 
 Public Function VT_DeleteZeroWidthSpaces(ByVal doc As Object) As Long
-    VT_DeleteZeroWidthSpaces = VT_ReplaceAll(doc, ChrW(&H200B), "", False, True)
+    VT_DeleteZeroWidthSpaces = VistaTypeCore.Module1.VT_ReplaceAll(doc, ChrW(&H200B), "", False, True)
 End Function
 
 Public Function VT_ReplaceNonbreakingSpaces(ByVal doc As Object) As Long
-    VT_ReplaceNonbreakingSpaces = VT_ReplaceAll(doc, ChrW(&HA0), " ", False, True)
+    VT_ReplaceNonbreakingSpaces = VistaTypeCore.Module1.VT_ReplaceAll(doc, ChrW(&HA0), " ", False, True)
 End Function
 
 Public Function VT_RemoveSpacesBeforePunctuation(ByVal doc As Object) As Long
-    VT_RemoveSpacesBeforePunctuation = VT_ReplaceAll(doc, " +([,.;:!?])", "$1", True, True)
+    VT_RemoveSpacesBeforePunctuation = VistaTypeCore.Module1.VT_ReplaceAll(doc, " +([,.;:!?])", "$1", True, True)
 End Function
 
 Public Function VT_RemoveEmptyParagraphs(ByVal doc As Object) As Long
-    VT_RemoveEmptyParagraphs = VT_ReplaceAll(doc, "^$", "", True, True)
+    VT_RemoveEmptyParagraphs = VistaTypeCore.Module1.VT_ReplaceAll(doc, "^$", "", True, True)
 End Function
 
 Public Function VT_NormalizeDashes(ByVal doc As Object) As Long
     Dim n As Long
-    n = VT_ReplaceAll(doc, " *" & ChrW(&H2013) & " *", ChrW(&H2013), True, True)
-    n = n + VT_ReplaceAll(doc, " *" & ChrW(&H2014) & " *", " " & ChrW(&H2014) & " ", True, True)
+    n = VistaTypeCore.Module1.VT_ReplaceAll(doc, " *" & ChrW(&H2013) & " *", ChrW(&H2013), True, True)
+    n = n + VistaTypeCore.Module1.VT_ReplaceAll(doc, " *" & ChrW(&H2014) & " *", " " & ChrW(&H2014) & " ", True, True)
     VT_NormalizeDashes = n
 End Function
 
 Public Function VT_ExpandFractions(ByVal doc As Object) As Long
     Dim n As Long
-    n = VT_ReplaceAll(doc, ChrW(&HBD), "1/2")
-    n = n + VT_ReplaceAll(doc, ChrW(&HBC), "1/4")
-    n = n + VT_ReplaceAll(doc, ChrW(&HBE), "3/4")
+    n = VistaTypeCore.Module1.VT_ReplaceAll(doc, ChrW(&HBD), "1/2")
+    n = n + VistaTypeCore.Module1.VT_ReplaceAll(doc, ChrW(&HBC), "1/4")
+    n = n + VistaTypeCore.Module1.VT_ReplaceAll(doc, ChrW(&HBE), "3/4")
     VT_ExpandFractions = n
 End Function
 
