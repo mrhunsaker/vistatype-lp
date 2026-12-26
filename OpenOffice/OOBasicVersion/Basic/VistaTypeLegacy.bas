@@ -360,7 +360,7 @@ Public Function VT_ApplyLargePrintTextStory(ByVal text As Object, ByVal baseFont
             paraText = element.getText()
             cursor = paraText.createTextCursorByRange(element)
             cursor.setPropertyValue("CharFontName", "Atkinson Hyperlegible Next")
-            If CDbl(cursor.getPropertyValue("CharHeight")) < baseFontSize Then cursor.setPropertyValue("CharHeight", baseFontSize)
+            If CDbl(cursor.getPropertyValue("CharHeight")) > 0 And CDbl(cursor.getPropertyValue("CharHeight")) < baseFontSize Then cursor.setPropertyValue("CharHeight", baseFontSize)
             count = count + 1
         ElseIf element.supportsService("com.sun.star.text.TextTable") Then
             table = element
