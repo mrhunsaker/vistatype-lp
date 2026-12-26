@@ -26,7 +26,7 @@ class BasicPortStructureTests(unittest.TestCase):
             expected = [name for name in names if pattern.match(name)]
             match = re.search(r"Public Sub " + group + r"\(\)(.*?)End Sub", ui, re.S)
             self.assertIsNotNone(match, group)
-            array_match = re.search(r"Array\\((.*?)\\)", match.group(1), re.S)
+            array_match = re.search(r"Array\((.*?)\)", match.group(1), re.S)
             self.assertIsNotNone(array_match, group)
             listed = re.findall(r'"([A-Za-z][A-Za-z0-9]+)"', array_match.group(1))
             self.assertEqual(expected, listed, group)
