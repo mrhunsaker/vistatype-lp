@@ -68,7 +68,7 @@ class BasicPortStructureTests(unittest.TestCase):
                           "TableRepeatHeaderRow", "RunLargePrintConversion18pt",
                           "RunLargePrintConversion24pt", "PageIpadMiniPortrait",
                           "PageTablet11Landscape", "SetSelectedText42pt"):
-            self.assertRegex(commands, r"Public Sub " + procedure + r"\\(\\)")
+            self.assertRegex(commands, r"Public Sub " + procedure + r"\(\)")
 
     def test_builder_reuses_original_libreoffice_icon_assets(self):
         builder = (BASIC / "build_extension.py").read_text(encoding="utf-8")
