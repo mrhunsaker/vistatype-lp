@@ -955,10 +955,18 @@ End Sub
 
 Public Sub StylesHeadings()
     On Error GoTo Failed
-    Dim doc As Object, count As Long
+    Dim doc As Object, count As Long, styles As Object, standard As Object, baseSize As Long
     doc = VistaTypeCore.Module1.VT_GetWriterDocument()
-    count = VistaTypeLegacy.Module1.VT_ApplyLegacyHeadingStyles(doc, 18)
-    VistaTypeCore.Module1.VT_ShowInfo "Heading styles", "Heading styles updated: " & CStr(count) & " at the 18 pt base-size tier."
+    styles = doc.getStyleFamilies().getByName("ParagraphStyles")
+    If styles.hasByName("Standard") Then
+        standard = styles.getByName("Standard")
+    Else
+        standard = styles.getByName("Default Paragraph Style")
+    End If
+    baseSize = CLng(standard.getPropertyValue("CharHeight"))
+    If baseSize < 14 Or baseSize > 42 Or baseSize Mod 2 <> 0 Then baseSize = 18
+    count = VistaTypeLegacy.Module1.VT_ApplyLegacyHeadingStyles(doc, baseSize)
+    VistaTypeCore.Module1.VT_ShowInfo "Heading styles", "Heading styles updated: " & CStr(count) & " at the " & CStr(baseSize) & " pt base-size tier."
     Exit Sub
 Failed:
     VistaTypeCore.Module1.VT_ShowError "Heading styles", Error$
