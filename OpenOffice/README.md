@@ -53,3 +53,10 @@ PYTHON2=/path/to/python2.7 python3 -m unittest discover -s OpenOffice/tests -v
 ```
 
 Without `PYTHON2` (or `python2.7` on the path) the Python 2 run is skipped.
+
+
+## Native Apache OpenOffice Basic implementation
+
+A separate native-Basic port is being developed in [OOBasicVersion](OOBasicVersion/). It does not share runtime code with the Python 2.7 implementation described above. Its initial status, build instructions, and parity tracker are documented in [OOBasicVersion/README.md](OOBasicVersion/README.md) and [OOBasicVersion/PARITY.md](OOBasicVersion/PARITY.md).
+
+The Basic implementation is partial and has not yet been validated inside Apache OpenOffice. Its packaging uses Python 3 only as a build-time tool; the extension macros themselves are Apache OpenOffice Basic.
