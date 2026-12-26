@@ -489,6 +489,17 @@
     "baseline_commit": "3d1fc5488a3f5e434da65b3f58ba859f296c1b92",
     "initial_scope": "Basic UNO helper library, first tranche of text cleanup operations, initial palette styles, six Letter layouts, macro entry points, seven toolbar dialogs and labels, XCU configuration, OXT builder, and structural tests.",
     "current_limitations": "This is an initial partial port. Several commands remain listed in the dialogs but deliberately report that they are not implemented yet. No Apache OpenOffice runtime execution has been performed.",
-    "last_updated": "2026-12-26"
+    "last_updated": "2026-12-26",
+    "command_inventory_count": 191,
+    "toolbar_group_counts": {
+      "Convert": 28,
+      "Cleanup": 29,
+      "Styles": 43,
+      "Page": 38,
+      "Contents": 14,
+      "Tables": 29,
+      "Tools": 10
+    },
+    "ui_parity_note": "The seven original toolbar categories, titles, group ordering, and command membership rules from LibreOffice/extension/Scripts/python/toolbar.py are mirrored. Dialog labels reuse available macros.py docstrings, with a procedure-name fallback."
   }
 }
