@@ -662,3 +662,49 @@ Public Sub InsertCountedFillInLine()
 Failed:
     VistaTypeCore.Module1.VT_ShowError "Fill-in line", Error$
 End Sub
+
+Public Sub TransposeFirstLargePrintTable()
+    On Error GoTo Failed
+    Dim doc As Object, count As Long
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
+    count = VistaTypeLegacy.Module1.VT_TransposeFirstWriterTable(doc)
+    VistaTypeCore.Module1.VT_ShowInfo "Transpose first table", "Tables transposed: " & CStr(count) & ". Cell text is retained; formatting and embedded content are not."
+    Exit Sub
+Failed:
+    VistaTypeCore.Module1.VT_ShowError "Transpose first table", Error$
+End Sub
+
+Public Sub TableTranspose()
+    On Error GoTo Failed
+    Dim doc As Object, table As Object
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
+    table = VistaTypeLegacy.Module1.VT_GetCurrentWriterTable(doc)
+    Call VistaTypeLegacy.Module1.VT_TransposeWriterTable(doc, table)
+    VistaTypeCore.Module1.VT_ShowInfo "Transpose table", "Table transposed. Cell text is retained; formatting and embedded content are not."
+    Exit Sub
+Failed:
+    VistaTypeCore.Module1.VT_ShowError "Transpose table", Error$
+End Sub
+
+Public Sub TableToAccessibleList()
+    On Error GoTo Failed
+    Dim doc As Object, table As Object, count As Long
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
+    table = VistaTypeLegacy.Module1.VT_GetCurrentWriterTable(doc)
+    count = VistaTypeLegacy.Module1.VT_ConvertWriterTableToAccessibleList(doc, table, " — ")
+    VistaTypeCore.Module1.VT_ShowInfo "Table to accessible list", "Paragraphs inserted: " & CStr(count) & ". Cell formatting and embedded content are not retained."
+    Exit Sub
+Failed:
+    VistaTypeCore.Module1.VT_ShowError "Table to accessible list", Error$
+End Sub
+
+Public Sub ListsHorizontalToVertical()
+    On Error GoTo Failed
+    Dim doc As Object, count As Long
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
+    count = VistaTypeLegacy.Module1.VT_ConvertHorizontalTablesToParagraphs(doc)
+    VistaTypeCore.Module1.VT_ShowInfo "Horizontal lists", "One-row tables converted: " & CStr(count)
+    Exit Sub
+Failed:
+    VistaTypeCore.Module1.VT_ShowError "Horizontal lists", Error$
+End Sub
