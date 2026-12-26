@@ -13,7 +13,7 @@ The LibreOffice implementation remains the behavioral baseline. Native Basic is 
 | Page layouts | Six Letter presets and all ten tablet sizes in portrait/landscape, binding fallback | Implemented in Basic source; AOO page-style behavior unverified |
 | Palette | Initial paragraph/character style creation and colors | Partial; table schemes, border structures, caption/description behavior remain |
 | Large print | Core paragraph/list styles, heading scale, minimum font size across body, table cells, headers, footers, frames and footnotes; preparation pipeline with palette, cleanup, table banding, image captions/resizing, header setting attempt, table fit and field refresh | Partial; direct-size reset, legacy style metrics, page-number auto-tagging/bars and UNO traversal edge cases remain |
-| Tables/lists | Fill empty cells, initial yellow/gray/black/no-fill cell banding, repeat-header property attempt | Partial; transpose, accessible-list conversion, complex header semantics and border parity remain |
+| Tables/lists | Fill empty cells, yellow/gray/black/no-fill cell banding, repeat-header property attempt, first-table/current-table transpose, current-table accessible-list conversion, one-row table-to-paragraph conversion | Partial; transposes and list conversions copy plain cell strings only; complex header semantics, table-to-column reflow, border weights, cell-picture handling and integrity checks remain |
 | Hyperlinks | No equivalent yet | Deferred |
 | TOC/reference pages | No equivalent yet | Deferred |
 | Preparation pipeline | Size tiers 18–42 pt; applies core styles, palette, selected cleanup, all-story minimum font sizing, yellow table bands, repeat-header attempt, image descriptions/resizing, table fit and field/index refresh; explicitly leaves page dimensions/margins untouched | Substantial first-pass equivalent; automatic page-number candidate tagging, tab-stop layout, full legacy style pipeline and runtime ordering still need validation |
@@ -23,7 +23,7 @@ The LibreOffice implementation remains the behavioral baseline. Native Basic is 
 ## Implemented native Basic operations
 
 - VistaTypeConversions: Writer-native regex replacements for the listed cleanup routines, full common Unicode fraction set, selected-text sizing.
-- VistaTypeLegacy: title-case conversion, paragraph keep-lines toggle, graphic anchoring and proportional downscaling, empty-cell fill, table banding, repeat-header property attempt, refresh fields/indexes, document inspection, counted fill-in line, image-description captions, preparation workflow, and recursive paragraph sizing across text stories.
+- VistaTypeLegacy: title-case conversion, paragraph keep-lines toggle, graphic anchoring and proportional downscaling, empty-cell fill, table banding, repeat-header property attempt, refresh fields/indexes, document inspection, counted fill-in line, image-description captions, preparation workflow, recursive paragraph sizing across body, table cells, headers/footers, frames, footnotes and endnotes; guarded table transpose and accessible-list conversions.
 - VistaTypeLayout: Letter and tablet dimensions and mirrored binding-margin fallback.
 - VistaTypePalette: initial paragraph/heading style sizing plus VistaType palette creation.
 - VistaTypeCommands: command wrappers for implemented cleanup, graphics, table, paragraph, refresh and layout operations; preparation entry points for every 18–42 pt tier; size-tier entry points and tablet layout macro names.
