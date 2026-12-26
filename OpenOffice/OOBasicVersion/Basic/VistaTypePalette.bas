@@ -37,8 +37,8 @@ Public Function VT_ApplyPaletteStyles(ByVal doc As Object, Optional ByVal baseFo
     For i = LBound(names) To UBound(names)
         style = VT_EnsureParagraphStyle(doc, CStr(names(i)))
         If Left(CStr(names(i)), 4) = "Para" Or names(i) = "Print Pg Num" Or names(i) = "Prodnote" Then
-            If VT_HasProperty(style, "ParaBackColor") Then style.ParaBackColor = CLng(colors(i))
-            If VT_HasProperty(style, "ParaBackTransparent") Then style.ParaBackTransparent = False
+            If VistaTypeCore.Module1.VT_HasProperty(style, "ParaBackColor") Then style.ParaBackColor = CLng(colors(i))
+            If VistaTypeCore.Module1.VT_HasProperty(style, "ParaBackTransparent") Then style.ParaBackTransparent = False
         End If
         changed = changed + 1
     Next i
