@@ -1112,7 +1112,7 @@ End Function
 Public Function VT_ConvertWriterListsToText(ByVal doc As Object) As Long
     Dim text As Object, enum As Object, para As Object, label As String, originalStyle As String
     Dim targets() As Variant, labels() As String, styles() As String, n As Long, i As Long
-    Dim isList As Boolean, cursor As Object, prefix As String, changed As Long, failureMessage As String
+    Dim isList As Boolean, numberingRules As Object, cursor As Object, prefix As String, changed As Long, failureMessage As String
     Dim changedTargets() As Variant, changedLengths() As Long, changedStyles() As String, changedCount As Long
     text = doc.getText()
     enum = text.createEnumeration()
@@ -1120,8 +1120,15 @@ Public Function VT_ConvertWriterListsToText(ByVal doc As Object) As Long
         para = enum.nextElement()
         If para.supportsService("com.sun.star.text.Paragraph") Then
             isList = False
+            originalStyle = ""
             On Error Resume Next
-            isList = CBool(para.getPropertyValue("NumberingIsNumber"))
+            originalStyle = CStr(para.getPropertyValue("NumberingStyleName"))
+            If Err = 0 And Len(originalStyle) > 0 Then isList = True
+            Err.Clear
+            If Not isList And VistaTypeCore.Module1.VT_HasProperty(para, "NumberingRules") Then
+                numberingRules = para.getPropertyValue("NumberingRules")
+                If Not IsNull(numberingRules) Then isList = True
+            End If
             On Error GoTo 0
             If isList Then
                 label = ""
@@ -1132,7 +1139,6 @@ Public Function VT_ConvertWriterListsToText(ByVal doc As Object) As Long
                     Err.Clear
                     label = CStr(para.getPropertyValue("NumberingLabelString"))
                 End If
-                originalStyle = CStr(para.getPropertyValue("NumberingStyleName"))
                 If Err <> 0 Or label = "" Or Not VistaTypeCore.Module1.VT_HasProperty(para, "NumberingStyleName") Then
                     On Error GoTo 0
                     Err.Raise 1701, "VistaType", "Writer did not expose a rendered list label and writable numbering style; no list items were changed."
