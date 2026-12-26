@@ -49,7 +49,7 @@ End Function
 
 Public Function VT_ApplyLargePrintStyles(ByVal doc As Object, ByVal baseFontSize As Double) As Long
     Dim styles As Object, style As Object, names As Variant, i As Long
-    Dim headingNames As Variant, factors As Variant, changed As Long
+    Dim headingNames As Variant, factors As Variant, changed As Long, headingSize As Double
     If baseFontSize < 12 Or baseFontSize > 72 Then Err.Raise 1301, "VistaType", "Base font size must be between 12 and 72 points."
     styles = doc.getStyleFamilies().getByName("ParagraphStyles")
     names = Array("Standard", "Text body", "List", "List 1")
@@ -67,7 +67,9 @@ Public Function VT_ApplyLargePrintStyles(ByVal doc As Object, ByVal baseFontSize
         If styles.hasByName(CStr(headingNames(i))) Then
             style = styles.getByName(CStr(headingNames(i)))
             If VistaTypeCore.Module1.VT_HasProperty(style, "CharFontName") Then style.setPropertyValue("CharFontName", "Atkinson Hyperlegible Next")
-            If VistaTypeCore.Module1.VT_HasProperty(style, "CharHeight") Then style.setPropertyValue("CharHeight", Min(72, Round(baseFontSize * factors(i), 1)))
+            headingSize = Round(baseFontSize * factors(i), 1)
+            If headingSize > 72 Then headingSize = 72
+            If VistaTypeCore.Module1.VT_HasProperty(style, "CharHeight") Then style.setPropertyValue("CharHeight", headingSize)
             changed = changed + 1
         End If
     Next i
