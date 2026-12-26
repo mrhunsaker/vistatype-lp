@@ -42,11 +42,20 @@ class BasicPortStructureTests(unittest.TestCase):
             self.assertIn("icons/" + icon + "_26.png", text)
 
     def test_basic_library_sources_and_package_manifest_exist(self):
-        for name in ("VistaTypeCore", "VistaTypeConversions", "VistaTypePalette",
+        for name in ("VistaTypeCore", "VistaTypeConversions", "VistaTypeLegacy", "VistaTypePalette",
                      "VistaTypeLayout", "VistaTypeCommands", "VistaTypeUI"):
             self.assertTrue((BASIC / ("Basic/" + name + ".bas")).is_file(), name)
             self.assertIn("Basic/" + name + "/", (BASIC / "extension/META-INF/manifest.xml").read_text())
         self.assertTrue((BASIC / "build_extension.py").is_file())
+
+    def test_legacy_module_contains_only_explicitly_implemented_operations(self):
+        legacy = (BASIC / "Basic/VistaTypeLegacy.bas").read_text(encoding="utf-8")
+        for procedure in ("VT_RefreshDocument", "VT_ToggleKeepLinesTogether",
+                          "VT_TitleCaseText", "VT_SetImagesInline",
+                          "VT_ResizeImagesToPage", "VT_FillEmptyTableCells"):
+            self.assertIn("Function " + procedure, legacy)
+        manifest = (BASIC / "extension/META-INF/manifest.xml").read_text(encoding="utf-8")
+        self.assertIn("Basic/VistaTypeLegacy/", manifest)
 
     def test_builder_reuses_original_libreoffice_icon_assets(self):
         builder = (BASIC / "build_extension.py").read_text(encoding="utf-8")
