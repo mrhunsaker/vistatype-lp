@@ -60,16 +60,17 @@ Public Function VT_SetImagesInline(ByVal doc As Object) As Long
     Dim graphics As Object, names As Variant, i As Long, graphic As Object, count As Long
     graphics = doc.getGraphicObjects()
     names = graphics.getElementNames()
-    If UBound(names) < LBound(names) Then VT_ResizeImagesToPage = 0: Exit Function
-    For i = LBound(names) To UBound(names)
-        On Error Resume Next
-        graphic = graphics.getByName(CStr(names(i)))
-        graphic.setPropertyValue("AnchorType", com.sun.star.text.TextContentAnchorType.AS_CHARACTER)
-        If VistaTypeCore.Module1.VT_HasProperty(graphic, "KeepRatio") Then graphic.setPropertyValue("KeepRatio", True)
-        If Err = 0 Then count = count + 1
-        Err.Clear
-        On Error GoTo 0
-    Next i
+    If UBound(names) >= LBound(names) Then
+        For i = LBound(names) To UBound(names)
+            On Error Resume Next
+            graphic = graphics.getByName(CStr(names(i)))
+            graphic.setPropertyValue("AnchorType", com.sun.star.text.TextContentAnchorType.AS_CHARACTER)
+            If VistaTypeCore.Module1.VT_HasProperty(graphic, "KeepRatio") Then graphic.setPropertyValue("KeepRatio", True)
+            If Err = 0 Then count = count + 1
+            Err.Clear
+            On Error GoTo 0
+        Next i
+    End If
     VT_SetImagesInline = count
 End Function
 
@@ -78,46 +79,49 @@ Public Function VT_ResizeImagesToPage(ByVal doc As Object, Optional ByVal maxWid
     Dim w As Double, h As Double, scale As Double, count As Long
     graphics = doc.getGraphicObjects()
     names = graphics.getElementNames()
-    If UBound(names) < LBound(names) Then VT_ShowImageDescriptions = 0: Exit Function
-    For i = LBound(names) To UBound(names)
-        On Error Resume Next
-        graphic = graphics.getByName(CStr(names(i)))
-        w = graphic.getPropertyValue("Width"): h = graphic.getPropertyValue("Height")
-        If w > 0 And h > 0 Then
-            scale = 1
-            If maxWidthIn * 2540 / w < scale Then scale = maxWidthIn * 2540 / w
-            If maxHeightIn * 2540 / h < scale Then scale = maxHeightIn * 2540 / h
-            If scale < 1 Then
-                graphic.setPropertyValue("Width", CLng(w * scale))
-                graphic.setPropertyValue("Height", CLng(h * scale))
-                count = count + 1
+    If UBound(names) >= LBound(names) Then
+        For i = LBound(names) To UBound(names)
+            On Error Resume Next
+            graphic = graphics.getByName(CStr(names(i)))
+            w = graphic.getPropertyValue("Width"): h = graphic.getPropertyValue("Height")
+            If w > 0 And h > 0 Then
+                scale = 1
+                If maxWidthIn * 2540 / w < scale Then scale = maxWidthIn * 2540 / w
+                If maxHeightIn * 2540 / h < scale Then scale = maxHeightIn * 2540 / h
+                If scale < 1 Then
+                    graphic.setPropertyValue("Width", CLng(w * scale))
+                    graphic.setPropertyValue("Height", CLng(h * scale))
+                    count = count + 1
+                End If
             End If
-        End If
-        Err.Clear
-        On Error GoTo 0
-    Next i
+            Err.Clear
+            On Error GoTo 0
+        Next i
+    End If
     VT_ResizeImagesToPage = count
 End Function
 
 Public Function VT_FillEmptyTableCells(ByVal doc As Object, Optional ByVal replacement As String = "—") As Long
     Dim tables As Object, tableNames As Variant, i As Long, table As Object
     Dim cells As Variant, j As Long, cell As Object, value As String, count As Long
-    textFormatted = VistaTypeLegacy.Module1.VT_ApplyLargePrintAcrossStories(doc, baseFontSize)
     tables = doc.getTextTables()
     tableNames = tables.getElementNames()
     If UBound(tableNames) >= LBound(tableNames) Then
-    For i = LBound(tableNames) To UBound(tableNames)
-        table = tables.getByName(CStr(tableNames(i)))
-        cells = table.getCellNames()
-        For j = LBound(cells) To UBound(cells)
-            cell = table.getCellByName(CStr(cells(j)))
-            value = Replace(Replace(cell.getString(), Chr(13), ""), Chr(10), "")
-            If Len(Trim(value)) = 0 Then
-                cell.setString(replacement)
-                count = count + 1
+        For i = LBound(tableNames) To UBound(tableNames)
+            table = tables.getByName(CStr(tableNames(i)))
+            cells = table.getCellNames()
+            If UBound(cells) >= LBound(cells) Then
+                For j = LBound(cells) To UBound(cells)
+                    cell = table.getCellByName(CStr(cells(j)))
+                    value = Replace(Replace(cell.getString(), Chr(13), ""), Chr(10), "")
+                    If Len(Trim(value)) = 0 Then
+                        cell.setString(replacement)
+                        count = count + 1
+                    End If
+                Next j
             End If
-        Next j
-    Next i
+        Next i
+    End If
     VT_FillEmptyTableCells = count
 End Function
 
@@ -131,48 +135,55 @@ Public Function VT_BandAllTables(ByVal doc As Object, ByVal scheme As String) As
     End If
     tables = doc.getTextTables()
     names = tables.getElementNames()
-    If UBound(names) < LBound(names) Then VT_BandAllTables = 0: Exit Function
-    For i = LBound(names) To UBound(names)
-        table = tables.getByName(CStr(names(i)))
-        cells = table.getCellNames()
-        For j = LBound(cells) To UBound(cells)
-            cellName = CStr(cells(j))
-            rowNumber = 0
-            For k = 1 To Len(cellName)
-                ch = Mid(cellName, k, 1)
-                If ch >= "0" And ch <= "9" Then rowNumber = rowNumber * 10 + Val(ch)
-            Next k
-            ink = -1
-            Select Case scheme
-                Case "none": color = -1
-                Case "yellow"
-                    If rowNumber = 1 Or rowNumber Mod 2 = 0 Then color = &HFFFF5B Else color = &HFFFFFF
-                Case "gray"
-                    If rowNumber = 1 Then
-                        color = &HBFBFBF
-                    ElseIf rowNumber Mod 2 = 0 Then
-                        color = &HD2D2D2
-                    Else
-                        color = &HFFFFFF
+    If UBound(names) >= LBound(names) Then
+        For i = LBound(names) To UBound(names)
+            table = tables.getByName(CStr(names(i)))
+            cells = table.getCellNames()
+            If UBound(cells) >= LBound(cells) Then
+                For j = LBound(cells) To UBound(cells)
+                    cellName = CStr(cells(j))
+                    rowNumber = 0
+                    For k = 1 To Len(cellName)
+                        ch = Mid(cellName, k, 1)
+                        If ch >= "0" And ch <= "9" Then rowNumber = rowNumber * 10 + Val(ch)
+                    Next k
+                    ink = -1
+                    Select Case scheme
+                        Case "none": color = -1
+                        Case "yellow"
+                            If rowNumber = 1 Or rowNumber Mod 2 = 0 Then color = &HFFFF5B Else color = &HFFFFFF
+                        Case "gray"
+                            If rowNumber = 1 Then
+                                color = &HBFBFBF
+                            ElseIf rowNumber Mod 2 = 0 Then
+                                color = &HD2D2D2
+                            Else
+                                color = &HFFFFFF
+                            End If
+                        Case "black"
+                            If rowNumber = 1 Or rowNumber Mod 2 = 1 Then
+                                color = &H000000: ink = &HFFFF00
+                            Else
+                                color = &HFFFF5B: ink = &H000000
+                            End If
+                    End Select
+                    cell = table.getCellByName(cellName)
+                    cell.setPropertyValue("BackColor", color)
+                    If ink <> -1 Then
+                        enum = cell.createEnumeration()
+                        Do While enum.hasMoreElements()
+                            para = enum.nextElement()
+                            If para.supportsService("com.sun.star.text.Paragraph") Then
+                                cursor = para.getText().createTextCursorByRange(para)
+                                cursor.setPropertyValue("CharColor", ink)
+                            End If
+                        Loop
                     End If
-                Case "black"
-                    If rowNumber = 1 Or rowNumber Mod 2 = 1 Then color = &H000000: ink = &HFFFF00 Else color = &HFFFF5B: ink = &H000000
-            End Select
-            cell = table.getCellByName(cellName)
-            cell.setPropertyValue("BackColor", color)
-            If ink <> -1 Then
-                enum = cell.createEnumeration()
-                Do While enum.hasMoreElements()
-                    para = enum.nextElement()
-                    If para.supportsService("com.sun.star.text.Paragraph") Then
-                        cursor = para.getText().createTextCursorByRange(para)
-                        cursor.setPropertyValue("CharColor", ink)
-                    End If
-                Loop
+                    count = count + 1
+                Next j
             End If
-            count = count + 1
-        Next j
-    Next i
+        Next i
+    End If
     VT_BandAllTables = count
 End Function
 
@@ -180,23 +191,24 @@ Public Function VT_RepeatTableHeaders(ByVal doc As Object) As Long
     Dim tables As Object, names As Variant, i As Long, table As Object, count As Long
     tables = doc.getTextTables()
     names = tables.getElementNames()
-    If UBound(names) < LBound(names) Then VT_RepeatTableHeaders = 0: Exit Function
-    For i = LBound(names) To UBound(names)
-        table = tables.getByName(CStr(names(i)))
-        If VistaTypeCore.Module1.VT_HasProperty(table, "RepeatHeadline") Then
-            On Error Resume Next
-            table.setPropertyValue("RepeatHeadline", True)
-            If Err = 0 Then count = count + 1
-            Err.Clear
-            On Error GoTo 0
-        End If
-        If VistaTypeCore.Module1.VT_HasProperty(table, "HeaderRowCount") Then
-            On Error Resume Next
-            table.setPropertyValue("HeaderRowCount", 1)
-            Err.Clear
-            On Error GoTo 0
-        End If
-    Next i
+    If UBound(names) >= LBound(names) Then
+        For i = LBound(names) To UBound(names)
+            table = tables.getByName(CStr(names(i)))
+            If VistaTypeCore.Module1.VT_HasProperty(table, "RepeatHeadline") Then
+                On Error Resume Next
+                table.setPropertyValue("RepeatHeadline", True)
+                If Err = 0 Then count = count + 1
+                Err.Clear
+                On Error GoTo 0
+            End If
+            If VistaTypeCore.Module1.VT_HasProperty(table, "HeaderRowCount") Then
+                On Error Resume Next
+                table.setPropertyValue("HeaderRowCount", 1)
+                Err.Clear
+                On Error GoTo 0
+            End If
+        Next i
+    End If
     VT_RepeatTableHeaders = count
 End Function
 
@@ -240,44 +252,46 @@ Public Function VT_ShowImageDescriptions(ByVal doc As Object) As Long
     Dim line As String, count As Long
     graphics = doc.getGraphicObjects()
     names = graphics.getElementNames()
-    For i = LBound(names) To UBound(names)
-        On Error Resume Next
-        graphic = graphics.getByName(CStr(names(i)))
-        description = Trim(CStr(graphic.getPropertyValue("Description")))
-        If description = "" Then description = Trim(CStr(graphic.getPropertyValue("Title")))
-        If description <> "" Then
-            line = "Image description: " & description
-            anchor = graphic.getAnchor()
-            text = anchor.getText()
-            cursor = text.createTextCursorByRange(anchor)
-            cursor.gotoEndOfParagraph(False)
-            probe = text.createTextCursorByRange(cursor)
-            If Not probe.gotoNextParagraph(False) Then
-                text.insertControlCharacter(cursor, 0, False)
-                text.insertString(cursor, line, False)
-                If doc.getStyleFamilies().getByName("ParagraphStyles").hasByName("Caption") Then cursor.setPropertyValue("ParaStyleName", "Caption")
-                count = count + 1
-            Else
-                probe.gotoEndOfParagraph(True)
-                If probe.getString() <> line Then
+    If UBound(names) >= LBound(names) Then
+        For i = LBound(names) To UBound(names)
+            On Error Resume Next
+            graphic = graphics.getByName(CStr(names(i)))
+            description = Trim(CStr(graphic.getPropertyValue("Description")))
+            If description = "" Then description = Trim(CStr(graphic.getPropertyValue("Title")))
+            If description <> "" Then
+                line = "Image description: " & description
+                anchor = graphic.getAnchor()
+                text = anchor.getText()
+                cursor = text.createTextCursorByRange(anchor)
+                cursor.gotoEndOfParagraph(False)
+                probe = text.createTextCursorByRange(cursor)
+                If Not probe.gotoNextParagraph(False) Then
                     text.insertControlCharacter(cursor, 0, False)
                     text.insertString(cursor, line, False)
                     If doc.getStyleFamilies().getByName("ParagraphStyles").hasByName("Caption") Then cursor.setPropertyValue("ParaStyleName", "Caption")
                     count = count + 1
+                Else
+                    probe.gotoEndOfParagraph(True)
+                    If probe.getString() <> line Then
+                        text.insertControlCharacter(cursor, 0, False)
+                        text.insertString(cursor, line, False)
+                        If doc.getStyleFamilies().getByName("ParagraphStyles").hasByName("Caption") Then cursor.setPropertyValue("ParaStyleName", "Caption")
+                        count = count + 1
+                    End If
                 End If
             End If
-        End If
-        Err.Clear
-        On Error GoTo 0
-    Next i
+            Err.Clear
+            On Error GoTo 0
+        Next i
+    End If
     VT_ShowImageDescriptions = count
 End Function
 
 Public Function VT_PrepareDocument(ByVal doc As Object, ByVal baseFontSize As Double) As String
-    Dim pageStyles As Object, page As Object, names As Variant, i As Long
-    Dim standard As Object, widthHmm As Long, heightHmm As Long, tables As Object
-    Dim tableNames As Variant, table As Object, stylesChanged As Long, paletteChanged As Long
-    Dim cleaned As Long, banded As Long, headers As Long, pictures As Long, resized As Long
+    Dim pageStyles As Object, standard As Object, widthHmm As Long, heightHmm As Long
+    Dim tables As Object, tableNames As Variant, table As Object, i As Long
+    Dim stylesChanged As Long, paletteChanged As Long, cleaned As Long
+    Dim banded As Long, headers As Long, pictures As Long, resized As Long
     Dim refreshed As Long, textFormatted As Long, result As String
     If baseFontSize < 12 Or baseFontSize > 72 Then Err.Raise 1401, "VistaType", "Base font size must be between 12 and 72 points."
     ' This preparation workflow deliberately does not assign page dimensions or margins.
@@ -285,8 +299,7 @@ Public Function VT_PrepareDocument(ByVal doc As Object, ByVal baseFontSize As Do
     standard = pageStyles.getByName("Standard")
     widthHmm = VistaTypeCore.Module1.VT_GetTextWidthHmm(standard)
     heightHmm = standard.getPropertyValue("Height") - standard.getPropertyValue("TopMargin") - standard.getPropertyValue("BottomMargin")
-    ' Normalize publisher page-number marker spellings without guessing which
-    ' ordinary numeric paragraphs are page numbers.
+    ' Normalize known publisher marker spellings; do not guess at ordinary page numbers.
     cleaned = VistaTypeCore.Module1.VT_ReplaceAll(doc, "$ppn", "$pg", False, True)
     cleaned = cleaned + VistaTypeCore.Module1.VT_ReplaceAll(doc, "$pn", "$pg", False, True)
     cleaned = cleaned + VistaTypeCore.Module1.VT_ReplaceAll(doc, "ppn", "$pg", False, True)
@@ -303,22 +316,23 @@ Public Function VT_PrepareDocument(ByVal doc As Object, ByVal baseFontSize As Do
     cleaned = cleaned + VistaTypeConversions.Module1.VT_DeleteZeroWidthSpaces(doc)
     cleaned = cleaned + VistaTypeConversions.Module1.VT_ReplaceManualLineBreaks(doc)
     cleaned = cleaned + VistaTypeConversions.Module1.VT_ReplaceSquareBullets(doc)
-    textFormatted = VistaTypeLegacy.Module1.VT_ApplyLargePrintAcrossStories(doc, baseFontSize)
+    textFormatted = VT_ApplyLargePrintAcrossStories(doc, baseFontSize)
     tables = doc.getTextTables()
     tableNames = tables.getElementNames()
-    banded = VistaTypeLegacy.Module1.VT_BandAllTables(doc, "yellow")
-    headers = VistaTypeLegacy.Module1.VT_RepeatTableHeaders(doc)
-    pictures = VistaTypeLegacy.Module1.VT_ShowImageDescriptions(doc)
-    resized = VistaTypeLegacy.Module1.VT_ResizeImagesToPage(doc, widthHmm / 2540 - 0.05, heightHmm / 2540 - 0.25)
-    For i = LBound(tableNames) To UBound(tableNames)
-        table = tables.getByName(CStr(tableNames(i)))
-        On Error Resume Next
-        If table.getPropertyValue("Width") > widthHmm Then table.setPropertyValue("HoriOrient", 6)
-        Err.Clear
-        On Error GoTo 0
-    Next i
+    banded = VT_BandAllTables(doc, "yellow")
+    headers = VT_RepeatTableHeaders(doc)
+    pictures = VT_ShowImageDescriptions(doc)
+    resized = VT_ResizeImagesToPage(doc, widthHmm / 2540 - 0.05, heightHmm / 2540 - 0.25)
+    If UBound(tableNames) >= LBound(tableNames) Then
+        For i = LBound(tableNames) To UBound(tableNames)
+            table = tables.getByName(CStr(tableNames(i)))
+            On Error Resume Next
+            If table.getPropertyValue("Width") > widthHmm Then table.setPropertyValue("HoriOrient", 6)
+            Err.Clear
+            On Error GoTo 0
+        Next i
     End If
-    refreshed = VistaTypeLegacy.Module1.VT_RefreshDocument(doc)
+    refreshed = VT_RefreshDocument(doc)
     result = "Large-print preparation finished." & Chr(10)
     result = result & "Base font size: " & CStr(baseFontSize) & " pt" & Chr(10)
     result = result & "Page dimensions and margins: preserved" & Chr(10)
