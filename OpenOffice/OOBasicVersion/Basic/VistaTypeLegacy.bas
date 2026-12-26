@@ -66,7 +66,7 @@ Public Function VT_SetImagesInline(ByVal doc As Object) As Long
         graphic.setPropertyValue("AnchorType", com.sun.star.text.TextContentAnchorType.AS_CHARACTER)
         If VistaTypeCore.Module1.VT_HasProperty(graphic, "KeepRatio") Then graphic.setPropertyValue("KeepRatio", True)
         If Err = 0 Then count = count + 1
-        Err = 0
+        Err.Clear
         On Error GoTo 0
     Next i
     VT_SetImagesInline = count
@@ -91,7 +91,7 @@ Public Function VT_ResizeImagesToPage(ByVal doc As Object, Optional ByVal maxWid
                 count = count + 1
             End If
         End If
-        Err = 0
+        Err.Clear
         On Error GoTo 0
     Next i
     VT_ResizeImagesToPage = count
