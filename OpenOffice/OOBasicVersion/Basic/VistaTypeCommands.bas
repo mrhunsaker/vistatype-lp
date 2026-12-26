@@ -546,3 +546,36 @@ End Sub
 Public Sub PageTablet11Landscape()
     VT_RunLayout "Tablet11Landscape"
 End Sub
+
+Public Sub TableColorYellowOnWhite()
+    VT_RunTableBand "yellow"
+End Sub
+Public Sub TableColorGrayScale()
+    VT_RunTableBand "gray"
+End Sub
+Public Sub TableColorYellowOnBlack()
+    VT_RunTableBand "black"
+End Sub
+Public Sub TableColorRemove()
+    VT_RunTableBand "none"
+End Sub
+Public Sub TableRepeatHeaderRow()
+    On Error GoTo Failed
+    Dim doc As Object, count As Long
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
+    count = VistaTypeLegacy.Module1.VT_RepeatTableHeaders(doc)
+    VistaTypeCore.Module1.VT_ShowInfo "Repeat table header", "Updated tables: " & CStr(count)
+    Exit Sub
+Failed:
+    VistaTypeCore.Module1.VT_ShowError "Repeat table header", Error$
+End Sub
+Private Sub VT_RunTableBand(ByVal scheme As String)
+    On Error GoTo Failed
+    Dim doc As Object, count As Long
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
+    count = VistaTypeLegacy.Module1.VT_BandAllTables(doc, scheme)
+    VistaTypeCore.Module1.VT_ShowInfo "Table colors", "Cells updated: " & CStr(count)
+    Exit Sub
+Failed:
+    VistaTypeCore.Module1.VT_ShowError "Table colors", Error$
+End Sub
