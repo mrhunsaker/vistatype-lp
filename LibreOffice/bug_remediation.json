@@ -3,7 +3,7 @@
   "title": "VistaType LP for LibreOffice - bug remediation and parity-gap prompt",
   "generated": "2026-12-21",
   "audited_commit": "86d2d85 (main) fast-forwarded into feature/libreoffice-port",
-  "audited_against": "LibreOffice 24.2.7 headless on Linux, pyuno from python3-uno 24.2.7, Python 3.12.3; VBA source src/vba/LPandBrlMacros.bas (17,237 lines)",
+  "audited_against": "LibreOffice 24.2.7 headless on Linux, pyuno from python3-uno 24.2.7, Python 3.12.3; VBA source word/src/vba/LPandBrlMacros.bas (17,237 lines)",
   "audit_method": [
     "Static read of LibreOffice/python/vistatype_lp (conversions.py 2,029 lines, large_print.py, macros.py) and tests",
     "Line-by-line comparison with the VBA routines named under vba_reference",
@@ -171,7 +171,7 @@
         "LibreOffice/python/vistatype_lp/conversions.py:689 (_border_line)"
       ],
       "vba_reference": [
-        "src/vba/LPandBrlMacros.bas:11828 (Lp_Set_Table_Border_Weights)"
+        "word/src/vba/LPandBrlMacros.bas:11828 (Lp_Set_Table_Border_Weights)"
       ],
       "description": "The function reads the legacy table.TableBorder struct, assigns a BorderLine2 with only LineWidth set (OuterLineWidth left 0) to each side and writes TableBorder back. Writer reads the legacy struct's OuterLineWidth, so every border becomes width 0 / style NONE. It is on by default in run_large_print_conversion (adjust_table_borders=True), so a default conversion strips all table borders.",
       "evidence": "Live: before the call TableBorder2.TopLine = style 0, width 18. After set_table_border_weights(doc,18): style 32767 (NONE), width 0. Writing TableBorder2 with BorderLine2(LineStyle=0, LineWidth=79, OuterLineWidth=79) yields style 0, width 79 as intended.",
@@ -212,10 +212,10 @@
         "LibreOffice/python/vistatype_lp/macros.py (TransposeFirstLargePrintTable)"
       ],
       "vba_reference": [
-        "src/vba/LPandBrlMacros.bas:13813 (Lp_Table_Transpose_Table)",
-        "src/vba/LPandBrlMacros.bas:10329 (Lp_Horz_List_To_Vertical)",
-        "src/vba/LPandBrlMacros.bas:11136 (Lp_Convert_Table_To_Pseudo_Columns)",
-        "src/vba/LPandBrlMacros.bas:11292 (Lp_Convert_Table_To_Real_Columns)"
+        "word/src/vba/LPandBrlMacros.bas:13813 (Lp_Table_Transpose_Table)",
+        "word/src/vba/LPandBrlMacros.bas:10329 (Lp_Horz_List_To_Vertical)",
+        "word/src/vba/LPandBrlMacros.bas:11136 (Lp_Convert_Table_To_Pseudo_Columns)",
+        "word/src/vba/LPandBrlMacros.bas:11292 (Lp_Convert_Table_To_Real_Columns)"
       ],
       "description": "All of these locate the insertion point with table.getAnchor(). For a Writer text table the anchor is an unbound SwXTextRange: getText() returns None and getString() is ''. transpose_writer_table/reflow_writer_table fail with RuntimeException 'Invalid text range' when inserting the replacement table; convert_table_to_accessible_list and writer_table_to_column_text fail with AttributeError on None.createTextCursorByRange; convert_horizontal_lists_to_vertical swallows the same error in a bare except and returns 0 while the table is left untouched (silent no-op). Mocks used a fake anchor so 100+ unit tests pass.",
       "evidence": "Live: transpose_writer_table, reflow_writer_table -> RuntimeException 'Invalid text range'; convert_table_to_accessible_list and writer_table_to_column_text -> AttributeError 'NoneType'...; convert_horizontal_lists_to_vertical returns 0 and the table remains. A verified working technique: enumerate doc.getText() to find the paragraph that follows the table, insert the replacement text or table at that paragraph's start (text.createTextCursorByRange(next_para.getStart())), then call table.dispose(). Verified that Table1 was removed and the new content kept.",
@@ -292,8 +292,8 @@
         "LibreOffice/python/vistatype_lp/conversions.py:1370 (table_cells_to_column_text)"
       ],
       "vba_reference": [
-        "src/vba/LPandBrlMacros.bas:10604 (Lp_Type_Counted_Fill_In_Lines)",
-        "src/vba/LPandBrlMacros.bas:10479 (Lp_Type_Fill_In_Line_To_Margin)"
+        "word/src/vba/LPandBrlMacros.bas:10604 (Lp_Type_Counted_Fill_In_Lines)",
+        "word/src/vba/LPandBrlMacros.bas:10479 (Lp_Type_Fill_In_Line_To_Margin)"
       ],
       "description": "Several functions document 'one paragraph per row/line' but build text joined with '\\n' and pass it to XText.insertString or XTextRange.setString. In Writer '\\n' becomes a manual line break inside ONE paragraph. A real paragraph break is '\\r' (or insertControlCharacter(PARAGRAPH_BREAK)). insert_fill_in_line also accepts separator='\\u000b' as a 'manual line break'; U+000B is stripped and the whole insertion silently disappears while the function reports lines_inserted/characters_inserted.",
       "evidence": "Live: insertString('A\\nB') -> one paragraph 'A\\nB'; insertString('A\\rB') -> two paragraphs; insert_fill_in_line(cursor,5,3) -> 1 paragraph; with separator '\\u000b' the document stays empty but the result dict claims 11 characters inserted.",
@@ -330,8 +330,8 @@
         "LibreOffice/python/vistatype_lp/conversions.py:1123 (run_large_print_conversion)"
       ],
       "vba_reference": [
-        "src/vba/LPandBrlMacros.bas:13020 (Lp_ResizePicturesAndShapesToFitPageWidthAndPageHeight)",
-        "src/vba/LPandBrlMacros.bas:13155 (Lp_SetPicturesToInlineAndLockAspectRatio)"
+        "word/src/vba/LPandBrlMacros.bas:13020 (Lp_ResizePicturesAndShapesToFitPageWidthAndPageHeight)",
+        "word/src/vba/LPandBrlMacros.bas:13155 (Lp_SetPicturesToInlineAndLockAspectRatio)"
       ],
       "description": "All three iterate doc.getText().createEnumeration() looking for supportsService('com.sun.star.text.TextGraphicObject'). The body enumeration yields only paragraphs and tables; graphics (as-character or anchored) are never elements, so the loops match nothing and return 0. Because run_large_print_conversion defaults resize_graphics=True, the pipeline silently skips every image. A bare except around each object would also hide per-object failures.",
       "evidence": "Live: with an AT_PARAGRAPH and with an AS_CHARACTER 30000x40000 graphic in the document (doc.getGraphicObjects().getCount()==1) resize_images_to_page, resize_images_to_page_style and set_images_inline all return 0 and the size/anchor are unchanged.",
@@ -367,8 +367,8 @@
         "LibreOffice/python/vistatype_lp/conversions.py:267 (toggle_paragraph_space_after)"
       ],
       "vba_reference": [
-        "src/vba/LPandBrlMacros.bas:11758 (Lp_Keep_With_Next_Para)",
-        "src/vba/LPandBrlMacros.bas:11765 (Lp_Remove_Space_After_Para)"
+        "word/src/vba/LPandBrlMacros.bas:11758 (Lp_Keep_With_Next_Para)",
+        "word/src/vba/LPandBrlMacros.bas:11765 (Lp_Remove_Space_After_Para)"
       ],
       "description": "Writer's 'keep with next paragraph' property is ParaKeepTogether (ParaSplit is keep-lines-together). Setting/reading ParaKeepWithNext raises UnknownPropertyException. toggle_paragraph_space_after writes ParaBottomMargin=0 first and then fails on the keep property, leaving the paragraph's spacing changed with no keep-with-next. The test fakes define a ParaKeepWithNext property so the unit tests pass.",
       "evidence": "Live: set_paragraph_keep_with_next -> UnknownPropertyException; toggle_paragraph_space_after leaves ParaBottomMargin == 0 after raising. Setting ParaKeepTogether=True works.",
@@ -404,7 +404,7 @@
         "LibreOffice/python/vistatype_lp/conversions.py:463 (no_case_map)"
       ],
       "vba_reference": [
-        "src/vba/LPandBrlMacros.bas:9548 (Lp_Replace_Small_Caps_With_All_Caps)"
+        "word/src/vba/LPandBrlMacros.bas:9548 (Lp_Replace_Small_Caps_With_All_Caps)"
       ],
       "description": "small_caps_case_map()/no_case_map() use uno.Enum('com.sun.star.style.CaseMap', ...). CaseMap is a constants group (NONE=0, UPPERCASE=1, LOWERCASE=2, TITLE=3, SMALLCAPS=4), so uno.Enum raises inside a try/except Exception that skips every run. The function returns 0 and leaves small caps unchanged. Tests pass because the fake runs use string values 'SMALLCAPS'/'NONE'.",
       "evidence": "Live: a run with CharCaseMap=4 is left unchanged, function returns 0.",
@@ -441,8 +441,8 @@
         "LibreOffice/python/vistatype_lp/conversions.py:377 (convert_hyperlinks_to_addresses)"
       ],
       "vba_reference": [
-        "src/vba/LPandBrlMacros.bas:6716 (Lp_Convert_Hyperliks_To_Text)",
-        "src/vba/LPandBrlMacros.bas:9181 (Lp_Convert_Hyper_To_Addresses)"
+        "word/src/vba/LPandBrlMacros.bas:6716 (Lp_Convert_Hyperliks_To_Text)",
+        "word/src/vba/LPandBrlMacros.bas:9181 (Lp_Convert_Hyper_To_Addresses)"
       ],
       "description": "Writer hyperlinks, including those imported from DOCX and created by Ctrl+K, are character attributes (HyperLinkURL/HyperLinkName/HyperLinkTarget on text portions, char style 'Internet Link'), not text fields. doc.getTextFields() never lists them, and 'com.sun.star.text.TextField.URL' cannot even be instantiated for Writer (createInstance returns an editeng field and insertTextContent raises IllegalArgumentException). Both functions therefore change nothing on real documents (except the global 'mailto:' replace in the first).",
       "evidence": "Live: after a DOCX round trip a hyperlink appears as portion 'here' with HyperLinkURL='https://example.org/x', TextPortionType 'Text'; getTextFields() is empty; convert_hyperlinks_to_text and convert_hyperlinks_to_addresses return 0 and the text is unchanged.",
@@ -484,9 +484,9 @@
         "LibreOffice/python/vistatype_lp/large_print.py:67 (apply_large_print)"
       ],
       "vba_reference": [
-        "src/vba/LPandBrlMacros.bas:10393 (Lp_Fix_Abbyy_Text_and_Headers)",
-        "src/vba/LPandBrlMacros.bas:7191 (Lp_Fix_Normal_Styles)",
-        "src/vba/LPandBrlMacros.bas:14808 (Lp_TOC_CleanAndFormat_TOC)"
+        "word/src/vba/LPandBrlMacros.bas:10393 (Lp_Fix_Abbyy_Text_and_Headers)",
+        "word/src/vba/LPandBrlMacros.bas:7191 (Lp_Fix_Normal_Styles)",
+        "word/src/vba/LPandBrlMacros.bas:14808 (Lp_TOC_CleanAndFormat_TOC)"
       ],
       "description": "Writer has no style named 'Normal' (Default Paragraph Style / programmatic 'Standard'), no 'TOC 1' (it is 'Contents 1'), and 'Text Body' is 'Text body' (UI 'Body Text'). Consequences: (1) abbyy_style_replacement maps Body text (n)/Other to 'Normal'; setting ParaStyleName='Normal' raises IllegalArgumentException, which fix_abbyy_text_and_headers swallows, so those paragraphs are never fixed; (2) format_toc_page_numbers default toc_style='TOC 1' fails AFTER it already replaced the space with a tab and returned 0 changes, i.e. it mutates text but reports nothing; (3) _LEGACY_UNIFIED_STYLE_NAMES skips TOC 1-5 silently; (4) 'Text Body' is skipped in apply_large_print and set_large_print_styles, so the body-text style keeps its own spacing. Tests use fake styles named 'TOC 1' and 'Normal'.",
       "evidence": "Live style probe: hasByName: 'Default Paragraph Style' True, 'Standard' True, 'Normal' False, 'Text Body' False, 'Text body' True, 'Body Text' True (alias), 'TOC 1' False, 'Contents 1' True. setPropertyValue('ParaStyleName','Normal') -> IllegalArgumentException. format_toc_page_numbers on 'Intro 5' leaves 'Intro\\t5' but returns 0; with toc_style='Contents 1' returns 1.",
@@ -521,7 +521,7 @@
         "LibreOffice/python/vistatype_lp/conversions.py:487 (normalize_paragraph_styles)"
       ],
       "vba_reference": [
-        "src/vba/LPandBrlMacros.bas:7191 (Lp_Fix_Normal_Styles)"
+        "word/src/vba/LPandBrlMacros.bas:7191 (Lp_Fix_Normal_Styles)"
       ],
       "description": "The search descriptor is configured with SearchStyles=True, a non-existent SearchStyleFamily attribute and SearchStyle=<style object> (it expects a style NAME string). The whole block sits in try/except Exception: continue, so it silently does nothing. It also never looks inside tables, and the default-style font/size are set without checking the style exists.",
       "evidence": "Live: two paragraphs styled 'Text body' (alias of 'Body Text'): normalize_paragraph_styles returns {'paragraphs_reassigned': 0} and both keep their style.",
@@ -592,7 +592,7 @@
         "LibreOffice/python/vistatype_lp/conversions.py (LP_STYLE_NAMES)"
       ],
       "vba_reference": [
-        "src/vba/LPandBrlMacros.bas:12356 (Lp_Remove_All_Styles_Except_Lp_Styles)"
+        "word/src/vba/LPandBrlMacros.bas:12356 (Lp_Remove_All_Styles_Except_Lp_Styles)"
       ],
       "description": "(1) getattr(style,'IsUserDefined',False) - IsUserDefined is not a property; XStyle exposes the method isUserDefined(). The check is always False so the function skips every style and returns 0. (2) Once fixed it would be unsafe: LP_STYLE_NAMES omits styles the VBA keep-list protects ('Text Blue','Text Green','Text Orange','Text Red','Text Violet','1 point','List','List 1' and the table styles 'Gray Scale Table','Yellow on Black Screen Table','Yellow on White Paper Table'); _used_style_names only scans top-level paragraphs, so styles used only in tables, headers/footers, frames, TOC levels or as parent/next styles of used styles would be deleted; and _used_style_names(doc) is re-run for every style (O(styles x paragraphs)). (3) It is not a port of Lp_Remove_All_Styles_Except_Lp_Styles, which first reassigns in-use foreign paragraph styles to Normal.",
       "evidence": "Live: an unused custom paragraph style 'Foo Custom' remains after the call (returns 0); style.isUserDefined() is True for it and False for 'Heading 1'; getattr(style,'IsUserDefined','<missing>') -> '<missing>'. Whitelist difference by static comparison with VBA lines 12384-12389.",
@@ -671,7 +671,7 @@
         "LibreOffice/python/vistatype_lp/conversions.py:126 (format_print_page_number_paragraphs)"
       ],
       "vba_reference": [
-        "src/vba/LPandBrlMacros.bas:8062 (Lp_Format_Page_Numbers)"
+        "word/src/vba/LPandBrlMacros.bas:8062 (Lp_Format_Page_Numbers)"
       ],
       "description": "Re-running on an already formatted Print Pg Num paragraph inserts another NBSP and another tab.",
       "evidence": "Live: 'pn23 ' -> '\\xa0\\tpn23 ' after run 1; '\\xa0\\xa0\\t\\tpn23 ' after run 2.",
@@ -706,10 +706,10 @@
         "LibreOffice/python/vistatype_lp/conversions.py:318 (replace_tabs_with_single_space)"
       ],
       "vba_reference": [
-        "src/vba/LPandBrlMacros.bas:6587 (Lp_Fix_Common_File_Errors)",
-        "src/vba/LPandBrlMacros.bas:7037 (Lp_Fix_Hyphen_Errors)",
-        "src/vba/LPandBrlMacros.bas:7124 (Lp_Fix_EnDash_Errors)",
-        "src/vba/LPandBrlMacros.bas:8920 (Lp_Fix_Em_Dash_Space_Errors)"
+        "word/src/vba/LPandBrlMacros.bas:6587 (Lp_Fix_Common_File_Errors)",
+        "word/src/vba/LPandBrlMacros.bas:7037 (Lp_Fix_Hyphen_Errors)",
+        "word/src/vba/LPandBrlMacros.bas:7124 (Lp_Fix_EnDash_Errors)",
+        "word/src/vba/LPandBrlMacros.bas:8920 (Lp_Fix_Em_Dash_Space_Errors)"
       ],
       "description": "The VBA whole-file cleanup does NOT replace tabs globally (Lp_Replace_Tabs_With_Single_Space is a separate user command), and it REMOVES spaces around hyphens, en dashes and em dashes. The Python pipeline replaces every tab with a space (destroying tab-aligned TOC/Print Pg Num layouts such as '\\tpn') and normalize_dash_spacing ADDS spaces around en/em dashes. It never calls the already-written parity adapters normalize_legacy_dashes/normalize_legacy_hyphens (so soft hyphens survive), and it omits steps the VBA runs (see gaps: GAP items for para-space errors, text boxes/frames, italics, white text, strong->bold, ordinals, small caps, hyperlinks, headers/footers).",
       "evidence": "Live: after cleanup_text_artifacts 'Intro\\t5' -> 'Intro 5' and 'a — b' stays 'a — b'. normalize_legacy_dashes works live: 'a — b' -> 'a—b'.",
@@ -744,7 +744,7 @@
         "LibreOffice/python/vistatype_lp/conversions.py:986 (remove_spaces_before_punctuation)"
       ],
       "vba_reference": [
-        "src/vba/LPandBrlMacros.bas:16043 (Sh_Remove_Spaces_Before_Punctuation)"
+        "word/src/vba/LPandBrlMacros.bas:16043 (Sh_Remove_Spaces_Before_Punctuation)"
       ],
       "description": "VBA removes spaces before ? . ! ; : and before closing quotes/brackets ” ` ’ ] }, and spaces AFTER opening “ ` ‘ [ {. Python removes spaces before , . ; : ! ? ) ] } only: it misses spaces after opening quotes/brackets and before closing quotes, and additionally removes before ',' and ')' which VBA never does. (VBA itself has three duplicate ’ rules and strips the space before any ’ including apostrophes.)",
       "evidence": "Live: 'say “ hi ” now' unchanged; '[ x ]' -> '[ x]'; 'a , b' -> 'a, b'; '( x )' -> '( x)'.",
@@ -778,7 +778,7 @@
         "LibreOffice/python/vistatype_lp/conversions.py:49 (clean_toc_text)"
       ],
       "vba_reference": [
-        "src/vba/LPandBrlMacros.bas:14808 (Lp_TOC_CleanAndFormat_TOC)"
+        "word/src/vba/LPandBrlMacros.bas:14808 (Lp_TOC_CleanAndFormat_TOC)"
       ],
       "description": "Lp_TOC_CleanAndFormat_TOC requires a selection ('Select the entire TOC...'), copies it to a temporary document and cleans only that. clean_toc_text uses doc.replaceAll for every rule, so it deletes every '*', ellipsis, middle dot, bullet marker and soft hyphen, turns every en/em dash into '-', replaces all tabs/multiple spaces and strips paragraph-edge spaces across the WHOLE body, headers and tables. Its docstring does not warn about scope.",
       "evidence": "Live: body text 'Body – text *kept*' -> 'Body - text kept' after clean_toc_text(doc).",
@@ -815,7 +815,7 @@
         "LibreOffice/python/vistatype_lp/conversions.py (_TOC_TRAILING_NUMBER)"
       ],
       "vba_reference": [
-        "src/vba/LPandBrlMacros.bas:14488 (Sh_IsValidRomanNumeral)"
+        "word/src/vba/LPandBrlMacros.bas:14488 (Sh_IsValidRomanNumeral)"
       ],
       "description": "The pattern is case-insensitive and accepts any valid Roman numeral up to MMMM, so a TOC line ending in 'Mix', 'Li', 'Mid', 'Civic'-style words is treated as having a page number (and format_toc_page_numbers then tab-splits it). VBA's Sh_IsValidRomanNumeral uses a fixed whitelist instead. (The VBA whitelist itself omits XI-XV and XXVI-XXIX; see legacy_vba_defects.)",
       "evidence": "Live: find_toc_page_number('Chapter Mix') -> (8, 11); 'Summary Li' -> (8, 10).",
@@ -848,7 +848,7 @@
         "LibreOffice/python/vistatype_lp/conversions.py:1958 (convert_writer_lists_to_text)"
       ],
       "vba_reference": [
-        "src/vba/LPandBrlMacros.bas:7871 (Lp_Convert_Auto_List_To_Text)"
+        "word/src/vba/LPandBrlMacros.bas:7871 (Lp_Convert_Auto_List_To_Text)"
       ],
       "description": "The label is prepended by paragraph.setString(label + text). setString replaces all text portions, so bold/italic/color inside the item is lost (only one uniform portion remains). Only top-level paragraphs are covered (BUG-014) and nested/restarted lists, list styles applied via style rather than direct numbering, and 'No Numbering' continuation paragraphs are unverified.",
       "evidence": "Live: item 'one bold word' with 'bold' in CharWeight 150 -> after conversion one portion with CharWeight 100. Basic numbering (1., 2., 3.) converted correctly in simple cases.",
@@ -886,8 +886,8 @@
         "LibreOffice/python/vistatype_lp/conversions.py:1183 (insert_counted_fill_in_line)"
       ],
       "vba_reference": [
-        "src/vba/LPandBrlMacros.bas:10604 (Lp_Type_Counted_Fill_In_Lines)",
-        "src/vba/LPandBrlMacros.bas:10479 (Lp_Type_Fill_In_Line_To_Margin)"
+        "word/src/vba/LPandBrlMacros.bas:10604 (Lp_Type_Counted_Fill_In_Lines)",
+        "word/src/vba/LPandBrlMacros.bas:10479 (Lp_Type_Fill_In_Line_To_Margin)"
       ],
       "description": "VBA types underscores with single UNDERLINE formatting turned on, forces the line not bold, inserts a non-underlined leading space when the previous character is not a space, and 'to margin' keeps typing until the line number changes (extra lines optional). Python inserts a plain run of underscores with no underline, no spacing logic, and a fixed default of 60 characters that wraps at large sizes (60 underscores at 24 pt is wider than a 6.9 in line). Documentation says it 'matches the legacy VistaType output'.",
       "evidence": "Live: insert_fill_in_line(...,5,1) leaves CharUnderline 0 on the inserted underscores. Static: no leading-space or bold handling.",
@@ -990,7 +990,7 @@
         "LibreOffice/python/vistatype_lp/conversions.py:959 (remove_headers_and_footers)"
       ],
       "vba_reference": [
-        "src/vba/LPandBrlMacros.bas:12733 (Lp_RemoveHeadAndFoot)"
+        "word/src/vba/LPandBrlMacros.bas:12733 (Lp_RemoveHeadAndFoot)"
       ],
       "description": "PORT_STATUS.md says disabled content 'remains stored and may reappear'. In LibreOffice 24.2 setting HeaderIsOn=False discards the header text; re-enabling shows an empty header. The function is therefore effectively destructive (matching VBA outcome) while the documentation and 'safety policy' claim otherwise. It also ignores first-page/left-right shared variants and only reports counts of properties toggled.",
       "evidence": "Live: header 'HEADER' -> remove_headers_and_footers -> HeaderIsOn=True -> HeaderText '' .",
@@ -1025,8 +1025,8 @@
         "LibreOffice/python/vistatype_lp/conversions.py:975 (remove_empty_paragraphs)"
       ],
       "vba_reference": [
-        "src/vba/LPandBrlMacros.bas:9673 (Lp_Replace_Multiple_Para_Marks_No_Warning)",
-        "src/vba/LPandBrlMacros.bas:9709 (Lp_IsBlankParaMark)"
+        "word/src/vba/LPandBrlMacros.bas:9673 (Lp_Replace_Multiple_Para_Marks_No_Warning)",
+        "word/src/vba/LPandBrlMacros.bas:9709 (Lp_IsBlankParaMark)"
       ],
       "description": "VBA Lp_Replace_Multiple_Para_Marks_* collapses each run of blank paragraphs to ONE blank paragraph. remove_empty_paragraphs removes all of them, and passing preserve_multiple=True returns 0 without doing anything. The pure collapse_multiple_blank_paragraphs helper has no Writer adapter. The final empty paragraph of the document is never removed.",
       "evidence": "Live: ['a','','','b'] with preserve_multiple=True is unchanged; default removes both blanks.",
@@ -1170,8 +1170,8 @@
         "LibreOffice/python/vistatype_lp/conversions.py:645 (legacy_print_page_border_spec)"
       ],
       "vba_reference": [
-        "src/vba/LPandBrlMacros.bas:14515 (Lp_Normalize_Styles)",
-        "src/vba/LPandBrlMacros.bas:10943 (Lp_Get_Doc_Setup_Params)"
+        "word/src/vba/LPandBrlMacros.bas:14515 (Lp_Normalize_Styles)",
+        "word/src/vba/LPandBrlMacros.bas:10943 (Lp_Get_Doc_Setup_Params)"
       ],
       "description": "The pipeline sets heading sizes as multipliers (1.45/1.25/1.12/1.05/1.0 x base) while the legacy-parity function set_legacy_heading_styles uses base +10/+8/+6/+4/+2 and bold. Character spacing, list indents, unified style sizes and the box/Print Pg Num border specs exist but are never applied by the pipeline (the border specs are pure dicts with no UNO setter). apply_large_print also only edits three headings and only the page style under the view cursor.",
       "evidence": "Live (line-spacing patched): run_large_print_conversion returns styles_updated=8 and applies multipliers; legacy functions are separate calls.",
@@ -1210,8 +1210,8 @@
         "LibreOffice/python/vistatype_lp/conversions.py:400 (remove_hyperlink_formatting)"
       ],
       "vba_reference": [
-        "src/vba/LPandBrlMacros.bas:13327 (Sh_Remove_Hyperlinks)",
-        "src/vba/LPandBrlMacros.bas:8744 (Lp_Kill_The_Hyperlinks)"
+        "word/src/vba/LPandBrlMacros.bas:13327 (Sh_Remove_Hyperlinks)",
+        "word/src/vba/LPandBrlMacros.bas:8744 (Lp_Kill_The_Hyperlinks)"
       ],
       "description": "Sh_Remove_Hyperlinks/Lp_Kill_The_Hyperlinks remove the hyperlink objects themselves and the blue underline. Python only changes the 'Internet Link' and 'Visited Internet Link' character styles (underline none, automatic color); links stay active, and directly formatted blue/underline runs are untouched.",
       "evidence": "Live: after the call HyperLinkURL on the linked run is still 'https://example.org/x'.",

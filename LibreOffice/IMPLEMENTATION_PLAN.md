@@ -101,7 +101,7 @@ Before implementing each family, create a feature specification containing:
 - Test cases, including edge cases and undo/recovery behavior.
 - Any behavior that cannot be reproduced exactly, with an explicit compatibility note.
 
-The existing source-of-truth areas to inspect include `src/vba/`, `src/forms/`, `src/ribbon/`, `reference/forms-code/`, the root README, and the existing development documentation. Treat the reference material as read-only during this phase.
+The existing source-of-truth areas to inspect include `word/src/vba/`, `word/src/forms/`, `word/src/ribbon/`, `reference/forms-code/`, the root README, and the existing development documentation. Treat the reference material as read-only during this phase.
 
 ## 5. Proposed architecture
 

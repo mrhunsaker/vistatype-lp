@@ -10,7 +10,11 @@ The conversion library is under active development. A Python function existing i
 
 ## Start here
 
-- [Installation and development](getting-started.md)
+- [User guide](user-guide.md) ([ODT](VistaType-Users-Guide.odt))
+- [Installation](getting-started.md)
+- [Toolbar extension](toolbar.md)
+- [Macro reference](macros.md)
+- [Developer guide](developer.md)
 - [Conversion API reference](api/conversions.md)
 - [Large-print layout API](api/large-print.md)
 - [Table conversion audit](guides/table-conversions.md)

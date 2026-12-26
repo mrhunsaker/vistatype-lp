@@ -8,6 +8,234 @@ field must point at the entry below that records the fix.
 Rules for entries: say what changed, why, how it was verified, and what is still unverified.
 Work happens on branch `feature/libreoffice-port`; only files under `LibreOffice/` are edited.
 
+## 2026-12-26 — Apache OpenOffice build
+
+### Added
+- `OpenOffice/`: builds an extension for Apache OpenOffice 4.1 by translating these sources to Python 2.7.
+  Experimental.
+
+### Changed
+- Shared code now checks for features OpenOffice lacks (`BorderLine2`, `TableBorder2`, `GutterMargin`,
+  `VertOrient`) and builds message boxes in a way both accept.
+
+### Fixed
+- `__init__.py` built `__all__` while iterating the live namespace, which fails on Python 2.
+
+### Verified / unverified
+- Translated code compiles under Python 2.7.15 and passes 81 office-free tests there; it passes the live suite
+  on LibreOffice 24.2 under Python 3. Never run inside Apache OpenOffice.
+
+## 2026-12-26 — Build folder, command reference and documentation
+
+### Changed
+- The extension is built into `built-extension/` (was `dist/`).
+- New root and LibreOffice READMEs describing the port's relation to the Word original.
+
+### Added
+- `docs/command_reference.py` generates `docs/macros.md` and the user guide's command reference; a test fails
+  if a command is undocumented or the files are out of date.
+- `docs/building.md` and `docs/installing.md`; getting started and toolbar pages rewritten.
+
+## 2026-12-26 — Repository layout: Word sources moved to `word/`
+
+### Changed
+- The original Word/VBA project (sources, template, `.dotm`, installer, tools, Makefile and its documents) is
+  now in `word/`. Run its `make` commands from there. `LICENSE` stays at the repository root and the Makefile
+  copies it from `../LICENSE`. References to VBA sources now start with `word/`.
+
+### Verified / unverified
+- `make ribbon` and `make qat` give the same output from `word/`. The Windows build (`make build`,
+  `make installer`) was not run.
+
+## 2026-12-25 — Prepare Document (one step)
+
+### Added
+- `PrepareDocument18pt` to `PrepareDocument42pt` (Convert dialog): auto-tag page numbers, full conversion,
+  picture descriptions, repeating table header rows and field refresh. Page size and margins are not changed.
+- Extension version 0.8.0.
+
+### Verified / unverified
+- Live test on LibreOffice 24.2.7. Not run on 26.8 or Windows.
+
+## 2026-12-25 — Minimum text size
+
+### Fixed
+- Captions, Illustration, Drawing, Figure, Table, Text, Comment, Footnote, Endnote, Preformatted Text, low
+  heading levels and other styles stayed small, and several italic. Conversion and `SetLargePrintStyles` now
+  raise every paragraph style to at least the chosen size and make it upright. Tables use the full size.
+- Conversion also clears hand-applied sizes in footnotes, endnotes, frames, headers and footers.
+- Extension version 0.7.2.
+
+### Verified / unverified
+- New live test on LibreOffice 24.2.7. Not run on 26.8 or Windows.
+
+## 2026-12-25 — Page tags inside a paragraph
+
+### Fixed
+- A `$pg 12` inside a paragraph turned the rest of the paragraph into the page number. The text before the
+  tag and after the number now go to their own paragraphs, also in table cells. The page number is the first
+  word after `$pg`.
+- Extension version 0.7.1.
+
+### Verified / unverified
+- New live test on LibreOffice 24.2.7. Not run on 26.8 or Windows. Documents already saved with a wrongly
+  marked paragraph are not repaired; convert a fresh copy of the source.
+
+## 2026-12-25 — Page sizes and page number bars
+
+### Fixed
+- The `pn` in page number bars was visible: the Word color value was read with red and blue swapped. It now
+  matches the bar (RGB F4A3D4). Bars made earlier are repaired by running the command or a conversion again.
+
+### Added
+- `page_layout.py`: letter layouts with 1, 0.75 and 0.5 inch margins, single-sided or mirrored with a binding
+  margin; iPad mini, 11-inch, Pro 11 and 13, Air 13 and the older Word tablet sizes in both orientations.
+  The choice is saved in the document and kept by later conversions.
+- Extension version 0.7.0.
+
+### Changed
+- A conversion now formats every `$pg` line as a full-width page number bar.
+- The three page number formatting commands now do the same thing.
+
+### Verified / unverified
+- Bound letter and iPad mini output inspected as PDF renderings on LibreOffice 24.2.7. iPad sizes come from
+  third-party spec listings, not from Apple, and were not tried on devices. Not run on 26.8 or Windows.
+
+## 2026-12-25 — VistaType colors, banded tables and captions
+
+### Added
+- `palette.py`: heading, box, highlight and text colors from `LargePrintTemplate.dotx`; applied by every
+  conversion. Box, Para, Words and Text styles are created when missing.
+- Tables are banded yellow and white by conversion. Commands for gray, yellow-on-black and no color.
+- Caption styles get a yellow background, upright text at the conversion size. `Prodnote` is red on yellow.
+  The yellow backgrounds are a port choice; the Word template does not have them.
+- `ParagraphMarkAsCaption` and `GraphicsShowDescriptions`.
+- Bundled `LargePrintTemplate.ott` (`templates/build_template.py`), used when the person has none.
+- Extension version 0.6.0.
+
+### Changed
+- `PageBlack` and `PageWhite` use the banded schemes instead of solid cell colors.
+
+### Fixed
+- The manual test document leaked small caps into all following paragraphs, and the picture now carries a
+  description.
+
+### Verified / unverified
+- Converted and black-page output was inspected as PDF renderings on LibreOffice 24.2.7. Not run on 26.8 or
+  Windows.
+
+## 2026-12-25 — Sizes from 18 to 42 pt
+
+### Added
+- `ApplyLargePrint`, `SetLargePrintStyles` and `SetSelectedText` for every even size from 18 to 42 pt, in
+  the Macros menu and the toolbar dialogs. `RunLargePrintConversion18pt` and `24pt` remain as before.
+- Extension version 0.5.0; user guide and macro reference updated.
+
+### Verified / unverified
+- A live test converts a one-line document at every size on LibreOffice 24.2.7. Page layout at the larger
+  sizes has not been checked by eye. Not run on 26.8 or Windows.
+
+## 2026-12-25 — Atkinson Hyperlegible Next and documentation
+
+### Changed
+- Conversions, style setup and template conversion now use Atkinson Hyperlegible Next (was Liberation Sans,
+  or Tahoma for template conversion). All paragraph styles except Preformatted get it; hand-applied fonts in
+  body text and tables are cleared, symbol fonts excepted. A message appears when the font is not installed.
+- Extension version 0.4.0.
+
+### Added
+- `docs/user-guide.md`, `docs/VistaType-Users-Guide.odt` and `docs/build_user_guide.py`.
+- `docs/developer.md`; other documentation pages updated.
+
+### Verified / unverified
+- Tests run on LibreOffice 24.2.7. Guide pages were proofed as rendered images. Not run on 26.8 or Windows.
+- Documented, not fixed: `TocFormatPageNumbers` changes any paragraph ending in a number, and
+  `ParagraphFixSpacing` has no visible effect.
+
+## 2026-12-24 — Toolbar extension
+
+### Added
+- `extension/`: a LibreOffice extension with a Writer toolbar of seven bright pink icons, each opening a
+  dialog of related macros. `extension/build_extension.py` builds `dist/vistatype-lp.oxt`.
+- `docs/toolbar.md` and `tests/test_extension.py`.
+
+### Verified / unverified
+- On LibreOffice 24.2.7 under a virtual X display: the extension installs, the toolbar shows, the text
+  cleanup dialog opens and Run cleans the test document. The other six buttons were not clicked.
+  Not run on 26.8 or Windows.
+
+## 2026-12-24 — Menu entries for the rest of the port
+
+### Added
+- 97 more entries in `macros.py` (cleanup, links, paragraph, styles, page, graphics, contents,
+  reference page numbers, fill-in lines, lists, tables, template and checks), listed in `docs/macros.md`.
+- Report entries and `InspectLargePrintSettings` now show their result in a message box.
+
+### Verified / unverified
+- A live test runs every entry on the test document with LibreOffice 24.2.7. It checks that each runs or
+  raises its expected message, not that the result is correct. Not run on 26.8 or Windows.
+- Known limit: `ListsToText` refuses documents with bulleted items.
+
+## 2026-12-24 — Manual macro test document
+
+### Added
+- `tests/fixtures/macro-test.odt`, built by `tests/fixtures/make_test_document.py`, and the checklist
+  `docs/manual-test.md`.
+
+### Verified / unverified
+- All 13 menu macros were run on the document with LibreOffice 24.2.7; `SetSelectedText18pt` raised its
+  expected "select text first" error. Not opened or checked by eye, and not run on 26.8 or Windows.
+
+## 2026-12-24 — Conversion now changes text with hand-applied sizes
+
+### Fixed
+- `ApplyLargePrint*` and `RunLargePrintConversion*` changed styles only, so text with a directly applied
+  font size (common in imported `.docx` files) did not change and the macro appeared to do nothing. The
+  conversion now clears direct font sizes in body text and table cells; other formatting is kept. Frames,
+  headers, footers and footnotes are not covered.
+
+### Verified / unverified
+- New live test, run on LibreOffice 24.2.7. Not run on 26.8 or Windows.
+
+## 2026-12-24 — Internal functions no longer listed as macros
+
+### Fixed
+- Tools > Macros offered every function in every module. Running one, such as `apply_large_print` in
+  `large_print.py`, failed with "attempted relative import with no known parent package". The internal
+  modules now set `g_exportedScripts = ()`; only `macros.py` offers macros.
+- `docs/getting-started.md` gives install commands, the required folder name (`vistatype_lp`) and this error.
+
+### Verified / unverified
+- New `tests/test_macro_listing.py` reads the modules the way LibreOffice 24.2's script provider does.
+  The macro dialog itself has not been checked by eye, and this has not been run on 26.8 or Windows.
+
+## 2026-12-24 — Default paragraph style on LibreOffice 26.8
+
+### Fixed
+- LibreOffice 26.8 raises `NoSuchElementException` for `getByName("Default Paragraph Style")`, which is the
+  UI name; the API name is `Standard` (24.2 accepts both). `inspect_document` (and so the
+  `InspectLargePrintSettings` macro) used the UI name directly, and `set_legacy_style_character_spacing`
+  would silently skip the default style. Both now go through `resolve_paragraph_style`, which tries
+  `Standard` first.
+- `test_full_pipeline` and the macro test look up `Standard`.
+
+### Verified / unverified
+- New `tests/test_style_names.py` uses a style family that rejects the UI name. Full suite verified on
+  Linux with LibreOffice 24.2.7 and 26.8 (135 tests, none skipped). Not yet run on Windows.
+
+## 2026-12-24 — Test discovery and macro-test detection
+
+### Fixed
+- `test_conversions.py` and `test_large_print.py` failed to import `vistatype_lp` unless `PYTHONPATH=python`
+  was set. Both now add `python/` to the import path, as the live tests already did.
+- `test_live_macros.py` was skipped on official LibreOffice builds (for example `/opt/libreoffice26.8`)
+  because it looked for `pythonscript.py` only in fixed folders. It now also looks beside `soffice`.
+- `README.md`, `docs/testing.md` and `docs/getting-started.md` show the simpler test command.
+
+### Verified / unverified
+- Verified on Linux with LibreOffice 24.2.7 and 26.8 (26.8 run 2026-12-24: 135 tests pass, none skipped).
+  Not yet run on Windows.
+
 ## 2026-12-22 — Finish pass: macros, borders, CI proposal, plan references
 
 Commit `70bbd43`. 130 tests pass (new: `tests/test_live_macros.py`), 29/29 audit checks, ruff clean, docs build clean.

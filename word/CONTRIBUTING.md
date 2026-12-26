@@ -8,7 +8,7 @@ Please read this first — the project has an **unusual build model** (the code 
 only Microsoft Word can compile), so the workflow isn't the typical "clone and run."
 
 - **License:** by contributing you agree your contribution is licensed under the project's
-  [GNU GPL v3.0](LICENSE) (inbound = outbound). Don't submit code you can't license this way.
+  [GNU GPL v3.0](../LICENSE) (inbound = outbound). Don't submit code you can't license this way.
 - **Architecture & workflow:** [`DEVELOPMENT.md`](DEVELOPMENT.md) is the detailed guide.
   [`CLAUDE.md`](CLAUDE.md) is the architecture overview. This file is the short version.
 

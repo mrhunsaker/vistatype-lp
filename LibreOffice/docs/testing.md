@@ -1,14 +1,26 @@
 # Testing and validation
 
+## Manual test
+
+See [manual-test.md](manual-test.md) for a test document and a checklist for every menu macro.
+
+## Fonts
+
+Live tests check the font name set on styles and text. Appearance needs the font installed.
+
 ## Unit tests
 
-Run the test suite from `LibreOffice/`:
+Run the test suite from `LibreOffice/` (from the repository root, use `-s LibreOffice/tests`). No `PYTHONPATH` setting is needed; each test module adds `python/` itself:
 
 ```bash
-PYTHONPATH=python python -m unittest discover -s tests -v
+python3 -m unittest discover -s tests -v
 ```
 
 Pure helpers should cover deterministic transformation rules, invalid inputs, boundary cases, and preservation of non-target text. Mocked adapters should cover call order, preflight checks, and rollback attempts.
+
+## Style names
+
+Use API (programmatic) style names in code and tests: the default paragraph style is `Standard`, not the UI name `Default Paragraph Style`, which LibreOffice 26.8 rejects. Resolve Word names with `resolve_paragraph_style`.
 
 ## Live UNO integration tests
 
@@ -43,8 +55,11 @@ At the 2026-12-21 audit 0 of 28 checks passed while all 104 unit tests passed; a
 ## Test files
 
 - `test_conversions.py`, `test_large_print.py`: mock-based unit tests (no LibreOffice needed).
+- `test_extension.py`: checks that each macro is in one toolbar dialog and that the package is complete.
+- `test_macro_listing.py`: checks that only `macros.py` offers scripts in Tools > Macros.
+- `test_style_names.py`: checks that default-style lookups work when only API names are accepted.
 - `test_live.py`, `test_live_ports.py`: live tests against a headless LibreOffice (skipped without `soffice`/`uno`).
-- `test_live_macros.py`: runs the macros through the real Python script provider in a throw-away profile (needs `libreoffice-script-provider-python`).
+- `test_live_macros.py`: runs the macros through the real Python script provider in a throw-away profile (needs the Python script provider: `libreoffice-script-provider-python` on Debian/Ubuntu; official LibreOffice builds under `/opt` are found beside the `soffice` on `PATH`).
 - `ci/libreoffice-live-tests.yml`: proposed GitHub Actions job; copy it to `.github/workflows/` to enable it.
 
 ## Status vocabulary

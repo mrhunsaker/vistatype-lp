@@ -8,15 +8,26 @@ Uses a throw-away user profile, installs the package into its
 Tools > Macros would. Skipped when the script provider is not installed.
 """
 import os
+import re
 import shutil
 import subprocess
 import tempfile
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PROVIDER = os.path.exists("/usr/lib/libreoffice/program/pythonscript.py") or any(
-    os.path.exists(os.path.join(base, "program", "pythonscript.py"))
-    for base in ("/opt/libreoffice", "C:/Program Files/LibreOffice") if base)
+
+
+def _has_script_provider():
+    """Look beside the soffice on PATH too (e.g. /opt/libreoffice26.8/program)."""
+    soffice = shutil.which("soffice")
+    folders = ["/usr/lib/libreoffice/program", "/opt/libreoffice/program",
+               "C:/Program Files/LibreOffice/program"]
+    if soffice:
+        folders.append(os.path.dirname(os.path.realpath(soffice)))
+    return any(os.path.exists(os.path.join(folder, "pythonscript.py")) for folder in folders)
+
+
+PROVIDER = _has_script_provider()
 try:
     import uno
     HAVE = shutil.which("soffice") is not None and PROVIDER
@@ -82,7 +93,7 @@ class MacroLoadingTests(unittest.TestCase):
             self.assertIn("default_font_size", str(info))
             self.run_macro(doc, "ApplyLargePrint18pt")
             default = doc.getStyleFamilies().getByName("ParagraphStyles").getByName(
-                "Default Paragraph Style")
+                "Standard")
             self.assertEqual(default.CharHeight, 18.0)
             self.assertEqual(doc.getText().getString(), "hello world")
             # Styles were changed, and Writer drops its undo history when that happens.
@@ -101,6 +112,33 @@ class MacroLoadingTests(unittest.TestCase):
             self.assertEqual(doc.getText().getString(), "a  b")
         finally:
             doc.close(True)
+
+    def test_every_menu_entry_runs(self):
+        """Each entry runs on the manual test document, or fails for a known reason."""
+        with open(os.path.join(HERE, "..", "python", "vistatype_lp", "macros.py"),
+                  encoding="utf-8") as handle:
+            names = re.findall(r"\w+", handle.read().split("g_exportedScripts = (")[1])
+        expected = {  # macro: text of the error it should raise on this document
+            **{"SetSelectedText%dpt" % size: "Select text" for size in range(18, 43, 2)},
+            "TocCleanText": "Select the entire table of contents",
+            "ListsToText": "rendered list label",  # bulleted items have no label text
+        }
+        url = uno.systemPathToFileUrl(os.path.join(HERE, "fixtures", "macro-test.odt"))
+        for name in names:
+            with self.subTest(macro=name):
+                doc = self.desktop.loadComponentFromURL(url, "_blank", 0, ())
+                try:
+                    doc.getCurrentController().getFrame().activate()
+                    if name.startswith("Table"):
+                        cell = doc.getTextTables().getByIndex(0).getCellByName("B2")
+                        doc.getCurrentController().getViewCursor().gotoRange(cell.getStart(), False)
+                    if name in expected:
+                        with self.assertRaisesRegex(Exception, expected[name]):
+                            self.run_macro(doc, name)
+                    else:
+                        self.run_macro(doc, name)
+                finally:
+                    doc.close(True)
 
 
 if __name__ == "__main__":

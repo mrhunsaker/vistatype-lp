@@ -36,10 +36,17 @@ nav:
       - Conversion functions: api/conversions.md
       - Ported legacy routines: api/legacy-ports.md
       - Large-print layout: api/large-print.md
+  - User guide: user-guide.md
+  - Developer guide: developer.md
+  - Building: building.md
+  - Installing: installing.md
+  - Toolbar extension: toolbar.md
+  - Macro reference: macros.md
   - Guides:
       - Table conversions: guides/table-conversions.md
   - Development:
       - Architecture: architecture.md
       - Testing: testing.md
+      - Manual test: manual-test.md
       - Port status: port-status.md
       - Parity audit: parity-audit.md

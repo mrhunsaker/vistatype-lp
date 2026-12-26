@@ -19,10 +19,17 @@ from __future__ import annotations
 import re
 from typing import Any, Iterable, Iterator
 
+# Not a macro file: an empty tuple keeps these functions out of Tools > Macros. Run macros.py.
+g_exportedScripts = ()
+
 PARAGRAPH_BREAK = 0  # com.sun.star.text.ControlCharacter.PARAGRAPH_BREAK
 LINE_BREAK = 1  # com.sun.star.text.ControlCharacter.LINE_BREAK
 
-DEFAULT_PARAGRAPH_STYLE = "Default Paragraph Style"
+# Programmatic (API) name. "Default Paragraph Style" is only the name shown in the
+# UI: LibreOffice 24.2 also accepts it in getByName, 26.8 does not.
+DEFAULT_PARAGRAPH_STYLE = "Standard"
+# Font applied by every large-print conversion. It must be installed on the computer.
+LARGE_PRINT_FONT = "Atkinson Hyperlegible Next"
 
 
 def pt_to_hmm(points: float) -> int:
@@ -51,7 +58,7 @@ def resolve_paragraph_style(doc: Any, name: str) -> str | None:
     candidates = [name]
     key = name.strip().lower()
     if key in ("normal", "default", "standard", "default paragraph style"):
-        candidates += [DEFAULT_PARAGRAPH_STYLE, "Standard"]
+        candidates = [DEFAULT_PARAGRAPH_STYLE, name, "Default Paragraph Style"]
     elif key in ("text body", "body text"):
         candidates += ["Text body", "Body Text"]
     else:
@@ -217,3 +224,39 @@ def cursor_after_table(doc: Any, table: Any) -> Any:
     """Cursor at the start of the paragraph following ``table``."""
     paragraph = paragraph_after_table(doc, table)
     return doc.getText().createTextCursorByRange(paragraph.getStart())
+
+
+# --- Differences between LibreOffice and Apache OpenOffice -----------------
+
+def border_line(color: int = 0x000000, width: int = 0, none: bool = False) -> Any:
+    """A border line. OpenOffice lacks BorderLine2, so fall back to BorderLine."""
+    import uno
+
+    try:
+        line = uno.createUnoStruct("com.sun.star.table.BorderLine2")
+        line.LineWidth = width
+        line.LineStyle = 32767 if none else 0  # NONE or SOLID
+    except Exception:
+        line = uno.createUnoStruct("com.sun.star.table.BorderLine")
+    line.Color, line.OuterLineWidth, line.InnerLineWidth, line.LineDistance = color, width, 0, 0
+    return line
+
+
+def line_width(line: Any) -> int:
+    return getattr(line, "LineWidth", line.OuterLineWidth)
+
+
+def table_border_name(table: Any) -> str:
+    return "TableBorder2" if hasattr(table, "TableBorder2") else "TableBorder"
+
+
+def has_property(target: Any, name: str) -> bool:
+    return bool(target.getPropertySetInfo().hasPropertyByName(name))
+
+
+def show_message_box(window: Any, title: str, text: str) -> None:
+    """An information box with an OK button."""
+    import uno
+
+    kind = uno.Enum("com.sun.star.awt.MessageBoxType", "INFOBOX")
+    window.getToolkit().createMessageBox(window, kind, 1, title, text[:3000]).execute()

@@ -7,7 +7,7 @@ This page records the first audit that ran the port against a **real LibreOffice
 
 ## How the audit was done
 
-- Static read of `python/vistatype_lp` and the tests; comparison with the VBA routines in `src/vba/LPandBrlMacros.bas` (135 `Lp_` and `Sh_` routines classified).
+- Static read of `python/vistatype_lp` and the tests; comparison with the VBA routines in `word/src/vba/LPandBrlMacros.bas` (135 `Lp_` and `Sh_` routines classified).
 - Live execution of each function against hidden Writer documents through UNO (LibreOffice 24.2.7, Python 3.12, headless).
 - `ruff`/`pyflakes` and a `zensical build` of this site.
 

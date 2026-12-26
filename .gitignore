@@ -6,10 +6,13 @@ dist/
 build/
 
 # Linux read-only mirror produced by `make read` (redundant with src/).
-reference/vba-src/
+word/reference/vba-src/
 
 # Editor / OS noise.
 *~
 ~$*
 .DS_Store
 .vscode/
+
+# Built extensions (regenerate with build_extension.py).
+*/built-extension/*.oxt

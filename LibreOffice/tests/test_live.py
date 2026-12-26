@@ -16,6 +16,11 @@ import sys
 import tempfile
 import unittest
 
+try:
+    import uno
+except ImportError:
+    uno = None
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "python"))
 
@@ -327,6 +332,202 @@ class LiveWriterTests(unittest.TestCase):
         self.assertNotEqual(r["characters_inserted"], 61, "layout was not measured")
 
     # pipeline -----------------------------------------------------------
+    def test_conversion_overrides_direct_font_sizes(self):
+        doc = P.new_doc()
+        try:
+            text = doc.getText()
+            cursor = text.createTextCursor()
+            cursor.setPropertyValue("CharHeight", 11.0)
+            cursor.setPropertyValue("CharWeight", 150.0)
+            text.insertString(cursor, "imported body text", False)
+            table = doc.createInstance("com.sun.star.text.TextTable")
+            table.initialize(1, 1)
+            text.insertTextContent(text.getEnd(), table, False)
+            cell = table.getCellByName("A1")
+            cell.setString("cell text")
+            cell.createTextCursorByRange(cell).setPropertyValue("CharHeight", 9.0)
+
+            C.run_large_print_conversion(doc, base_font_size=24)
+
+            first = text.createEnumeration().nextElement()
+            run = first.createEnumeration().nextElement()
+            self.assertEqual(run.CharHeight, 24.0)
+            self.assertEqual(run.CharWeight, 150.0)
+            cell = doc.getTextTables().getByIndex(0).getCellByName("A1")
+            self.assertEqual(cell.createEnumeration().nextElement().CharHeight, 24.0)
+        finally:
+            doc.close(True)
+
+    def test_conversion_applies_large_print_font(self):
+        doc = P.new_doc()
+        try:
+            text = doc.getText()
+            cursor = text.createTextCursor()
+            cursor.setPropertyValue("CharFontName", "Courier New")
+            text.insertString(cursor, "imported ", False)
+            cursor.setPropertyValue("CharFontName", "OpenSymbol")
+            text.insertString(cursor, "symbol", False)
+
+            C.run_large_print_conversion(doc, base_font_size=18)
+
+            portions = text.createEnumeration().nextElement().createEnumeration()
+            fonts = []
+            while portions.hasMoreElements():
+                fonts.append(portions.nextElement().CharFontName)
+            self.assertEqual(fonts, ["Atkinson Hyperlegible Next", "OpenSymbol"])
+            styles = doc.StyleFamilies.getByName("ParagraphStyles")
+            self.assertEqual(styles.getByName("Heading 1").CharFontName, "Atkinson Hyperlegible Next")
+            self.assertNotEqual(styles.getByName("Preformatted Text").CharFontName,
+                                "Atkinson Hyperlegible Next")
+        finally:
+            doc.close(True)
+
+    def test_conversion_at_every_offered_size(self):
+        for size in range(18, 43, 2):
+            with self.subTest(size=size):
+                doc = P.new_doc()
+                try:
+                    doc.getText().setString("body")
+                    C.run_large_print_conversion(doc, base_font_size=size)
+                    first = doc.getText().createEnumeration().nextElement()
+                    self.assertEqual(first.createEnumeration().nextElement().CharHeight, float(size))
+                finally:
+                    doc.close(True)
+
+    def test_conversion_applies_vistatype_colors_and_banding(self):
+        doc = P.new_doc()
+        try:
+            table = doc.createInstance("com.sun.star.text.TextTable")
+            table.initialize(3, 1)
+            doc.getText().insertTextContent(doc.getText().getEnd(), table, False)
+            C.run_large_print_conversion(doc, base_font_size=18)
+            styles = doc.StyleFamilies.getByName("ParagraphStyles")
+            self.assertEqual(styles.getByName("Heading 2").CharColor, 0x9C7052)
+            for name in ("Caption", "Illustration", "Prodnote", "Para Yellow"):
+                self.assertEqual(styles.getByName(name).ParaBackColor, 0xFFFF5B, name)
+            self.assertEqual(styles.getByName("Box Blue").TopBorder.Color, 0x4A5DFF)
+            colors = [table.getCellByName("A%d" % row).BackColor for row in (1, 2, 3)]
+            self.assertEqual(colors, [0xFFFF5B, 0xFFFF5B, 0xFFFFFF])
+            from vistatype_lp import palette
+            palette.band_all_tables(doc, "black")
+            self.assertEqual(table.TableBorder2.TopLine.Color, 0xFFFFFF)
+            self.assertGreater(table.TableBorder2.TopLine.LineWidth, 0)
+        finally:
+            doc.close(True)
+
+    def test_picture_descriptions_are_shown_once(self):
+        from vistatype_lp import palette
+        path = os.path.join(os.path.dirname(__file__), "fixtures", "macro-test.odt")
+        doc = P.Ctx.desktop.loadComponentFromURL(uno.systemPathToFileUrl(os.path.abspath(path)), "_blank", 0, ())
+        try:
+            doc.getGraphicObjects().getByIndex(0).Description = "A blue rectangle"
+            self.assertEqual(palette.show_image_descriptions(doc), 1)
+            self.assertEqual(palette.show_image_descriptions(doc), 0)
+            self.assertIn("Image description: A blue rectangle", doc.getText().getString())
+        finally:
+            doc.close(True)
+
+    def test_page_number_bars_hide_pn_and_span_the_margins(self):
+        from vistatype_lp import page_layout
+        doc = P.new_doc()
+        try:
+            doc.getText().setString("$pg 12\rbody\r\u00a0pn 7\tpn 7\u00a0")
+            paragraphs = list(C.iter_paragraphs(doc))
+            paragraphs[2].ParaStyleName = "Heading 1"
+            C.run_large_print_conversion(doc, base_font_size=18)
+            bar = next(iter(C.iter_paragraphs(doc)))
+            self.assertEqual(bar.getString(), "12\tpn12")
+            self.assertEqual(bar.ParaStyleName, "Print Pg Num")
+            cursor = doc.getText().createTextCursorByRange(bar.getStart())
+            cursor.goRight(3, False)
+            cursor.goRight(2, True)
+            self.assertEqual((cursor.getString(), cursor.CharColor), ("pn", 0xF4A3D4))
+            page = doc.StyleFamilies.getByName("PageStyles").getByName("Standard")
+            style = doc.StyleFamilies.getByName("ParagraphStyles").getByName("Print Pg Num")
+            self.assertAlmostEqual(style.ParaTabStops[0].Position, page_layout.text_width_hmm(page), delta=2)
+            self.assertEqual(page_layout.page_label("pn 7\tpn 7", True), "7")
+            self.assertEqual(page_layout.format_page_number_bars(doc), 1)  # repeatable
+            self.assertEqual(next(iter(C.iter_paragraphs(doc))).getString(), "12\tpn12")
+        finally:
+            doc.close(True)
+
+    def test_every_page_layout_and_conversion_keeps_it(self):
+        from vistatype_lp import page_layout
+        doc = P.new_doc()
+        try:
+            page = doc.StyleFamilies.getByName("PageStyles").getByName("Standard")
+            for key, spec in page_layout.layouts().items():
+                with self.subTest(layout=key):
+                    page_layout.apply_page_layout(doc, key)
+                    self.assertAlmostEqual(page.Width, spec["width"] * 2540, delta=2)
+                    self.assertAlmostEqual(page.Height, spec["height"] * 2540, delta=2)
+                    self.assertAlmostEqual(page.GutterMargin, spec["binding"] * 2540, delta=2)
+                    self.assertEqual(page.PageStyleLayout.value, "MIRRORED" if spec["binding"] else "ALL")
+            page_layout.apply_page_layout(doc, "Letter1InchBound")
+            C.run_large_print_conversion(doc, base_font_size=18)
+            self.assertAlmostEqual(page.LeftMargin, 2540, delta=2)
+            self.assertAlmostEqual(page.GutterMargin, 1270, delta=2)
+        finally:
+            doc.close(True)
+
+    def test_page_tag_inside_a_sentence_takes_only_its_number(self):
+        from vistatype_lp import page_layout
+        doc = P.new_doc()
+        try:
+            doc.getText().setString("before the tag $pg 12 after the tag\r$pg iv\rx $pg 3 y $pg 4 z")
+            page_layout.format_page_number_bars(doc)
+            self.assertEqual([p.getString() for p in C.iter_paragraphs(doc)],
+                             ["before the tag", "12\tpn12", "after the tag", "iv\tpniv",
+                              "x", "3\tpn3", "y", "4\tpn4", "z"])
+            styles = [p.ParaStyleName for p in C.iter_paragraphs(doc)]
+            self.assertEqual([s == "Print Pg Num" for s in styles],
+                             [False, True, False, True, False, True, False, True, False])
+        finally:
+            doc.close(True)
+
+    def test_no_style_stays_small_or_italic(self):
+        for apply in (C.run_large_print_conversion, C.set_large_print_styles):
+            with self.subTest(apply=apply.__name__):
+                doc = P.new_doc()
+                try:
+                    text = doc.getText()
+                    text.setString("body")
+                    note = doc.createInstance("com.sun.star.text.Footnote")
+                    text.insertTextContent(text.getEnd(), note, False)
+                    note.setString("note")
+                    note.createTextCursorByRange(note).setPropertyValue("CharHeight", 8.0)
+                    apply(doc, base_font_size=24)
+                    styles = doc.StyleFamilies.getByName("ParagraphStyles")
+                    small = [n for n in styles.getElementNames() if n != "Horizontal Line" and (
+                        styles.getByName(n).CharHeight < 24 or styles.getByName(n).CharPosture.value != "NONE")]
+                    self.assertEqual(small, [])
+                    if apply is C.run_large_print_conversion:
+                        self.assertEqual(note.createEnumeration().nextElement().CharHeight, 24.0)
+                finally:
+                    doc.close(True)
+
+    def test_prepare_document_does_everything_but_the_page(self):
+        from vistatype_lp import prepare
+        doc = P.new_doc()
+        try:
+            page = doc.StyleFamilies.getByName("PageStyles").getByName("Standard")
+            page.LeftMargin = 3000
+            before = (page.Width, page.Height, page.LeftMargin, page.RightMargin)
+            doc.getText().setString("12\rchapter text")
+            table = doc.createInstance("com.sun.star.text.TextTable")
+            table.initialize(3, 2)
+            doc.getText().insertTextContent(doc.getText().getEnd(), table, False)
+
+            result = prepare.prepare_document(doc, 24)
+
+            self.assertEqual((page.Width, page.Height, page.LeftMargin, page.RightMargin), before)
+            self.assertEqual(result["page_numbers_tagged"], 1)
+            self.assertEqual(next(iter(C.iter_paragraphs(doc))).getString(), "12\tpn12")
+            self.assertEqual(table.getCellByName("A1").BackColor, 0xFFFF5B)
+            self.assertTrue(table.RepeatHeadline)
+        finally:
+            doc.close(True)
+
     def test_full_pipeline(self):
         P.fill(self.doc, ["Title", "Body  text - here", "x"])
         P.body(self.doc)[0].setPropertyValue("ParaStyleName", "Heading 1")
@@ -334,7 +535,7 @@ class LiveWriterTests(unittest.TestCase):
         self.add_graphic("AT_PARAGRAPH")
         result = C.run_large_print_conversion(self.doc, 18, paragraph_spacing_pt=6)
         styles = self.doc.getStyleFamilies().getByName("ParagraphStyles")
-        default = styles.getByName("Default Paragraph Style")
+        default = styles.getByName("Standard")
         self.assertEqual(default.CharHeight, 18)
         self.assertEqual(default.ParaLineSpacing.Mode, 0)
         self.assertEqual(default.ParaLineSpacing.Height, 120)

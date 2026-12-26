@@ -4,7 +4,7 @@ The implementation lives in `python/vistatype_lp/large_print.py`.
 
 | Function | Purpose |
 |---|---|
-| `apply_large_print(doc, ...)` | Apply large-print page/layout settings to a Writer document. |
+| `apply_large_print(doc, ...)` | Apply large-print page/layout settings. Default font: Atkinson Hyperlegible Next. |
 | `set_large_print_styles(doc, ...)` | Create or update the large-print paragraph and character styles. |
 | `set_selected_text_size(selection, size)` | Set the selected text size. |
 | `inspect_document(doc)` | Return a document inspection summary. |

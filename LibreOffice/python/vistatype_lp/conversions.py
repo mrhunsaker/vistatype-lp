@@ -13,11 +13,17 @@ from __future__ import annotations
 import re
 from typing import Any, Iterable, Sequence
 
+from .palette import apply_palette_styles, band_all_tables
+from .writer_util import border_line, line_width, table_border_name
 from .writer_util import (
+    LARGE_PRINT_FONT,
     LINE_BREAK, PARAGRAPH_BREAK, body_paragraphs, canonical_style_name,
     cursor_after_table, insert_paragraphs, iter_paragraphs, paragraph_after_table,
     pt_to_hmm, resolve_paragraph_style, selected_paragraphs, uno_constant,
 )
+
+# Not a macro file: an empty tuple keeps these functions out of Tools > Macros. Run macros.py.
+g_exportedScripts = ()
 
 
 # Mirrors the keep-list in Lp_Remove_All_Styles_Except_Lp_Styles (VBA).
@@ -649,7 +655,7 @@ def fix_paragraph_space_errors(doc: Any) -> dict[str, int]:
 
 
 def normalize_paragraph_styles(doc: Any, base_font_size: float = 18,
-                               font_name: str = "Liberation Sans") -> dict[str, int]:
+                               font_name: str = LARGE_PRINT_FONT) -> dict[str, int]:
     """Normalize common imported body styles to Writer's default paragraph style.
 
     Only paragraph styles with the listed legacy names are reassigned, in
@@ -759,7 +765,7 @@ def _used_style_names(doc: Any) -> set[str]:
 
 
 def set_large_print_styles(doc: Any, base_font_size: float = 18,
-                           font_name: str = "Liberation Sans",
+                           font_name: str = LARGE_PRINT_FONT,
                            line_spacing_percent: int = 120,
                            paragraph_spacing_pt: float | None = None) -> dict[str, int]:
     """Set core paragraph and heading styles for a large-print document."""
@@ -788,6 +794,8 @@ def set_large_print_styles(doc: Any, base_font_size: float = 18,
             style.CharFontName = font_name
             style.CharHeight = min(72, round(float(base_font_size) * factor, 1))
             changed += 1
+    apply_large_print_font(doc, font_name, reset_direct=False)
+    enforce_large_print_size(doc, base_font_size)
     return {"styles_updated": changed}
 
 
@@ -839,22 +847,11 @@ def legacy_print_page_border_spec(base_font_size: float) -> dict[str, Any]:
 
 
 def _border_line(width: int, color: int = 0x000000) -> Any:
-    import uno
-    line = uno.createUnoStruct("com.sun.star.table.BorderLine2")
-    line.LineStyle = 0  # SOLID
-    line.LineWidth = width
-    line.OuterLineWidth = width
-    line.InnerLineWidth = 0
-    line.LineDistance = 0
-    line.Color = color
-    return line
+    return border_line(color, width)
 
 
 def _no_border() -> Any:
-    import uno
-    line = uno.createUnoStruct("com.sun.star.table.BorderLine2")
-    line.LineStyle = 32767  # NONE
-    return line
+    return border_line(none=True)
 
 
 _BOX_STYLE_NAMES = ("Box Black", "Box Blue", "Box Orange", "Box Red", "Box Violet", "Box White")
@@ -879,7 +876,7 @@ def set_legacy_style_borders(doc: Any, base_font_size: float) -> dict[str, int]:
         for side in box["sides"]:
             try:
                 existing = style.getPropertyValue(side + "Border")
-                color = existing.Color if existing.LineWidth else 0x000000
+                color = existing.Color if line_width(existing) else 0x000000
             except Exception:
                 color = 0x000000
             style.setPropertyValue(side + "Border", _border_line(box["line_width_hmm"], color))
@@ -910,16 +907,16 @@ def set_table_border_weights(doc: Any, base_font_size: float = 18) -> int:
     for name in list(tables.getElementNames()):
         table = tables.getByName(name)
         try:
-            borders = table.TableBorder2
+            prop = table_border_name(table)
+            borders = getattr(table, prop)
             for side in ("TopLine", "BottomLine", "LeftLine", "RightLine",
                          "HorizontalLine", "VerticalLine"):
                 setattr(borders, side, _border_line(width))
             for flag in ("IsTopLineValid", "IsBottomLineValid", "IsLeftLineValid",
                          "IsRightLineValid", "IsHorizontalLineValid", "IsVerticalLineValid"):
                 setattr(borders, flag, True)
-            table.TableBorder2 = borders
-            check = table.TableBorder2
-            if check.TopLine.LineWidth == width and check.TopLine.LineStyle == 0:
+            setattr(table, prop, borders)
+            if line_width(getattr(table, prop).TopLine) == width:
                 changed += 1
         except Exception:
             continue
@@ -1464,16 +1461,126 @@ def cleanup_text_artifacts(doc: Any, spaced_dashes: bool = False,
 _LEGACY_TIERS = {float(size) for size in range(14, 43, 2)}
 
 
+def reset_direct_font_sizes(text: Any) -> int:
+    """Drop hand-applied font sizes so paragraphs and table cells follow their style.
+
+    Imported documents often set the size on the text itself, which overrides the
+    style. Bold, italic, font and other direct formatting are kept. Text in
+    frames, headers, footers and footnotes is not touched.
+    """
+    count = 0
+    elements = text.createEnumeration()
+    while elements.hasMoreElements():
+        element = elements.nextElement()
+        if element.supportsService("com.sun.star.text.TextTable"):
+            for cell_name in element.getCellNames():
+                count += reset_direct_font_sizes(element.getCellByName(cell_name))
+            continue
+        cursor = element.getText().createTextCursorByRange(element)
+        cursor.setPropertyToDefault("CharHeight")
+        count += 1
+    return count
+
+
+_SYMBOL_FONTS = ("symbol", "wingding", "webding", "dingbat", "opensymbol", "math", "emoji")
+
+
+def apply_large_print_font(doc: Any, font_name: str = LARGE_PRINT_FONT,
+                           reset_direct: bool = True) -> dict[str, int]:
+    """Give every paragraph style the large-print font.
+
+    "Preformatted" styles keep their fixed-width font. With ``reset_direct``,
+    hand-applied fonts in body text and table cells are cleared too, except on
+    symbol fonts, whose characters would otherwise change.
+    """
+    styles = doc.getStyleFamilies().getByName("ParagraphStyles")
+    changed = 0
+    for name in styles.getElementNames():
+        if not name.startswith("Preformatted"):
+            styles.getByName(name).setPropertyValue("CharFontName", font_name)
+            changed += 1
+    reset = _reset_direct_fonts(doc.getText()) if reset_direct else 0
+    return {"styles_updated": changed, "direct_fonts_reset": reset}
+
+
+def _reset_direct_fonts(text: Any) -> int:
+    count = 0
+    elements = text.createEnumeration()
+    while elements.hasMoreElements():
+        element = elements.nextElement()
+        if element.supportsService("com.sun.star.text.TextTable"):
+            for cell_name in element.getCellNames():
+                count += _reset_direct_fonts(element.getCellByName(cell_name))
+            continue
+        if element.getPropertyValue("ParaStyleName").startswith("Preformatted"):
+            continue
+        portions = element.createEnumeration()
+        runs = []
+        while portions.hasMoreElements():
+            portion = portions.nextElement()
+            if portion.getPropertyValue("TextPortionType") == "Text":
+                runs.append(portion)
+        symbols = [run for run in runs if any(
+            key in run.getPropertyValue("CharFontName").lower() for key in _SYMBOL_FONTS)]
+        # Without symbols, reset the whole paragraph (also clears paragraph-level fonts).
+        targets = [run for run in runs if run not in symbols] if symbols else [element]
+        for target in targets:
+            element.getText().createTextCursorByRange(target).setPropertyToDefault("CharFontName")
+        count += 1
+    return count
+
+
+def enforce_large_print_size(doc: Any, size: float) -> int:
+    """No paragraph style may be smaller than ``size`` or italic.
+
+    Covers captions, footnotes, endnotes, comments, preformatted text, low
+    heading levels and so on. Larger styles keep their size. "Horizontal Line"
+    is a spacer rather than text and is left alone.
+    """
+    import uno
+
+    upright = uno.Enum("com.sun.star.awt.FontSlant", "NONE")
+    styles = doc.getStyleFamilies().getByName("ParagraphStyles")
+    changed = 0
+    for name in styles.getElementNames():
+        if name == "Horizontal Line":
+            continue
+        style = styles.getByName(name)
+        if style.getPropertyValue("CharHeight") < size or style.getPropertyValue("CharPosture") != upright:
+            style.setPropertyValue("CharHeight", max(float(size), style.getPropertyValue("CharHeight")))
+            style.setPropertyValue("CharPosture", upright)
+            changed += 1
+    return changed
+
+
+def reset_direct_sizes_outside_body(doc: Any) -> int:
+    """Drop hand-applied sizes in footnotes, endnotes, frames, headers and footers."""
+    texts = []
+    for notes in (doc.getFootnotes(), doc.getEndnotes()):
+        texts += [notes.getByIndex(index) for index in range(notes.getCount())]
+    frames = doc.getTextFrames()
+    texts += [frames.getByName(name) for name in frames.getElementNames()]
+    pages = doc.getStyleFamilies().getByName("PageStyles")
+    for name in pages.getElementNames():
+        page = pages.getByName(name)
+        for part in ("Header", "Footer"):
+            if (name == "Standard" or page.isInUse()) and page.getPropertyValue(part + "IsOn"):
+                texts.append(page.getPropertyValue(part + "Text"))
+    return sum(reset_direct_font_sizes(text) for text in texts)
+
+
 def run_large_print_conversion(doc: Any, base_font_size: float = 18,
                                page_preset: str = "letter",
-                               font_name: str = "Liberation Sans",
+                               font_name: str = LARGE_PRINT_FONT,
                                line_spacing_percent: int = 120,
                                paragraph_spacing_pt: float | None = None,
                                clean_text: bool = True,
                                resize_graphics: bool = True,
                                inline_graphics: bool = False,
                                adjust_table_borders: bool = True,
-                               legacy_styles: bool = True) -> dict[str, Any]:
+                               legacy_styles: bool = True,
+                               colors: bool = True,
+                               page_numbers: bool = True) -> dict[str, Any]:
     """Apply the supported large-print conversion pipeline.
 
     The pipeline does not delete headers/footers, convert tables, flatten lists,
@@ -1490,6 +1597,8 @@ def run_large_print_conversion(doc: Any, base_font_size: float = 18,
         paragraph_spacing_pt=paragraph_spacing_pt)}
     result["styles"] = set_large_print_styles(doc, base_font_size, font_name,
                                                line_spacing_percent, paragraph_spacing_pt)
+    if colors:  # before the legacy borders, which keep each style's color
+        result["colors"] = apply_palette_styles(doc, base_font_size)
     if legacy_styles and float(base_font_size) in _LEGACY_TIERS:
         result["legacy_styles"] = {
             "unified_sizes": set_legacy_unified_style_font_sizes(doc, base_font_size),
@@ -1498,14 +1607,27 @@ def run_large_print_conversion(doc: Any, base_font_size: float = 18,
             "list_indents": set_legacy_list_paragraph_indents(doc, base_font_size),
             "borders": set_legacy_style_borders(doc, base_font_size),
         }
+    result["direct_sizes_reset"] = reset_direct_font_sizes(doc.getText()) \
+        + reset_direct_sizes_outside_body(doc)
     if clean_text:
         result["cleanup"] = cleanup_text_artifacts(doc)
+    result["font"] = apply_large_print_font(doc, font_name)
     if adjust_table_borders:
         result["tables_bordered"] = set_table_border_weights(doc, base_font_size)
+    if colors:
+        result["tables_banded"] = band_all_tables(doc, "yellow")
     if resize_graphics:
         result["graphics_resized"] = resize_images_to_page(doc)
     if inline_graphics:
         result["graphics_inlined"] = set_images_inline(doc)
+    result["styles_enlarged"] = enforce_large_print_size(doc, base_font_size)
+    from .page_layout import apply_page_layout, format_page_number_bars, stored_layout
+
+    layout = stored_layout(doc)
+    if layout:  # keep the page size the person chose
+        result["page_layout"] = apply_page_layout(doc, layout)
+    if page_numbers:
+        result["page_number_bars"] = format_page_number_bars(doc)
     return result
 
 
@@ -2335,8 +2457,9 @@ def set_legacy_style_character_spacing(doc: Any, base_font_size: Any) -> dict[st
     spacing = legacy_character_spacing_hmm(base_font_size)
     styles = doc.getStyleFamilies().getByName("ParagraphStyles")
     targets = []
-    for name in ("Default Paragraph Style", "List Paragraph"):
-        if not styles.hasByName(name):
+    for word_name in ("Normal", "List Paragraph"):
+        name = resolve_paragraph_style(doc, word_name)
+        if name is None:
             continue
         style = styles.getByName(name)
         try:

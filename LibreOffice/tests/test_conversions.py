@@ -1,5 +1,9 @@
 """Unit tests for conversion helpers that do not require a live UNO runtime."""
+import os
+import sys
 import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "python"))
 
 from vistatype_lp.conversions import (
     fill_empty_table_cells,

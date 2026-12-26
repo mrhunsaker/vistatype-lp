@@ -14,10 +14,16 @@ from __future__ import annotations
 import re
 from typing import Any, Iterable
 
+from .palette import band_all_tables
+from .writer_util import line_width, table_border_name
 from .writer_util import (
+    LARGE_PRINT_FONT,
     PARAGRAPH_BREAK, body_paragraphs, iter_paragraphs, resolve_paragraph_style,
     selected_paragraphs, uno_constant,
 )
+
+# Not a macro file: an empty tuple keeps these functions out of Tools > Macros. Run macros.py.
+g_exportedScripts = ()
 
 RED = 0xFF0000
 BLACK = 0x000000
@@ -143,22 +149,44 @@ def color_dollar_pg_red(doc: Any) -> int:
     return count
 
 
+_GAP = " \t\u00a0"
+# "$pg", an optional "pn", then the page number (one word such as 12, iv or A-3)
+_PAGE_TAG = re.compile(r"\$pg[ \t\u00a0]*(?:pn[ \t\u00a0]*)?(?!\$pg)[^\s\u00a0]+")
+
+
 def start_pg_tags_on_own_paragraph(doc: Any) -> int:
     """Port of Sh_Para_Before_Dollar.
 
-    Every ``$pg`` tag begins its own paragraph and blank paragraphs directly
-    before it are removed (the macro inserts a paragraph mark before each tag
+    Every ``$pg`` tag and its page number get a paragraph of their own: text
+    before the tag and text after the number move to separate paragraphs. The
+    page number is the first word after ``$pg``. Blank paragraphs directly
+    before a tag are removed (the macro inserts a paragraph mark before each tag
     and then collapses two or more marks to one).
     """
     changed = 0
     text = doc.getText()
-    for paragraph in list(body_paragraphs(doc)):
+    for paragraph in reversed(list(iter_paragraphs(doc))):  # table cells too
         value = paragraph.getString()
-        positions = [m.start() for m in re.finditer(re.escape("$pg"), value) if m.start() > 0]
-        for index in reversed(positions):  # right to left keeps earlier offsets valid
-            cursor = text.createTextCursorByRange(paragraph.getStart())
-            cursor.goRight(index, False)
-            text.insertControlCharacter(cursor, PARAGRAPH_BREAK, False)
+        breaks = set()
+        for match in _PAGE_TAG.finditer(value):
+            if match.start() > 0:
+                breaks.add(match.start())
+            if value[match.end():].strip():
+                breaks.add(match.end())
+        owner = paragraph.getText()
+        # A fixed anchor: after a split the paragraph object means the second half.
+        origin = owner.createTextCursorByRange(paragraph.getStart())
+        for index in sorted(breaks, reverse=True):  # right to left keeps earlier offsets valid
+            first, last = index, index  # drop the spaces around the new break
+            while first > 0 and value[first - 1] in _GAP:
+                first -= 1
+            while last < len(value) and value[last] in _GAP:
+                last += 1
+            cursor = owner.createTextCursorByRange(origin)
+            cursor.goRight(first, False)
+            cursor.goRight(last - first, True)
+            cursor.setString("")
+            owner.insertControlCharacter(cursor, PARAGRAPH_BREAK, False)
             changed += 1
     elements = []
     enumeration = text.createEnumeration()
@@ -536,16 +564,7 @@ def set_page_to_black(doc: Any) -> dict[str, int]:
     pages = _page_color(doc, BLACK)
     swapped = _swap_styles(doc, {"Box Black": "Box White", "Para Black": "Para Black Inverted",
                                  "Words Black": "Words Black Inverted"})
-    tables = doc.getTextTables()
-    for name in tables.getElementNames():
-        table = tables.getByName(name)
-        _set(table, "BackColor", BLACK)
-        _set(table, "BackTransparent", False)
-        for cell_name in table.getCellNames():
-            cell = table.getCellByName(cell_name)
-            _set(cell, "BackColor", BLACK)
-            for paragraph in iter_cell_paragraphs(cell):
-                _set(paragraph, "CharColor", YELLOW)
+    band_all_tables(doc, "black")
     return {"page_styles": pages, "styles_swapped": swapped}
 
 
@@ -554,15 +573,7 @@ def set_page_to_white(doc: Any) -> dict[str, int]:
     pages = _page_color(doc, WHITE)
     swapped = _swap_styles(doc, {"Box White": "Box Black", "Para Black Inverted": "Para Black",
                                  "Words Black Inverted": "Words Black"})
-    tables = doc.getTextTables()
-    for name in tables.getElementNames():
-        table = tables.getByName(name)
-        _set(table, "BackColor", WHITE)
-        for cell_name in table.getCellNames():
-            cell = table.getCellByName(cell_name)
-            _set(cell, "BackColor", WHITE)
-            for paragraph in iter_cell_paragraphs(cell):
-                _set(paragraph, "CharColor", -1)
+    band_all_tables(doc, "yellow")
     return {"page_styles": pages, "styles_swapped": swapped}
 
 
@@ -916,14 +927,15 @@ def set_table_border_weight(table: Any, base_font_size: float = 18) -> bool:
     from .conversions import _border_line, table_border_width_hmm
 
     width = table_border_width_hmm(base_font_size)
-    borders = table.TableBorder2
+    prop = table_border_name(table)
+    borders = getattr(table, prop)
     for side in ("TopLine", "BottomLine", "LeftLine", "RightLine", "HorizontalLine", "VerticalLine"):
         setattr(borders, side, _border_line(width))
     for flag in ("IsTopLineValid", "IsBottomLineValid", "IsLeftLineValid", "IsRightLineValid",
                  "IsHorizontalLineValid", "IsVerticalLineValid"):
         setattr(borders, flag, True)
-    table.TableBorder2 = borders
-    return table.TableBorder2.TopLine.LineWidth == width
+    setattr(table, prop, borders)
+    return line_width(getattr(table, prop).TopLine) == width
 
 
 def set_selected_table_border_weight(doc: Any, base_font_size: float = 18) -> bool:
@@ -1030,12 +1042,12 @@ def table_row_column_header_setup(table: Any, rotated_columns_only: bool = False
     makes headers bold: column 1 is automatic-color (and bold) when both
     headers exist, row 1 takes the color.
     """
-    changed = 0
+    changed = [0]  # a list, so the helper below can count (Python 2 has no nonlocal)
     doc_cells = [table.getCellByName(n) for n in table.getCellNames()]
     if rotated_columns_only:
         for cell in doc_cells:
             for paragraph in _cell_paragraphs(cell):
-                changed += _set(paragraph, "ParaStyleName", "List 2")
+                changed[0] += _set(paragraph, "ParaStyleName", "List 2")
         for cell in _first_column_cells(table):
             for paragraph in _cell_paragraphs(cell):
                 _set(paragraph, "ParaStyleName", "List")
@@ -1046,7 +1058,6 @@ def table_row_column_header_setup(table: Any, rotated_columns_only: bool = False
     rgb = _HEADER_COLORS.get(color or "", -1)
 
     def style_cells(cells: list[Any], value: int) -> None:
-        nonlocal changed
         for cell in cells:
             for paragraph in _cell_paragraphs(cell):
                 cursor = paragraph.getText().createTextCursorByRange(paragraph.getStart())
@@ -1054,7 +1065,7 @@ def table_row_column_header_setup(table: Any, rotated_columns_only: bool = False
                 _set(cursor, "CharColor", value)
                 if bold:
                     _set(cursor, "CharWeight", 150.0)
-                changed += 1
+                changed[0] += 1
 
     if rotated_both:
         style_cells(_first_column_cells(table), -1)
@@ -1063,7 +1074,7 @@ def table_row_column_header_setup(table: Any, rotated_columns_only: bool = False
         style_cells(_first_column_cells(table), rgb)
     else:
         style_cells(_first_row_cells(table), rgb)
-    return {"paragraphs_styled": changed}
+    return {"paragraphs_styled": changed[0]}
 
 
 def style_in_cell_paragraph_and_image(doc: Any, table: Any) -> int:
@@ -1339,7 +1350,7 @@ def convert_rc_table_to_list(doc: Any, table: Any, delimiter: str = " ",
 
 
 # --------------------------------------------- template attach workflow --
-def default_lp_template_url() -> str:
+def user_lp_template_url() -> str:
     """Where Word looks for ``LargePrintTemplate.dotx``: the user's template folder.
 
     Writer's equivalent is ``LargePrintTemplate.ott`` in the user template
@@ -1353,7 +1364,19 @@ def default_lp_template_url() -> str:
     return writable.rstrip("/") + "/LargePrintTemplate.ott"
 
 
-def set_document_font(doc: Any, font_name: str = "Tahoma", size: float | None = None) -> int:
+def default_lp_template_url() -> str:
+    """The person's own template when they saved one, else the one shipped with the port."""
+    import os
+    import uno
+
+    url = user_lp_template_url()
+    if os.path.exists(uno.fileUrlToSystemPath(url)):
+        return url
+    return uno.systemPathToFileUrl(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                                "LargePrintTemplate.ott"))
+
+
+def set_document_font(doc: Any, font_name: str = LARGE_PRINT_FONT, size: float | None = None) -> int:
     """Set the whole document's font (the "Converting document font to Tahoma" step).
 
     The name is applied directly to all text. The size is applied to everything
@@ -1437,7 +1460,7 @@ def refresh_document(doc: Any) -> dict[str, int]:
 
 def attach_template_and_convert(doc: Any, template_url: str | None = None,
                                 base_font_size: float = 18, already_lp: bool = False,
-                                font_name: str = "Tahoma", **page: Any) -> dict[str, Any]:
+                                font_name: str = LARGE_PRINT_FONT, **page: Any) -> dict[str, Any]:
     """Port of Lp_Attach_The_Template: the whole template-attach conversion workflow.
 
     In the macro's order: (unless ``already_lp``) fix common file errors; load
@@ -1467,6 +1490,7 @@ def attach_template_and_convert(doc: Any, template_url: str | None = None,
     attach_lp_template(doc, url)
     steps["styles_removed"] = C.remove_unused_custom_styles(doc)
     steps["font"] = set_document_font(doc, font_name, base_font_size)
+    C.apply_large_print_font(doc, font_name, reset_direct=False)
     steps["page"] = apply_page_setup(doc, **page)
     if not already_lp:
         steps["table_borders"] = C.set_table_border_weights(doc, base_font_size)

@@ -85,10 +85,10 @@ class LivePortTests(unittest.TestCase):
     def test_pg_tags(self):
         P.fill(self.doc, ["text $pg5 more", "", "$pg6"])
         self.assertGreaterEqual(LP.start_pg_tags_on_own_paragraph(self.doc), 2)
-        self.assertEqual(P.para_texts(self.doc), ["text ", "$pg5 more", "$pg6"])
+        self.assertEqual(P.para_texts(self.doc), ["text", "$pg5", "more", "$pg6"])
         self.assertEqual(LP.color_dollar_pg_red(self.doc), 2)
         self.assertEqual(self.doc.getText().createTextCursorByRange(
-            P.body(self.doc)[2].getStart()).CharColor, 0xFF0000)
+            P.body(self.doc)[3].getStart()).CharColor, 0xFF0000)
         self.assertEqual(LP.start_pg_tags_on_own_paragraph(self.doc), 0)
 
     def test_italics_to_dashed_underline(self):
@@ -184,7 +184,7 @@ class LivePortTests(unittest.TestCase):
         paragraph = P.body(self.doc)[1]
         cursor = self.doc.getText().createTextCursorByRange(paragraph.getStart())
         cursor.goRight(2, True)
-        self.assertEqual((cursor.CharFontName, cursor.CharHeight), ("Tahoma", 18.0))
+        self.assertEqual((cursor.CharFontName, cursor.CharHeight), ("Atkinson Hyperlegible Next", 18.0))
         self.assertEqual(styles.getByName("Heading 1").CharHeight, 28)  # legacy tier kept
         page = self.doc.getStyleFamilies().getByName("PageStyles").getByName("Standard")
         self.assertTrue(page.IsLandscape)
