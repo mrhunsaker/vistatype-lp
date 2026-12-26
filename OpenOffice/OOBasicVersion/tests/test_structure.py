@@ -72,6 +72,20 @@ class BasicPortStructureTests(unittest.TestCase):
                           "PageTablet11Landscape", "SetSelectedText42pt"):
             self.assertRegex(commands, r"Public Sub " + procedure + r"\(\)")
 
+    def test_preparation_pipeline_is_wired_for_all_font_tiers(self):
+        commands = (BASIC / "Basic/VistaTypeCommands.bas").read_text(encoding="utf-8")
+        legacy = (BASIC / "Basic/VistaTypeLegacy.bas").read_text(encoding="utf-8")
+        palette = (BASIC / "Basic/VistaTypePalette.bas").read_text(encoding="utf-8")
+        for size in range(18, 43, 2):
+            self.assertRegex(commands, r"Public Sub PrepareDocument" + str(size) + r"pt\\(\\)")
+        self.assertIn("VT_PrepareDocument", legacy)
+        self.assertIn("VT_ApplyLargePrintAcrossStories", legacy)
+        self.assertIn("VT_ApplyLargePrintStyles", palette)
+        self.assertIn("Page dimensions and margins: preserved", legacy)
+        self.assertIn("VT_ShowImageDescriptions", legacy)
+        self.assertIn("VT_BandAllTables(doc, \"yellow\")", legacy)
+        self.assertIn("VT_RefreshDocument(doc)", legacy)
+
     def test_builder_reuses_original_libreoffice_icon_assets(self):
         builder = (BASIC / "build_extension.py").read_text(encoding="utf-8")
         self.assertIn('REPO / "LibreOffice" / "extension" / "icons"', builder)
