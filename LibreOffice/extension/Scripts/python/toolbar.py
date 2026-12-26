@@ -6,6 +6,7 @@ import re
 import traceback
 
 from vistatype_lp import macros
+from vistatype_lp.writer_util import show_message_box
 
 PREFIX = "VistaType: "
 
@@ -47,7 +48,7 @@ def _service(name):
 
 def _message(title, text):
     window = XSCRIPTCONTEXT.getDocument().getCurrentController().getFrame().getContainerWindow()  # noqa: F821
-    window.getToolkit().createMessageBox(window, 1, 1, PREFIX + title, text[:3000]).execute()
+    show_message_box(window, PREFIX + title, text)
 
 
 def build_dialog(group):

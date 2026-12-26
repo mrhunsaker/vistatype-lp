@@ -8,6 +8,23 @@ field must point at the entry below that records the fix.
 Rules for entries: say what changed, why, how it was verified, and what is still unverified.
 Work happens on branch `feature/libreoffice-port`; only files under `LibreOffice/` are edited.
 
+## 2026-12-26 — Apache OpenOffice build
+
+### Added
+- `OpenOffice/`: builds an extension for Apache OpenOffice 4.1 by translating these sources to Python 2.7.
+  Experimental.
+
+### Changed
+- Shared code now checks for features OpenOffice lacks (`BorderLine2`, `TableBorder2`, `GutterMargin`,
+  `VertOrient`) and builds message boxes in a way both accept.
+
+### Fixed
+- `__init__.py` built `__all__` while iterating the live namespace, which fails on Python 2.
+
+### Verified / unverified
+- Translated code compiles under Python 2.7.15 and passes 81 office-free tests there; it passes the live suite
+  on LibreOffice 24.2 under Python 3. Never run inside Apache OpenOffice.
+
 ## 2026-12-26 — Build folder, command reference and documentation
 
 ### Changed

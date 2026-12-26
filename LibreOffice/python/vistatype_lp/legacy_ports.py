@@ -15,6 +15,7 @@ import re
 from typing import Any, Iterable
 
 from .palette import band_all_tables
+from .writer_util import line_width, table_border_name
 from .writer_util import (
     LARGE_PRINT_FONT,
     PARAGRAPH_BREAK, body_paragraphs, iter_paragraphs, resolve_paragraph_style,
@@ -926,14 +927,15 @@ def set_table_border_weight(table: Any, base_font_size: float = 18) -> bool:
     from .conversions import _border_line, table_border_width_hmm
 
     width = table_border_width_hmm(base_font_size)
-    borders = table.TableBorder2
+    prop = table_border_name(table)
+    borders = getattr(table, prop)
     for side in ("TopLine", "BottomLine", "LeftLine", "RightLine", "HorizontalLine", "VerticalLine"):
         setattr(borders, side, _border_line(width))
     for flag in ("IsTopLineValid", "IsBottomLineValid", "IsLeftLineValid", "IsRightLineValid",
                  "IsHorizontalLineValid", "IsVerticalLineValid"):
         setattr(borders, flag, True)
-    table.TableBorder2 = borders
-    return table.TableBorder2.TopLine.LineWidth == width
+    setattr(table, prop, borders)
+    return line_width(getattr(table, prop).TopLine) == width
 
 
 def set_selected_table_border_weight(doc: Any, base_font_size: float = 18) -> bool:
@@ -1040,12 +1042,12 @@ def table_row_column_header_setup(table: Any, rotated_columns_only: bool = False
     makes headers bold: column 1 is automatic-color (and bold) when both
     headers exist, row 1 takes the color.
     """
-    changed = 0
+    changed = [0]  # a list, so the helper below can count (Python 2 has no nonlocal)
     doc_cells = [table.getCellByName(n) for n in table.getCellNames()]
     if rotated_columns_only:
         for cell in doc_cells:
             for paragraph in _cell_paragraphs(cell):
-                changed += _set(paragraph, "ParaStyleName", "List 2")
+                changed[0] += _set(paragraph, "ParaStyleName", "List 2")
         for cell in _first_column_cells(table):
             for paragraph in _cell_paragraphs(cell):
                 _set(paragraph, "ParaStyleName", "List")
@@ -1056,7 +1058,6 @@ def table_row_column_header_setup(table: Any, rotated_columns_only: bool = False
     rgb = _HEADER_COLORS.get(color or "", -1)
 
     def style_cells(cells: list[Any], value: int) -> None:
-        nonlocal changed
         for cell in cells:
             for paragraph in _cell_paragraphs(cell):
                 cursor = paragraph.getText().createTextCursorByRange(paragraph.getStart())
@@ -1064,7 +1065,7 @@ def table_row_column_header_setup(table: Any, rotated_columns_only: bool = False
                 _set(cursor, "CharColor", value)
                 if bold:
                     _set(cursor, "CharWeight", 150.0)
-                changed += 1
+                changed[0] += 1
 
     if rotated_both:
         style_cells(_first_column_cells(table), -1)
@@ -1073,7 +1074,7 @@ def table_row_column_header_setup(table: Any, rotated_columns_only: bool = False
         style_cells(_first_column_cells(table), rgb)
     else:
         style_cells(_first_row_cells(table), rgb)
-    return {"paragraphs_styled": changed}
+    return {"paragraphs_styled": changed[0]}
 
 
 def style_in_cell_paragraph_and_image(doc: Any, table: Any) -> int:

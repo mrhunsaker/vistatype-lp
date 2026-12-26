@@ -9,6 +9,7 @@ LibreOffice-port choice; the Word template does not have them.
 """
 from typing import Any
 
+from .writer_util import border_line, has_property, table_border_name
 from .writer_util import LARGE_PRINT_FONT, resolve_paragraph_style, walk_text
 
 # Not a macro file: an empty tuple keeps these functions out of Tools > Macros. Run macros.py.
@@ -39,11 +40,7 @@ TABLE_SCHEMES = {
 
 
 def _line(color: int, width: int = 79) -> Any:
-    import uno
-
-    line = uno.createUnoStruct("com.sun.star.table.BorderLine2")
-    line.Color, line.LineWidth, line.OuterLineWidth, line.LineStyle = color, width, width, 0
-    return line
+    return border_line(color, width)
 
 
 def _style(doc: Any, family: str, name: str, kind: str) -> Any:
@@ -138,7 +135,8 @@ def band_table(table: Any, scheme: str = "yellow") -> int:
             header, odd, even = TABLE_SCHEMES[scheme]
             color, ink = header if row == 1 else (odd if row % 2 == 0 else even)
         cell.setPropertyValue("BackColor", color)
-        cell.setPropertyValue("VertOrient", 2)  # centered
+        if has_property(cell, "VertOrient"):
+            cell.setPropertyValue("VertOrient", 2)  # centered
         for paragraph in walk_text(cell):
             cursor = paragraph.getText().createTextCursorByRange(paragraph)
             if ink is not None:
@@ -153,13 +151,14 @@ def band_table(table: Any, scheme: str = "yellow") -> int:
 
 def _color_borders(table: Any, color: int) -> None:
     """Recolor the table's lines, keeping their widths."""
-    borders = table.TableBorder2
+    prop = table_border_name(table)
+    borders = getattr(table, prop)
     for side in ("TopLine", "BottomLine", "LeftLine", "RightLine", "HorizontalLine", "VerticalLine"):
         line = getattr(borders, side)
         line.Color = color
         setattr(borders, side, line)
         setattr(borders, "Is%sValid" % side, True)
-    table.TableBorder2 = borders
+    setattr(table, prop, borders)
 
 
 def band_all_tables(doc: Any, scheme: str = "yellow") -> int:

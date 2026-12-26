@@ -108,4 +108,4 @@ from .conversions import (
 # Not a macro file: an empty tuple keeps these functions out of Tools > Macros. Run macros.py.
 g_exportedScripts = ()
 
-__all__ = [name for name in globals() if not name.startswith("_")]
+__all__ = [name for name in list(globals()) if not name.startswith("_")]

@@ -397,6 +397,10 @@ Commands are listed by the toolbar dialog that holds them. Paragraph commands ac
 
 <!-- commands:end -->
 
+# Apache OpenOffice
+
+An experimental build for Apache OpenOffice 4.1 is in the OpenOffice folder of the source code. It has the same commands but has not been tried inside Apache OpenOffice. See its README before using it.
+
 # Problems and answers
 
 **Some text did not get larger.** Run the conversion again. If it is inside a drawing shape or an embedded object, resize it by hand.

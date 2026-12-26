@@ -168,7 +168,7 @@ def SetSelectedText18pt(*args):
 # --- Helpers for the commands below ---------------------------------------
 
 from vistatype_lp import conversions as C, legacy_ports as L, large_print as P  # noqa: E402
-from vistatype_lp.writer_util import LARGE_PRINT_FONT  # noqa: E402
+from vistatype_lp.writer_util import LARGE_PRINT_FONT, show_message_box  # noqa: E402
 from vistatype_lp import page_layout, palette, prepare  # noqa: E402
 
 
@@ -205,8 +205,7 @@ def _show(doc, title, value):
         message = str(value)
     message = message or "Nothing found."
     window = doc.getCurrentController().getFrame().getContainerWindow()
-    # 1 = INFOBOX, 1 = OK button
-    window.getToolkit().createMessageBox(window, 1, 1, title, message[:3000]).execute()
+    show_message_box(window, title, message)
     return message
 
 

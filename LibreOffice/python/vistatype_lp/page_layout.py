@@ -12,6 +12,7 @@ import re
 from typing import Any
 
 from .palette import apply_palette_styles
+from .writer_util import has_property
 from .writer_util import iter_paragraphs, resolve_paragraph_style
 
 # Not a macro file: an empty tuple keeps these functions out of Tools > Macros. Run macros.py.
@@ -56,7 +57,8 @@ def _hmm(inches: float) -> int:
 
 
 def text_width_hmm(page: Any) -> int:
-    return int(page.Width - page.LeftMargin - page.RightMargin - page.GutterMargin)
+    gutter = page.GutterMargin if has_property(page, "GutterMargin") else 0
+    return int(page.Width - page.LeftMargin - page.RightMargin - gutter)
 
 
 def stored_layout(doc: Any) -> str:
@@ -95,7 +97,10 @@ def apply_page_layout(doc: Any, key: str) -> dict[str, Any]:
         for side in ("Left", "Right", "Top", "Bottom"):
             setattr(page, side + "Margin", _hmm(spec["margin"]))
         page.PageStyleLayout = usage
-        page.GutterMargin = _hmm(spec["binding"])
+        if has_property(page, "GutterMargin"):
+            page.GutterMargin = _hmm(spec["binding"])
+        else:  # OpenOffice: add the binding margin to the inside (left) margin
+            page.LeftMargin = _hmm(spec["margin"] + spec["binding"])
         changed += 1
     _store(doc, key)
     width = text_width_hmm(pages.getByName("Standard"))

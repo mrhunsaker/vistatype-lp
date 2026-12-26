@@ -14,6 +14,7 @@ import re
 from typing import Any, Iterable, Sequence
 
 from .palette import apply_palette_styles, band_all_tables
+from .writer_util import border_line, line_width, table_border_name
 from .writer_util import (
     LARGE_PRINT_FONT,
     LINE_BREAK, PARAGRAPH_BREAK, body_paragraphs, canonical_style_name,
@@ -846,22 +847,11 @@ def legacy_print_page_border_spec(base_font_size: float) -> dict[str, Any]:
 
 
 def _border_line(width: int, color: int = 0x000000) -> Any:
-    import uno
-    line = uno.createUnoStruct("com.sun.star.table.BorderLine2")
-    line.LineStyle = 0  # SOLID
-    line.LineWidth = width
-    line.OuterLineWidth = width
-    line.InnerLineWidth = 0
-    line.LineDistance = 0
-    line.Color = color
-    return line
+    return border_line(color, width)
 
 
 def _no_border() -> Any:
-    import uno
-    line = uno.createUnoStruct("com.sun.star.table.BorderLine2")
-    line.LineStyle = 32767  # NONE
-    return line
+    return border_line(none=True)
 
 
 _BOX_STYLE_NAMES = ("Box Black", "Box Blue", "Box Orange", "Box Red", "Box Violet", "Box White")
@@ -886,7 +876,7 @@ def set_legacy_style_borders(doc: Any, base_font_size: float) -> dict[str, int]:
         for side in box["sides"]:
             try:
                 existing = style.getPropertyValue(side + "Border")
-                color = existing.Color if existing.LineWidth else 0x000000
+                color = existing.Color if line_width(existing) else 0x000000
             except Exception:
                 color = 0x000000
             style.setPropertyValue(side + "Border", _border_line(box["line_width_hmm"], color))
@@ -917,16 +907,16 @@ def set_table_border_weights(doc: Any, base_font_size: float = 18) -> int:
     for name in list(tables.getElementNames()):
         table = tables.getByName(name)
         try:
-            borders = table.TableBorder2
+            prop = table_border_name(table)
+            borders = getattr(table, prop)
             for side in ("TopLine", "BottomLine", "LeftLine", "RightLine",
                          "HorizontalLine", "VerticalLine"):
                 setattr(borders, side, _border_line(width))
             for flag in ("IsTopLineValid", "IsBottomLineValid", "IsLeftLineValid",
                          "IsRightLineValid", "IsHorizontalLineValid", "IsVerticalLineValid"):
                 setattr(borders, flag, True)
-            table.TableBorder2 = borders
-            check = table.TableBorder2
-            if check.TopLine.LineWidth == width and check.TopLine.LineStyle == 0:
+            setattr(table, prop, borders)
+            if line_width(getattr(table, prop).TopLine) == width:
                 changed += 1
         except Exception:
             continue

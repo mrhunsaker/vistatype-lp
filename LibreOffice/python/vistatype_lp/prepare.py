@@ -6,6 +6,7 @@ from typing import Any
 
 from .conversions import resize_images_to_page, run_large_print_conversion, set_table_header_row
 from .legacy_ports import autotag_page_numbers, refresh_document
+from .writer_util import has_property
 from .page_layout import set_tab_stops, text_width_hmm
 from .palette import show_image_descriptions
 
@@ -21,7 +22,8 @@ def _page_geometry(doc: Any) -> list:
     saved = []
     for name in pages.getElementNames():
         page = pages.getByName(name)
-        saved.append((page, [(key, page.getPropertyValue(key)) for key in _PAGE_PROPERTIES]))
+        saved.append((page, [(key, page.getPropertyValue(key)) for key in _PAGE_PROPERTIES
+                             if has_property(page, key)]))
     return saved
 
 

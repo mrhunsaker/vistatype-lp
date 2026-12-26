@@ -31,6 +31,11 @@ changing colors, rebuild `python/vistatype_lp/LargePrintTemplate.ott` with `pyth
 `prepare.py` chains the tagger, the conversion, picture descriptions and table header repeat, then restores the
 page geometry. Add further steps there, and keep steps that can damage content out of it.
 
+## Apache OpenOffice
+
+`OpenOffice/build_extension.py` translates these sources to Python 2.7. Avoid `nonlocal`, `:=`, `async` and
+new libraries, guard LibreOffice-only properties with `has_property`, and run `OpenOffice/tests` after changes.
+
 ## Rules
 
 - Use API style names (`Standard`, not `Default Paragraph Style`). Resolve Word names with `resolve_paragraph_style`.
