@@ -533,3 +533,106 @@ Public Function VT_GetCurrentWriterTable(ByVal doc As Object) As Object
     If IsNull(table) Then Err.Raise 1520, "VistaType", "Place the cursor inside a table first."
     VT_GetCurrentWriterTable = table
 End Function
+
+
+' Hyperlink adapters. Writer exposes hyperlinks as character portions with
+' HyperLinkURL; operations are paragraph/story scoped and preserve labels
+' unless the selected operation explicitly replaces them with target URLs.
+Private Function VT_ClearHyperlink(ByVal cursor As Object)
+    On Error Resume Next
+    cursor.setPropertyValue("HyperLinkURL", "")
+    cursor.setPropertyValue("HyperLinkName", "")
+    cursor.setPropertyValue("HyperLinkTarget", "")
+    If cursor.getPropertyValue("CharStyleName") = "Internet Link" Or cursor.getPropertyValue("CharStyleName") = "Visited Internet Link" Then
+        cursor.setPropertyValue("CharStyleName", "Default Character Style")
+    End If
+    On Error GoTo 0
+End Function
+
+Private Function VT_ProcessHyperlinksInText(ByVal text As Object, ByVal mode As String) As Long
+    Dim paragraphs As Object, paragraph As Object, portions As Object, portion As Object
+    Dim targets() As Variant, urls() As String, n As Long, i As Long, url As String
+    Dim cursor As Object, label As String, changed As Long
+    On Error GoTo Finished
+    paragraphs = text.createEnumeration()
+    Do While paragraphs.hasMoreElements()
+        paragraph = paragraphs.nextElement()
+        If paragraph.supportsService("com.sun.star.text.Paragraph") Then
+            n = 0
+            portions = paragraph.createEnumeration()
+            Do While portions.hasMoreElements()
+                portion = portions.nextElement()
+                url = ""
+                On Error Resume Next
+                url = CStr(portion.getPropertyValue("HyperLinkURL"))
+                On Error GoTo Finished
+                If url <> "" Then
+                    ReDim Preserve targets(n)
+                    ReDim Preserve urls(n)
+                    targets(n) = portion
+                    urls(n) = url
+                    n = n + 1
+                End If
+            Loop
+            For i = n - 1 To 0 Step -1
+                portion = targets(i)
+                url = urls(i)
+                cursor = text.createTextCursorByRange(portion.getStart())
+                cursor.gotoRange(portion.getEnd(), True)
+                Select Case mode
+                    Case "labels"
+                        If Left(url, 1) <> "#" Then
+                            cursor.setString(Replace(url, "mailto:", "", 1, -1, 1))
+                        End If
+                        VT_ClearHyperlink(cursor)
+                    Case "addresses"
+                        label = url
+                        If LCase(Left(label, 7)) = "mailto:" Then label = Mid(label, 8)
+                        cursor.setString(label)
+                        cursor.setPropertyValue("HyperLinkURL", url)
+                    Case "remove"
+                        VT_ClearHyperlink(cursor)
+                        On Error Resume Next
+                        cursor.setPropertyValue("CharUnderline", 0)
+                        cursor.setPropertyValue("CharColor", -1)
+                        On Error GoTo Finished
+                End Select
+                changed = changed + 1
+            Next i
+        End If
+    Loop
+Finished:
+    VT_ProcessHyperlinksInText = changed
+End Function
+
+Public Function VT_ConvertHyperlinksToText(ByVal doc As Object) As Long
+    Dim changed As Long
+    changed = VT_ProcessHyperlinksInText(doc.getText(), "labels")
+    VT_ConvertHyperlinksToText = changed
+End Function
+
+Public Function VT_ConvertHyperlinksToAddresses(ByVal doc As Object) As Long
+    VT_ConvertHyperlinksToAddresses = VT_ProcessHyperlinksInText(doc.getText(), "addresses")
+End Function
+
+Public Function VT_RemoveHyperlinkFormatting(ByVal doc As Object) As Long
+    Dim changed As Long, styles As Object, names As Variant, i As Long, style As Object
+    changed = VT_ProcessHyperlinksInText(doc.getText(), "remove")
+    On Error Resume Next
+    styles = doc.getStyleFamilies().getByName("CharacterStyles")
+    For Each i In Array(0, 1, 2)
+        Select Case i
+            Case 0: If styles.hasByName("Internet Link") Then style = styles.getByName("Internet Link")
+            Case 1: If styles.hasByName("Visited Internet Link") Then style = styles.getByName("Visited Internet Link")
+            Case 2: If styles.hasByName("Internet link") Then style = styles.getByName("Internet link")
+        End Select
+        If Not IsNull(style) Then
+            style.setPropertyValue("CharUnderline", 0)
+            style.setPropertyValue("CharColor", -1)
+            changed = changed + 1
+        End If
+        style = Null
+    Next i
+    On Error GoTo 0
+    VT_RemoveHyperlinkFormatting = changed
+End Function
