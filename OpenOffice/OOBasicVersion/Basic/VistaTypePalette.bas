@@ -32,7 +32,7 @@ End Function
 Public Function VT_ApplyPaletteStyles(ByVal doc As Object, Optional ByVal baseFontSize As Double = 18) As Long
     Dim style As Object, names As Variant, colors As Variant, i As Long, changed As Long
     names = Array("Box Black", "Box Blue", "Box Red", "Box White", "Box Orange", "Box Violet", "Para Aqua", "Para Blue", "Para Green", "Para Tan", "Para Yellow", "Para Black", "Para Black Inverted", "Print Pg Num", "Prodnote")
-    colors = Array(VT_BLACK, 4873471, 16711680, VT_WHITE, 15031341, 12648761, 8253935, 6609151, 65476, 13736355, VT_YELLOW_HIGHLIGHT, VT_BLACK, VT_BLACK, VT_BAR_PINK, VT_YELLOW_HIGHLIGHT)
+    colors = Array(VT_BLACK, 4873727, 16711680, VT_WHITE, 14965293, 12583161, 8255983, 6605055, 65380, 13805923, VT_YELLOW_HIGHLIGHT, VT_BLACK, VT_BLACK, VT_BAR_PINK, VT_YELLOW_HIGHLIGHT)
     changed = 0
     For i = LBound(names) To UBound(names)
         style = VT_EnsureParagraphStyle(doc, CStr(names(i)))
