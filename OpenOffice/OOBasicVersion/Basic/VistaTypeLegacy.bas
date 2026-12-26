@@ -1245,3 +1245,34 @@ Public Function VT_ApplyLegacyHeadingStyles(ByVal doc As Object, ByVal baseFontS
     Next i
     VT_ApplyLegacyHeadingStyles = changed
 End Function
+
+
+Public Function VT_CountPageTagParagraphs(ByVal doc As Object) As Long
+    Dim text As Object, enum As Object, para As Object, count As Long
+    text = doc.getText(): enum = text.createEnumeration()
+    Do While enum.hasMoreElements()
+        para = enum.nextElement()
+        If para.supportsService("com.sun.star.text.Paragraph") Then
+            If InStr(para.getString(), "$pg") > 0 Then count = count + 1
+        End If
+    Loop
+    VT_CountPageTagParagraphs = count
+End Function
+
+Public Function VT_FindPageNumberCandidates(ByVal doc As Object) As String
+    Dim text As Object, enum As Object, para As Object, value As String
+    Dim count As Long, report As String
+    text = doc.getText(): enum = text.createEnumeration()
+    Do While enum.hasMoreElements()
+        para = enum.nextElement()
+        If para.supportsService("com.sun.star.text.Paragraph") Then
+            value = Trim(para.getString())
+            If value <> "" And Left(value, 3) <> "$pg" And VT_IsPageToken(value) Then
+                count = count + 1
+                If count <= 40 Then report = report & value & Chr(10)
+            End If
+        End If
+    Loop
+    If count = 0 Then report = "No page-number candidates found."
+    VT_FindPageNumberCandidates = "Candidates: " & CStr(count) & Chr(10) & report
+End Function
