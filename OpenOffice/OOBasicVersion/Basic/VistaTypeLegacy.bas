@@ -975,7 +975,7 @@ Public Function VT_FormatPageNumberBars(ByVal doc As Object) As Long
             End If
             If Len(label) > 0 And Len(label) <= 20 Then
                 cursor = text.createTextCursorByRange(para)
-                cursor.setPropertyToDefault("CharColor")
+                cursor.setAllPropertiesToDefault()
                 cursor.setString(label & Chr(9) & "pn" & label)
                 cursor.setPropertyValue("ParaStyleName", "Print Pg Num")
                 hidden = text.createTextCursorByRange(para.getStart())
@@ -1000,6 +1000,7 @@ Public Function VT_SetTocAndPageNumberTabStops(ByVal doc As Object) As Long
     fills = Array(".", ".", ".", ".", ".", " ")
     For i = LBound(wordNames) To UBound(wordNames)
         name = CStr(wordNames(i))
+        If Not styles.hasByName(name) And i < 5 Then name = "TOC " & CStr(i + 1)
         If styles.hasByName(name) Then
             style = styles.getByName(name)
             tabStopObj = CreateUnoStruct("com.sun.star.style.TabStop")
@@ -1079,9 +1080,13 @@ Public Function VT_ConvertWriterListsToText(ByVal doc As Object) As Long
             On Error GoTo 0
             If isList Then
                 label = ""
+                label = ""
                 On Error Resume Next
                 label = CStr(para.getPropertyValue("ListLabelString"))
-                If label = "" Then label = CStr(para.getPropertyValue("NumberingLabelString"))
+                If Err <> 0 Or label = "" Then
+                    Err.Clear
+                    label = CStr(para.getPropertyValue("NumberingLabelString"))
+                End If
                 originalStyle = CStr(para.getPropertyValue("NumberingStyleName"))
                 If Err <> 0 Or label = "" Or Not VistaTypeCore.Module1.VT_HasProperty(para, "NumberingStyleName") Then
                     On Error GoTo 0
