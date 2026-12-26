@@ -14,7 +14,7 @@ The LibreOffice implementation remains the behavioral baseline. Native Basic is 
 | Palette | Initial paragraph/character style creation and colors | Partial; table schemes, border structures, caption/description behavior remain |
 | Large print | Core paragraph/list styles, heading scale, minimum font size across body, table cells, headers, footers, frames and footnotes; preparation pipeline with palette, cleanup, table banding, image captions/resizing, header setting attempt, table fit and field refresh | Partial; direct-size reset, legacy style metrics, page-number auto-tagging/bars and UNO traversal edge cases remain |
 | Tables/lists | Fill empty cells, yellow/gray/black/no-fill cell banding, repeat-header property attempt, first-table/current-table transpose, current-table accessible-list conversion, one-row table-to-paragraph conversion | Partial; transposes and list conversions copy plain cell strings only; complex header semantics, table-to-column reflow, border weights, cell-picture handling and integrity checks remain |
-| Hyperlinks | Show addresses as text, show addresses while retaining links, and remove hyperlink attributes/styles | Initial body-story equivalents; nested stories and direct-formatting cleanup require fixture validation |
+| Hyperlinks | Show addresses as text, show addresses while retaining links, and remove hyperlink attributes/styles | Initial main-text and table-cell equivalents; headers, footers, frames, footnotes and direct-formatting cleanup require fixture validation |
 | TOC/reference pages | No equivalent yet | Deferred |
 | Preparation pipeline | Size tiers 18–42 pt; applies core styles, palette, selected cleanup, all-story minimum font sizing, yellow table bands, repeat-header attempt, image descriptions/resizing, table fit and field/index refresh; explicitly leaves page dimensions/margins untouched | Substantial first-pass equivalent; automatic page-number candidate tagging, tab-stop layout, full legacy style pipeline and runtime ordering still need validation |
 | Remaining legacy VBA routines | Inventory required; selected helpers above | Deferred |
@@ -23,7 +23,7 @@ The LibreOffice implementation remains the behavioral baseline. Native Basic is 
 ## Implemented native Basic operations
 
 - VistaTypeConversions: Writer-native regex replacements for the listed cleanup routines, full common Unicode fraction set, selected-text sizing.
-- VistaTypeLegacy: hyperlink label/address conversion and link removal (body text; nested stories not yet traversed), title-case conversion, paragraph keep-lines toggle, graphic anchoring and proportional downscaling, empty-cell fill, table banding, repeat-header property attempt, refresh fields/indexes, document inspection, counted fill-in line, image-description captions, preparation workflow, recursive paragraph sizing across body, table cells, headers/footers, frames, footnotes and endnotes; guarded table transpose and accessible-list conversions.
+- VistaTypeLegacy: hyperlink label/address conversion and link removal (main text and table cells; headers, footers, frames and footnotes not yet traversed), title-case conversion, paragraph keep-lines toggle, graphic anchoring and proportional downscaling, empty-cell fill, table banding, repeat-header property attempt, refresh fields/indexes, document inspection, counted fill-in line, image-description captions, preparation workflow, recursive paragraph sizing across body, table cells, headers/footers, frames, footnotes and endnotes; guarded table transpose and accessible-list conversions.
 - VistaTypeLayout: Letter and tablet dimensions and mirrored binding-margin fallback.
 - VistaTypePalette: initial paragraph/heading style sizing plus VistaType palette creation.
 - VistaTypeCommands: command wrappers for implemented cleanup, graphics, table, paragraph, refresh and layout operations; preparation entry points for every 18–42 pt tier; size-tier entry points and tablet layout macro names.
@@ -42,3 +42,7 @@ The Basic preparation macro intentionally preserves the existing page dimensions
 - The UI dispatch URI, Basic library registration, and XCU registration remain unverified in Apache OpenOffice 4.1.x.
 - Commands still shown in dialogs but lacking a real Basic procedure must be considered unimplemented; dispatch failure is reported rather than treated as success.
 - No OXT build or live AOO run has been performed in this environment.
+
+## Hyperlink implementation boundary
+
+The three `Links*` commands now use Writer text portions exposing `HyperLinkURL`. The implementation snapshots hyperlink portions before editing each paragraph and processes them in reverse order to reduce cursor invalidation. Main document paragraphs and table cells are traversed. Page-style header/footer stories, frames, footnotes, and endnotes are not yet traversed. The address-as-text operation unlinks the portion and keeps internal-anchor labels; the address-display operation restores the URL attribute after replacing the visible text. URI schemes and link-style behavior must be checked in Apache OpenOffice fixtures, especially mailto links and imported DOCX hyperlinks.
