@@ -487,8 +487,8 @@
     "parallel_python27_implementation": "OpenOffice/ (existing Python 2.7/backport implementation; kept separate and unchanged)",
     "baseline_branch": "main",
     "baseline_commit": "3d1fc5488a3f5e434da65b3f58ba859f296c1b92",
-    "initial_scope": "Basic UNO helper library, first tranche of text cleanup operations, initial palette styles, six Letter layouts, macro entry points, seven toolbar dialogs and labels, XCU configuration, OXT builder, and structural tests.",
-    "current_limitations": "This is an initial partial port. Several commands remain listed in the dialogs but deliberately report that they are not implemented yet. No Apache OpenOffice runtime execution has been performed.",
+    "initial_scope": "Expanded Basic tranche: Writer-native cleanup operations, title case, keep-lines toggle, graphic anchoring/resizing, empty table-cell filling, field/index refresh, six Letter and twenty tablet layouts, initial palette styles, selected-text sizing, toolbar structure, and extension registration for seven Basic libraries.",
+    "current_limitations": "Still a partial port. Hyperlinks, full palette/table banding, complete large-print style pipeline, transpose and list/table transformations, TOC and reference-page operations, most legacy VBA routines, full prepare_document workflow, and several UI commands remain unimplemented. Text cleanup story-scope and regex semantics require AOO fixture validation. No Apache OpenOffice runtime execution or clean OXT build has been performed.",
     "last_updated": "2026-12-26",
     "command_inventory_count": 191,
     "toolbar_group_counts": {
@@ -500,6 +500,23 @@
       "Tables": 29,
       "Tools": 10
     },
-    "ui_parity_note": "The seven original toolbar categories, titles, group ordering, and command membership rules from LibreOffice/extension/Scripts/python/toolbar.py are mirrored. Dialog labels reuse available macros.py docstrings, with a procedure-name fallback."
+    "ui_parity_note": "The seven original toolbar categories, titles, group ordering, and command membership rules from LibreOffice/extension/Scripts/python/toolbar.py are mirrored. Dialog labels reuse available macros.py docstrings, with a procedure-name fallback.",
+    "completed_this_tranche": [
+      "Added VistaTypeLegacy Basic library for title case, keep-lines-together toggle, graphic inline anchoring, proportional image downscaling, empty table-cell filling, and field/index refresh.",
+      "Expanded text cleanup to 18 Unicode fraction glyphs, square bullets, paragraph-edge spaces, tab/space combinations, and legacy hyphen normalization.",
+      "Added all ten tablet size presets in portrait and landscape and retained Letter binding-margin fallback.",
+      "Added command wrappers for the newly implemented cleanup, graphics, table, paragraph, and refresh operations.",
+      "Registered VistaTypeLegacy in the OXT builder and manifest; extended structural tests."
+    ],
+    "source_baseline_files": {
+      "LibreOffice/python/vistatype_lp/macros.py": "5d9aa2ccf9efc917168419f248b1dd25a0474da1",
+      "LibreOffice/python/vistatype_lp/conversions.py": "2ddbef93adbc0a0f1980e8b555dd5544cc6a9c50",
+      "LibreOffice/python/vistatype_lp/legacy_ports.py": "96fd8d3eafe211dea5bf2ec1e5c3aa669912d08d",
+      "LibreOffice/python/vistatype_lp/large_print.py": "b14a4653e708d508207d05b98bb93179b325d108",
+      "LibreOffice/python/vistatype_lp/writer_util.py": "aaecd43465ad6608748cc0b29599d3268685ec51",
+      "LibreOffice/python/vistatype_lp/page_layout.py": "aac872825deb348463ee59d4eb5f2ec53b6f48ee",
+      "LibreOffice/python/vistatype_lp/palette.py": "4c827d3731cd835923979909b19da637f7ca948e",
+      "LibreOffice/extension/Scripts/python/toolbar.py": "84c3e03f873a3c3437cf865b07baca5040f299d4"
+    }
   }
 }
