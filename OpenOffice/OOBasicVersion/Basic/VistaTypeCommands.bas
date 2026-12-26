@@ -594,3 +594,25 @@ End Sub
 Public Sub RunLargePrintConversion24pt()
     VT_ApplyBaseSize 24
 End Sub
+
+Public Sub InspectLargePrintSettings()
+    On Error GoTo Failed
+    Dim doc As Object, report As String
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
+    report = VistaTypeLegacy.Module1.VT_InspectLargePrintSettings(doc)
+    MsgBox report, 64, "VistaType: Large-print settings"
+    Exit Sub
+Failed:
+    VistaTypeCore.Module1.VT_ShowError "Large-print settings", Error$
+End Sub
+
+Public Sub InsertCountedFillInLine()
+    On Error GoTo Failed
+    Dim doc As Object, count As Long
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
+    count = VistaTypeLegacy.Module1.VT_InsertCountedFillLine(doc, 40)
+    VistaTypeCore.Module1.VT_ShowInfo "Fill-in line", "Inserted " & CStr(count) & " underlined underscores."
+    Exit Sub
+Failed:
+    VistaTypeCore.Module1.VT_ShowError "Fill-in line", Error$
+End Sub
