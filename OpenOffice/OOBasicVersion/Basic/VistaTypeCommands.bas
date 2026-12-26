@@ -708,3 +708,37 @@ Public Sub ListsHorizontalToVertical()
 Failed:
     VistaTypeCore.Module1.VT_ShowError "Horizontal lists", Error$
 End Sub
+
+
+Public Sub LinksShowAddressesAsText()
+    On Error GoTo Failed
+    Dim doc As Object, count As Long
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
+    count = VistaTypeLegacy.Module1.VT_ConvertHyperlinksToText(doc)
+    VistaTypeCore.Module1.VT_ShowInfo "Links as text", "Links converted: " & CStr(count) & ". Internal link labels are retained."
+    Exit Sub
+Failed:
+    VistaTypeCore.Module1.VT_ShowError "Links as text", Error$
+End Sub
+
+Public Sub LinksShowAddresses()
+    On Error GoTo Failed
+    Dim doc As Object, count As Long
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
+    count = VistaTypeLegacy.Module1.VT_ConvertHyperlinksToAddresses(doc)
+    VistaTypeCore.Module1.VT_ShowInfo "Show link addresses", "Links updated: " & CStr(count) & ". Address text remains linked where Writer permits."
+    Exit Sub
+Failed:
+    VistaTypeCore.Module1.VT_ShowError "Show link addresses", Error$
+End Sub
+
+Public Sub LinksRemove()
+    On Error GoTo Failed
+    Dim doc As Object, count As Long
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
+    count = VistaTypeLegacy.Module1.VT_RemoveHyperlinkFormatting(doc)
+    VistaTypeCore.Module1.VT_ShowInfo "Remove links", "Link portions and styles updated: " & CStr(count)
+    Exit Sub
+Failed:
+    VistaTypeCore.Module1.VT_ShowError "Remove links", Error$
+End Sub
