@@ -822,7 +822,6 @@ End Function
 
 Public Function VT_ColorPageTags(ByVal doc As Object) As Long
     Dim found As Object, count As Long
-    found = doc.findAll(doc.createSearchDescriptor())
     ' Use Writer's search descriptor explicitly for literal $pg.
     Dim descriptor As Object
     descriptor = doc.createSearchDescriptor()
@@ -868,23 +867,55 @@ End Function
 
 Public Function VT_StartPageTagsOnOwnParagraph(ByVal doc As Object) As Long
     Dim text As Object, enum As Object, para As Object, value As String
-    Dim pos As Long, changed As Long, cursor As Object, tagEnd As Long
+    Dim paragraphs() As Variant, n As Long, i As Long, pos As Long, numberEnd As Long
+    Dim cursor As Object, beforeStart As Long, afterEnd As Long, changed As Long, ch As String
     text = doc.getText()
     enum = text.createEnumeration()
     Do While enum.hasMoreElements()
         para = enum.nextElement()
         If para.supportsService("com.sun.star.text.Paragraph") Then
-            value = para.getString()
-            pos = InStr(value, "$pg")
-            If pos > 1 Then
+            ReDim Preserve paragraphs(n)
+            paragraphs(n) = para
+            n = n + 1
+        End If
+    Loop
+    For i = n - 1 To 0 Step -1
+        para = paragraphs(i)
+        value = para.getString()
+        pos = InStr(value, "$pg")
+        If pos > 0 Then
+            beforeStart = pos - 1
+            Do While beforeStart > 0
+                ch = Mid(value, beforeStart, 1)
+                If ch <> " " And ch <> Chr(9) And ch <> ChrW(&HA0) Then Exit Do
+                beforeStart = beforeStart - 1
+            Loop
+            numberEnd = pos + 3
+            Do While numberEnd <= Len(value)
+                ch = Mid(value, numberEnd, 1)
+                If ch <> " " And ch <> Chr(9) And ch <> ChrW(&HA0) Then Exit Do
+                numberEnd = numberEnd + 1
+            Loop
+            Do While numberEnd <= Len(value)
+                ch = Mid(value, numberEnd, 1)
+                If ch = " " Or ch = Chr(9) Or ch = ChrW(&HA0) Then Exit Do
+                numberEnd = numberEnd + 1
+            Loop
+            afterEnd = numberEnd - 1
+            If afterEnd < Len(value) Then
                 cursor = text.createTextCursorByRange(para.getStart())
-                cursor.goRight(pos - 1, False)
-                cursor.goRight(3, True)
-                cursor.setString(Chr(13) & "$pg")
+                cursor.goRight(afterEnd, False)
+                text.insertControlCharacter(cursor, 0, False)
+                changed = changed + 1
+            End If
+            If beforeStart > 0 Then
+                cursor = text.createTextCursorByRange(para.getStart())
+                cursor.goRight(beforeStart, False)
+                text.insertControlCharacter(cursor, 0, False)
                 changed = changed + 1
             End If
         End If
-    Loop
+    Next i
     VT_StartPageTagsOnOwnParagraph = changed
 End Function
 
