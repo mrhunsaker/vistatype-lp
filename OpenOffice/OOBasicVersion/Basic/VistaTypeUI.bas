@@ -95,7 +95,7 @@ Private Sub VT_OpenGroup(ByVal title As String, ByVal commands As Variant)
     End If
     Exit Sub
 Failed:
-    VT_ShowError title, Error$
+    VistaTypeCore.Module1.VT_ShowError title, Error$
 End Sub
 
 Private Sub VT_DispatchMacro(ByVal macroName As String)
@@ -108,5 +108,5 @@ Private Sub VT_DispatchMacro(ByVal macroName As String)
     script.invoke(Array(), Array(), Array())
     Exit Sub
 Failed:
-    VT_ShowError macroName, "This command is not implemented in the current Basic port, or could not be dispatched." & Chr(10) & Error$
+    VistaTypeCore.Module1.VT_ShowError macroName, "This command is not implemented in the current Basic port, or could not be dispatched." & Chr(10) & Error$
 End Sub
