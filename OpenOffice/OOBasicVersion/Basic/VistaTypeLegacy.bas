@@ -819,6 +819,7 @@ Public Function VT_AutoTagPageNumbers(ByVal doc As Object) As Long
     Dim text As Object, enum As Object, para As Object, value As String
     Dim cursor As Object, tagged As Long, normalized As Long
     normalized = VistaTypeConversions.Module1.VT_RemoveParagraphEdgeSpaces(doc)
+    normalized = normalized + VistaTypeConversions.Module1.VT_NormalizeLegacyHyphens(doc)
     normalized = normalized + VistaTypeCore.Module1.VT_ReplaceAll(doc, "$pn", "$pg", False, True)
     normalized = normalized + VistaTypeCore.Module1.VT_ReplaceAll(doc, "$ppn", "$pg", False, True)
     normalized = normalized + VistaTypeCore.Module1.VT_ReplaceAll(doc, "ppn", "$pg", False, True)
