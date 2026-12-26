@@ -248,3 +248,301 @@ Public Sub ParagraphKeepLinesTogether()
 Failed:
     VistaTypeCore.Module1.VT_ShowError "Keep lines together", Error$
 End Sub
+
+' Size-tier wrappers preserve the LibreOffice public macro names.
+Public Sub ApplyLargePrint20pt()
+    VT_ApplyBaseSize 20
+End Sub
+Public Sub ApplyLargePrint22pt()
+    VT_ApplyBaseSize 22
+End Sub
+Public Sub ApplyLargePrint24pt()
+    VT_ApplyBaseSize 24
+End Sub
+Public Sub ApplyLargePrint26pt()
+    VT_ApplyBaseSize 26
+End Sub
+Public Sub ApplyLargePrint28pt()
+    VT_ApplyBaseSize 28
+End Sub
+Public Sub ApplyLargePrint30pt()
+    VT_ApplyBaseSize 30
+End Sub
+Public Sub ApplyLargePrint32pt()
+    VT_ApplyBaseSize 32
+End Sub
+Public Sub ApplyLargePrint34pt()
+    VT_ApplyBaseSize 34
+End Sub
+Public Sub ApplyLargePrint36pt()
+    VT_ApplyBaseSize 36
+End Sub
+Public Sub ApplyLargePrint38pt()
+    VT_ApplyBaseSize 38
+End Sub
+Public Sub ApplyLargePrint40pt()
+    VT_ApplyBaseSize 40
+End Sub
+Public Sub ApplyLargePrint42pt()
+    VT_ApplyBaseSize 42
+End Sub
+Public Sub SetSelectedText20pt()
+    VT_SetSelectionSize 20
+End Sub
+Public Sub SetSelectedText22pt()
+    VT_SetSelectionSize 22
+End Sub
+Public Sub SetSelectedText24pt()
+    VT_SetSelectionSize 24
+End Sub
+Public Sub SetSelectedText26pt()
+    VT_SetSelectionSize 26
+End Sub
+Public Sub SetSelectedText28pt()
+    VT_SetSelectionSize 28
+End Sub
+Public Sub SetSelectedText30pt()
+    VT_SetSelectionSize 30
+End Sub
+Public Sub SetSelectedText32pt()
+    VT_SetSelectionSize 32
+End Sub
+Public Sub SetSelectedText34pt()
+    VT_SetSelectionSize 34
+End Sub
+Public Sub SetSelectedText36pt()
+    VT_SetSelectionSize 36
+End Sub
+Public Sub SetSelectedText38pt()
+    VT_SetSelectionSize 38
+End Sub
+Public Sub SetSelectedText40pt()
+    VT_SetSelectionSize 40
+End Sub
+Public Sub SetSelectedText42pt()
+    VT_SetSelectionSize 42
+End Sub
+Public Sub SetLargePrintStyles18pt()
+    On Error GoTo Failed
+    Dim doc As Object, count As Long
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
+    count = VistaTypePalette.Module1.VT_ApplyPaletteStyles(doc, 18)
+    VistaTypeCore.Module1.VT_ShowInfo "Large-print styles", "Updated " & CStr(count) & " palette styles at 18 pt."
+    Exit Sub
+Failed:
+    VistaTypeCore.Module1.VT_ShowError "Large-print styles", Error$
+End Sub
+Public Sub SetLargePrintStyles20pt()
+    On Error GoTo Failed
+    Dim doc As Object, count As Long
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
+    count = VistaTypePalette.Module1.VT_ApplyPaletteStyles(doc, 20)
+    VistaTypeCore.Module1.VT_ShowInfo "Large-print styles", "Updated " & CStr(count) & " palette styles at 20 pt."
+    Exit Sub
+Failed:
+    VistaTypeCore.Module1.VT_ShowError "Large-print styles", Error$
+End Sub
+Public Sub SetLargePrintStyles22pt()
+    On Error GoTo Failed
+    Dim doc As Object, count As Long
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
+    count = VistaTypePalette.Module1.VT_ApplyPaletteStyles(doc, 22)
+    VistaTypeCore.Module1.VT_ShowInfo "Large-print styles", "Updated " & CStr(count) & " palette styles at 22 pt."
+    Exit Sub
+Failed:
+    VistaTypeCore.Module1.VT_ShowError "Large-print styles", Error$
+End Sub
+Public Sub SetLargePrintStyles24pt()
+    On Error GoTo Failed
+    Dim doc As Object, count As Long
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
+    count = VistaTypePalette.Module1.VT_ApplyPaletteStyles(doc, 24)
+    VistaTypeCore.Module1.VT_ShowInfo "Large-print styles", "Updated " & CStr(count) & " palette styles at 24 pt."
+    Exit Sub
+Failed:
+    VistaTypeCore.Module1.VT_ShowError "Large-print styles", Error$
+End Sub
+Public Sub SetLargePrintStyles26pt()
+    On Error GoTo Failed
+    Dim doc As Object, count As Long
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
+    count = VistaTypePalette.Module1.VT_ApplyPaletteStyles(doc, 26)
+    VistaTypeCore.Module1.VT_ShowInfo "Large-print styles", "Updated " & CStr(count) & " palette styles at 26 pt."
+    Exit Sub
+Failed:
+    VistaTypeCore.Module1.VT_ShowError "Large-print styles", Error$
+End Sub
+Public Sub SetLargePrintStyles28pt()
+    On Error GoTo Failed
+    Dim doc As Object, count As Long
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
+    count = VistaTypePalette.Module1.VT_ApplyPaletteStyles(doc, 28)
+    VistaTypeCore.Module1.VT_ShowInfo "Large-print styles", "Updated " & CStr(count) & " palette styles at 28 pt."
+    Exit Sub
+Failed:
+    VistaTypeCore.Module1.VT_ShowError "Large-print styles", Error$
+End Sub
+Public Sub SetLargePrintStyles30pt()
+    On Error GoTo Failed
+    Dim doc As Object, count As Long
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
+    count = VistaTypePalette.Module1.VT_ApplyPaletteStyles(doc, 30)
+    VistaTypeCore.Module1.VT_ShowInfo "Large-print styles", "Updated " & CStr(count) & " palette styles at 30 pt."
+    Exit Sub
+Failed:
+    VistaTypeCore.Module1.VT_ShowError "Large-print styles", Error$
+End Sub
+Public Sub SetLargePrintStyles32pt()
+    On Error GoTo Failed
+    Dim doc As Object, count As Long
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
+    count = VistaTypePalette.Module1.VT_ApplyPaletteStyles(doc, 32)
+    VistaTypeCore.Module1.VT_ShowInfo "Large-print styles", "Updated " & CStr(count) & " palette styles at 32 pt."
+    Exit Sub
+Failed:
+    VistaTypeCore.Module1.VT_ShowError "Large-print styles", Error$
+End Sub
+Public Sub SetLargePrintStyles34pt()
+    On Error GoTo Failed
+    Dim doc As Object, count As Long
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
+    count = VistaTypePalette.Module1.VT_ApplyPaletteStyles(doc, 34)
+    VistaTypeCore.Module1.VT_ShowInfo "Large-print styles", "Updated " & CStr(count) & " palette styles at 34 pt."
+    Exit Sub
+Failed:
+    VistaTypeCore.Module1.VT_ShowError "Large-print styles", Error$
+End Sub
+Public Sub SetLargePrintStyles36pt()
+    On Error GoTo Failed
+    Dim doc As Object, count As Long
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
+    count = VistaTypePalette.Module1.VT_ApplyPaletteStyles(doc, 36)
+    VistaTypeCore.Module1.VT_ShowInfo "Large-print styles", "Updated " & CStr(count) & " palette styles at 36 pt."
+    Exit Sub
+Failed:
+    VistaTypeCore.Module1.VT_ShowError "Large-print styles", Error$
+End Sub
+Public Sub SetLargePrintStyles38pt()
+    On Error GoTo Failed
+    Dim doc As Object, count As Long
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
+    count = VistaTypePalette.Module1.VT_ApplyPaletteStyles(doc, 38)
+    VistaTypeCore.Module1.VT_ShowInfo "Large-print styles", "Updated " & CStr(count) & " palette styles at 38 pt."
+    Exit Sub
+Failed:
+    VistaTypeCore.Module1.VT_ShowError "Large-print styles", Error$
+End Sub
+Public Sub SetLargePrintStyles40pt()
+    On Error GoTo Failed
+    Dim doc As Object, count As Long
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
+    count = VistaTypePalette.Module1.VT_ApplyPaletteStyles(doc, 40)
+    VistaTypeCore.Module1.VT_ShowInfo "Large-print styles", "Updated " & CStr(count) & " palette styles at 40 pt."
+    Exit Sub
+Failed:
+    VistaTypeCore.Module1.VT_ShowError "Large-print styles", Error$
+End Sub
+Public Sub SetLargePrintStyles42pt()
+    On Error GoTo Failed
+    Dim doc As Object, count As Long
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
+    count = VistaTypePalette.Module1.VT_ApplyPaletteStyles(doc, 42)
+    VistaTypeCore.Module1.VT_ShowInfo "Large-print styles", "Updated " & CStr(count) & " palette styles at 42 pt."
+    Exit Sub
+Failed:
+    VistaTypeCore.Module1.VT_ShowError "Large-print styles", Error$
+End Sub
+
+Private Sub VT_ApplyBaseSize(ByVal points As Double)
+    On Error GoTo Failed
+    Dim doc As Object, text As Object, enum As Object, para As Object, cursor As Object, count As Long
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
+    text = doc.getText()
+    enum = text.createEnumeration()
+    Do While enum.hasMoreElements()
+        para = enum.nextElement()
+        If para.supportsService("com.sun.star.text.Paragraph") Then
+            cursor = text.createTextCursorByRange(para)
+            cursor.CharHeight = points
+            cursor.CharFontName = "Atkinson Hyperlegible Next"
+            count = count + 1
+        End If
+    Loop
+    VistaTypeCore.Module1.VT_ShowInfo "Large print " & CStr(points) & " pt", "Updated " & CStr(count) & " top-level paragraphs. Table cells, frames and other text stories are not included by this first-pass operation."
+    Exit Sub
+Failed:
+    VistaTypeCore.Module1.VT_ShowError "Large print", Error$
+End Sub
+
+Private Sub VT_SetSelectionSize(ByVal points As Double)
+    On Error GoTo Failed
+    Dim doc As Object, count As Long
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
+    count = VistaTypeConversions.Module1.VT_SetSelectedTextSize(doc, points)
+    VistaTypeCore.Module1.VT_ShowInfo "Selected text", "Set selection to " & CStr(points) & " pt (" & CStr(count) & " characters)."
+    Exit Sub
+Failed:
+    VistaTypeCore.Module1.VT_ShowError "Selected text", Error$
+End Sub
+
+' Tablet page presets from LibreOffice page_layout.py.
+Public Sub PageIpadMiniPortrait()
+    VT_RunLayout "IpadMiniPortrait"
+End Sub
+Public Sub PageIpadMiniLandscape()
+    VT_RunLayout "IpadMiniLandscape"
+End Sub
+Public Sub PageIpad11Portrait()
+    VT_RunLayout "Ipad11Portrait"
+End Sub
+Public Sub PageIpad11Landscape()
+    VT_RunLayout "Ipad11Landscape"
+End Sub
+Public Sub PageIpadPro11Portrait()
+    VT_RunLayout "IpadPro11Portrait"
+End Sub
+Public Sub PageIpadPro11Landscape()
+    VT_RunLayout "IpadPro11Landscape"
+End Sub
+Public Sub PageIpadAir13Portrait()
+    VT_RunLayout "IpadAir13Portrait"
+End Sub
+Public Sub PageIpadAir13Landscape()
+    VT_RunLayout "IpadAir13Landscape"
+End Sub
+Public Sub PageIpadPro13Portrait()
+    VT_RunLayout "IpadPro13Portrait"
+End Sub
+Public Sub PageIpadPro13Landscape()
+    VT_RunLayout "IpadPro13Landscape"
+End Sub
+Public Sub PageTablet97Portrait()
+    VT_RunLayout "Tablet97Portrait"
+End Sub
+Public Sub PageTablet97Landscape()
+    VT_RunLayout "Tablet97Landscape"
+End Sub
+Public Sub PageTablet101Portrait()
+    VT_RunLayout "Tablet101Portrait"
+End Sub
+Public Sub PageTablet101Landscape()
+    VT_RunLayout "Tablet101Landscape"
+End Sub
+Public Sub PageTablet102Portrait()
+    VT_RunLayout "Tablet102Portrait"
+End Sub
+Public Sub PageTablet102Landscape()
+    VT_RunLayout "Tablet102Landscape"
+End Sub
+Public Sub PageTablet105Portrait()
+    VT_RunLayout "Tablet105Portrait"
+End Sub
+Public Sub PageTablet105Landscape()
+    VT_RunLayout "Tablet105Landscape"
+End Sub
+Public Sub PageTablet11Portrait()
+    VT_RunLayout "Tablet11Portrait"
+End Sub
+Public Sub PageTablet11Landscape()
+    VT_RunLayout "Tablet11Landscape"
+End Sub
