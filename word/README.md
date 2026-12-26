@@ -11,7 +11,7 @@ into an edition someone can actually read. It is free software, and it has been 
 production use since 2015.
 
 - **Author:** Jerry Whittaker · jerry@vistatypelp.org
-- **License:** [GNU General Public License v3.0](LICENSE) · © 2015–2026 Jerry Whittaker
+- **License:** [GNU General Public License v3.0](../LICENSE) · © 2015–2026 Jerry Whittaker
 
 ---
 
@@ -81,7 +81,7 @@ installer has its own **[notes](installer/README.md)**.
 ## License
 
 VistaType LP is free software under the **GNU General Public License v3.0** — see
-[`LICENSE`](LICENSE). You may use, study, share and modify it; if you pass on a modified
+[`LICENSE`](../LICENSE). You may use, study, share and modify it; if you pass on a modified
 version, its source has to go with it under the same license.
 
 © 2015–2026 Jerry Whittaker. The software is provided "as is", without warranty of any kind.

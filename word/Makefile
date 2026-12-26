@@ -85,7 +85,7 @@ deploy:
 # `build` already produces dist/$(DOTM) (embedded ribbon) + dist/$(DOTX); the ribbon is
 # embedded in the .dotm now, so only those two files ship (no Word.officeUI). Add the license.
 stage: build
-	cp LICENSE dist/LICENSE.txt
+	cp ../LICENSE dist/LICENSE.txt
 	@echo "Staged dist/$(DOTM) + dist/$(DOTX) + dist/LICENSE.txt for packaging."
 
 # --- compile the Inno Setup installer on the Windows box ---

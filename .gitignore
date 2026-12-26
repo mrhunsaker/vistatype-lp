@@ -6,7 +6,7 @@ dist/
 build/
 
 # Linux read-only mirror produced by `make read` (redundant with src/).
-reference/vba-src/
+word/reference/vba-src/
 
 # Editor / OS noise.
 *~

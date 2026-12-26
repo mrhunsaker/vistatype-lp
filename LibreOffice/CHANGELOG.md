@@ -8,6 +8,17 @@ field must point at the entry below that records the fix.
 Rules for entries: say what changed, why, how it was verified, and what is still unverified.
 Work happens on branch `feature/libreoffice-port`; only files under `LibreOffice/` are edited.
 
+## 2026-12-26 — Repository layout: Word sources moved to `word/`
+
+### Changed
+- The original Word/VBA project (sources, template, `.dotm`, installer, tools, Makefile and its documents) is
+  now in `word/`. Run its `make` commands from there. `LICENSE` stays at the repository root and the Makefile
+  copies it from `../LICENSE`. References to VBA sources now start with `word/`.
+
+### Verified / unverified
+- `make ribbon` and `make qat` give the same output from `word/`. The Windows build (`make build`,
+  `make installer`) was not run.
+
 ## 2026-12-25 — Prepare Document (one step)
 
 ### Added
