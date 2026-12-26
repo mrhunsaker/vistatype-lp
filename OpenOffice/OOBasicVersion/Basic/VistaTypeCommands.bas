@@ -858,7 +858,7 @@ Public Sub RefPagesCount()
     On Error GoTo Failed
     Dim doc As Object, count As Long
     doc = VistaTypeCore.Module1.VT_GetWriterDocument()
-    count = VistaTypeLegacy.Module1.VT_ColorPageTags(doc)
+    count = VistaTypeLegacy.Module1.VT_CountPageTagParagraphs(doc)
     VistaTypeCore.Module1.VT_ShowInfo "Tagged page numbers", "Paragraphs containing tags: " & CStr(count)
     Exit Sub
 Failed:
@@ -867,23 +867,10 @@ End Sub
 
 Public Sub RefPagesFindCandidates()
     On Error GoTo Failed
-    Dim doc As Object, text As Object, enum As Object, para As Object, value As String, report As String, count As Long
+    Dim doc As Object, report As String
     doc = VistaTypeCore.Module1.VT_GetWriterDocument()
-    text = doc.getText(): enum = text.createEnumeration()
-    Do While enum.hasMoreElements()
-        para = enum.nextElement()
-        If para.supportsService("com.sun.star.text.Paragraph") Then
-            value = Trim(para.getString())
-            If value <> "" And Left(value, 3) <> "$pg" Then
-                If IsNumeric(value) Or (Len(value) <= 10 And InStr("IVXLCDMivxlcdm", Left(value, 1)) > 0) Then
-                    count = count + 1
-                    If count <= 40 Then report = report & value & Chr(10)
-                End If
-            End If
-        End If
-    Loop
-    If count = 0 Then report = "No simple numeric or Roman-numeral candidates found."
-    VistaTypeCore.Module1.VT_ShowInfo "Possible page numbers (" & CStr(count) & ")", report
+    report = VistaTypeLegacy.Module1.VT_FindPageNumberCandidates(doc)
+    VistaTypeCore.Module1.VT_ShowInfo "Possible page numbers", report
     Exit Sub
 Failed:
     VistaTypeCore.Module1.VT_ShowError "Possible page numbers", Error$
@@ -947,7 +934,7 @@ Public Sub ListsToText()
     Dim doc As Object, count As Long
     doc = VistaTypeCore.Module1.VT_GetWriterDocument()
     count = VistaTypeLegacy.Module1.VT_ConvertWriterListsToText(doc)
-    VistaTypeCore.Module1.VT_ShowInfo "Lists to text", "Numbered paragraphs converted: " & CStr(count) & ". List labels were captured from Writer before numbering was removed."
+    VistaTypeCore.Module1.VT_ShowInfo "Lists to text", "Numbered or bulleted paragraphs converted: " & CStr(count) & ". List labels were captured before numbering was removed."
     Exit Sub
 Failed:
     VistaTypeCore.Module1.VT_ShowError "Lists to text", Error$
