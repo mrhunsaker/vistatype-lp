@@ -186,3 +186,35 @@ Public Function VT_RepeatTableHeaders(ByVal doc As Object) As Long
     Next i
     VT_RepeatTableHeaders = count
 End Function
+
+Public Function VT_InspectLargePrintSettings(ByVal doc As Object) As String
+    Dim styles As Object, normal As Object, pageStyles As Object, view As Object
+    Dim pageName As String, page As Object, message As String
+    styles = doc.getStyleFamilies().getByName("ParagraphStyles")
+    If styles.hasByName("Standard") Then
+        normal = styles.getByName("Standard")
+    Else
+        normal = styles.getByName("Default Paragraph Style")
+    End If
+    view = doc.getCurrentController().getViewCursor()
+    pageName = CStr(view.getPropertyValue("PageStyleName"))
+    pageStyles = doc.getStyleFamilies().getByName("PageStyles")
+    page = pageStyles.getByName(pageName)
+    message = "Default font: " & CStr(normal.getPropertyValue("CharFontName")) & Chr(10)
+    message = message & "Default size: " & CStr(normal.getPropertyValue("CharHeight")) & " pt" & Chr(10)
+    message = message & "Page style: " & pageName & Chr(10)
+    message = message & "Page width: " & Format(page.getPropertyValue("Width") / 2540, "0.00") & " in" & Chr(10)
+    message = message & "Page height: " & Format(page.getPropertyValue("Height") / 2540, "0.00") & " in"
+    VT_InspectLargePrintSettings = message
+End Function
+
+Public Function VT_InsertCountedFillLine(ByVal doc As Object, Optional ByVal characterCount As Long = 40) As Long
+    Dim cursor As Object, value As String
+    If characterCount < 1 Or characterCount > 500 Then Err.Raise 1202, "VistaType", "Fill-in line length must be between 1 and 500."
+    cursor = doc.getCurrentController().getViewCursor()
+    cursor.collapseToEnd()
+    value = String(characterCount, "_")
+    cursor.setString(value)
+    cursor.CharUnderline = 1
+    VT_InsertCountedFillLine = characterCount
+End Function
