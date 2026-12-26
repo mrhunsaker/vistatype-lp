@@ -1094,6 +1094,8 @@ Public Function VT_ConvertWriterListsToText(ByVal doc As Object) As Long
             End If
         End If
     Loop
+    If n = 0 Then VT_ConvertWriterListsToText = 0: Exit Function
+    On Error GoTo Rollback
     For i = LBound(targets) To UBound(targets)
         para = targets(i)
         prefix = RTrim(labels(i))
@@ -1111,7 +1113,22 @@ Public Function VT_ConvertWriterListsToText(ByVal doc As Object) As Long
             changed = changed + 1
         End If
     Next i
+    On Error GoTo 0
     VT_ConvertWriterListsToText = changed
+    Exit Function
+Rollback:
+    Dim failureMessage As String
+    failureMessage = Error$
+    On Error Resume Next
+    For i = changedCount - 1 To 0 Step -1
+        para = changedTargets(i)
+        cursor = text.createTextCursorByRange(para.getStart())
+        cursor.goRight(changedLengths(i), True)
+        cursor.setString("")
+        para.setPropertyValue("NumberingStyleName", changedStyles(i))
+    Next i
+    On Error GoTo 0
+    Err.Raise 1703, "VistaType", "List conversion failed; rollback was attempted. " & failureMessage
 End Function
 
 Public Function VT_FixAbbyyParagraphStyles(ByVal doc As Object) As Long
