@@ -143,7 +143,54 @@ Failed:
 End Sub
 
 Public Sub PrepareDocument18pt()
-    VistaTypeCore.Module1.VT_ShowError "Prepare document", "The complete ordered preparation workflow is not yet ported. No document changes were made."
+    VT_RunPreparation 18
+End Sub
+Public Sub PrepareDocument20pt()
+    VT_RunPreparation 20
+End Sub
+Public Sub PrepareDocument22pt()
+    VT_RunPreparation 22
+End Sub
+Public Sub PrepareDocument24pt()
+    VT_RunPreparation 24
+End Sub
+Public Sub PrepareDocument26pt()
+    VT_RunPreparation 26
+End Sub
+Public Sub PrepareDocument28pt()
+    VT_RunPreparation 28
+End Sub
+Public Sub PrepareDocument30pt()
+    VT_RunPreparation 30
+End Sub
+Public Sub PrepareDocument32pt()
+    VT_RunPreparation 32
+End Sub
+Public Sub PrepareDocument34pt()
+    VT_RunPreparation 34
+End Sub
+Public Sub PrepareDocument36pt()
+    VT_RunPreparation 36
+End Sub
+Public Sub PrepareDocument38pt()
+    VT_RunPreparation 38
+End Sub
+Public Sub PrepareDocument40pt()
+    VT_RunPreparation 40
+End Sub
+Public Sub PrepareDocument42pt()
+    VT_RunPreparation 42
+End Sub
+
+Private Sub VT_RunPreparation(ByVal points As Double)
+    On Error GoTo Failed
+    Dim doc As Object, report As String
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
+    report = VistaTypeLegacy.Module1.VT_PrepareDocument(doc, points)
+    VistaTypeCore.Module1.VT_ShowInfo "Document prepared - review before printing", report
+    Exit Sub
+Failed:
+    VistaTypeCore.Module1.VT_ShowError "Prepare document", Error$
 End Sub
 
 Public Sub CleanupSquareBullets()
