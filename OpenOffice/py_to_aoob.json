@@ -1,0 +1,484 @@
+{
+  "schema_version": "1.0.0",
+  "plan_id": "vistatype-lp-libreoffice-to-apache-openoffice-basic",
+  "title": "VistaType LP: LibreOffice Python/UNO to Apache OpenOffice Basic port",
+  "status": "planning_only",
+  "implementation_started": false,
+  "created": "2026-12-26",
+  "target": {
+    "office_suite": "Apache OpenOffice Writer",
+    "baseline": "The complete current LibreOffice implementation in LibreOffice/",
+    "implementation_language": "Apache OpenOffice Basic",
+    "integration_api": "UNO",
+    "primary_runtime": "Apache OpenOffice 4.1.x",
+    "runtime_constraints": [
+      "Do not make Python 2.7 a runtime dependency of the extension.",
+      "Do not use the existing Python-3-to-Python-2 backport as the final implementation strategy.",
+      "Use Apache OpenOffice Basic libraries and UNO services for extension commands.",
+      "Keep Python 3 only for optional development-time tooling, code generation, packaging, or test orchestration when justified."
+    ]
+  },
+  "goals": [
+    "Reimplement the behavior of every LibreOffice Python script that participates in the VistaType LP extension, using Apache OpenOffice Basic and UNO.",
+    "Preserve user-visible functionality, command names, toolbar grouping, dialog behavior, conversion ordering, formatting rules, and document safety semantics wherever Apache OpenOffice exposes equivalent capabilities.",
+    "Document and test unavoidable Apache OpenOffice API differences rather than silently dropping behavior.",
+    "Keep the LibreOffice implementation as the behavioral source of truth; do not modify it merely to simplify the OpenOffice port.",
+    "Produce an independently installable Apache OpenOffice OXT package with native Basic implementation."
+  ],
+  "non_goals": [
+    "Do not implement the port in this planning file.",
+    "Do not treat successful parsing or packaging as proof of runtime compatibility.",
+    "Do not claim exact parity where Apache OpenOffice lacks an equivalent UNO property or service.",
+    "Do not replace the LibreOffice implementation or change the existing LibreOffice extension."
+  ],
+  "baseline_repository": {
+    "repository": "mrhunsaker/vistatype-lp-for-libreoffice",
+    "baseline_branch": "main",
+    "libreoffice_root": "LibreOffice/",
+    "openoffice_root": "OpenOffice/",
+    "source_package": "LibreOffice/python/vistatype_lp/",
+    "source_package_discovery": "At implementation time, enumerate every tracked *.py file in LibreOffice/python/vistatype_lp/; do not rely only on the illustrative module list below.",
+    "extension_python_discovery": "Enumerate every tracked Python script under LibreOffice/extension/Scripts/python/ and any other extension Python entry-point directories.",
+    "existing_openoffice_builder": "OpenOffice/build_extension.py",
+    "existing_openoffice_tests": "OpenOffice/tests/",
+    "existing_openoffice_readme": "OpenOffice/README.md",
+    "existing_translator": "OpenOffice/backport.py",
+    "existing_translator_disposition": "Retain only if needed for developer tooling or remove after the native Basic port no longer uses it; it must not be the runtime implementation."
+  },
+  "source_inventory": {
+    "inventory_rule": "The implementation phase must generate a complete, path-sorted inventory from the repository tree and record the exact source revision and SHA for each file before translating anything.",
+    "known_core_modules": [
+      {
+        "path": "LibreOffice/python/vistatype_lp/conversions.py",
+        "responsibility": "Core Writer document conversions, text normalization, paragraph and character formatting, tables, lists, TOC/reference-page helpers, graphics, and orchestration.",
+        "priority": "P0"
+      },
+      {
+        "path": "LibreOffice/python/vistatype_lp/legacy_ports.py",
+        "responsibility": "Ports of legacy Word/VBA routines and related document transformations.",
+        "priority": "P0"
+      },
+      {
+        "path": "LibreOffice/python/vistatype_lp/large_print.py",
+        "responsibility": "Large-print layout and base conversion pass.",
+        "priority": "P0"
+      },
+      {
+        "path": "LibreOffice/python/vistatype_lp/writer_util.py",
+        "responsibility": "Shared UNO helpers, traversal, styles, cursors, properties, constants, measurements, and document utilities.",
+        "priority": "P0"
+      },
+      {
+        "path": "LibreOffice/python/vistatype_lp/macros.py",
+        "responsibility": "Exported macro entry points and public command surface.",
+        "priority": "P0"
+      },
+      {
+        "path": "LibreOffice/python/vistatype_lp/prepare.py",
+        "responsibility": "One-step document preparation pipeline and operation ordering.",
+        "priority": "P0"
+      },
+      {
+        "path": "LibreOffice/python/vistatype_lp/page_layout.py",
+        "responsibility": "Paper/tablet layouts, margins, stored layout metadata, tab stops, and print-page bars.",
+        "priority": "P0"
+      },
+      {
+        "path": "LibreOffice/python/vistatype_lp/palette.py",
+        "responsibility": "VistaType colors, paragraph and character styles, table banding, picture descriptions, and visual styling.",
+        "priority": "P0"
+      }
+    ],
+    "additional_modules": "Every other *.py file discovered in the source package is in scope, including package initializers, optional helpers, and future modules. Each must receive an inventory entry and a disposition; none may be omitted without an explicit documented reason.",
+    "extension_scripts": "Every Python script discovered under the LibreOffice extension script directories is in scope for UI/entry-point migration. Toolbar, dialogs, dispatch, command registration, and script-provider glue must be inventoried separately from conversion logic.",
+    "non_python_assets": [
+      "LibreOffice/extension/description.xml",
+      "LibreOffice/extension/META-INF/manifest.xml",
+      "LibreOffice/extension/Addons.xcu",
+      "LibreOffice/extension/WriterWindowState.xcu",
+      "LibreOffice/extension/icons/",
+      "LibreOffice/python/vistatype_lp/LargePrintTemplate.ott"
+    ],
+    "asset_disposition": "Review each asset for reuse, transformation, replacement, or omission in the Apache OpenOffice OXT. Record the decision and compatibility evidence."
+  },
+  "required_artifacts": [
+    {
+      "path": "OpenOffice/py_to_aoob.json",
+      "purpose": "This migration plan and machine-readable implementation checklist."
+    },
+    {
+      "path": "OpenOffice/basic/",
+      "purpose": "Native Apache OpenOffice Basic libraries, organized by responsibility."
+    },
+    {
+      "path": "OpenOffice/tests/",
+      "purpose": "Basic/UNO behavior tests, static checks, fixtures, and parity verification."
+    },
+    {
+      "path": "OpenOffice/PARITY.md",
+      "purpose": "Human-readable feature parity matrix, unsupported behavior, and runtime validation evidence."
+    },
+    {
+      "path": "OpenOffice/README.md",
+      "purpose": "Accurate installation, build, test, support, and limitation documentation for the Basic implementation."
+    }
+  ],
+  "basic_library_design": [
+    {
+      "library": "VistaTypeCore",
+      "responsibility": "Shared constants, result/status conventions, string helpers, safe property access, UNO capability checks, and common error handling."
+    },
+    {
+      "library": "VistaTypeWriter",
+      "responsibility": "Writer document, text, paragraph, cursor, table, graphic, style, and enumeration helpers."
+    },
+    {
+      "library": "VistaTypeConversions",
+      "responsibility": "Text cleanup, formatting, hyperlink operations, paragraph operations, table/list transformations, TOC, and reference-page conversions."
+    },
+    {
+      "library": "VistaTypeLegacyPorts",
+      "responsibility": "Behavioral equivalents of the legacy VBA routines represented in LibreOffice legacy_ports.py."
+    },
+    {
+      "library": "VistaTypeLayout",
+      "responsibility": "Large-print sizing, page presets, margins, tab stops, and page-number bars."
+    },
+    {
+      "library": "VistaTypePalette",
+      "responsibility": "VistaType colors, paragraph/character styles, table bands, and image descriptions."
+    },
+    {
+      "library": "VistaTypePrepare",
+      "responsibility": "Ordered one-step preparation workflow and preservation/restoration of page geometry."
+    },
+    {
+      "library": "VistaTypeCommands",
+      "responsibility": "Public macro procedures corresponding to the LibreOffice macros.py exported command surface."
+    },
+    {
+      "library": "VistaTypeUI",
+      "responsibility": "Toolbar, menus, dialogs, command dispatch, and user-facing status/error reporting, using mechanisms supported by Apache OpenOffice."
+    }
+  ],
+  "migration_steps": [
+    {
+      "id": "PLAN-001",
+      "name": "Freeze and inventory the LibreOffice baseline",
+      "status": "not_started",
+      "actions": [
+        "Record the baseline commit SHA and working tree state.",
+        "Enumerate every tracked Python file in LibreOffice/python/vistatype_lp/ and all extension Python entry-point directories.",
+        "Record path, blob SHA, module purpose, imports, public functions, exported scripts, UNO services/properties/constants used, and direct dependencies for each file.",
+        "Enumerate non-Python extension assets and document their role.",
+        "Compare the inventory against OpenOffice/build_extension.py so every file currently packaged or translated is accounted for."
+      ],
+      "exit_criteria": [
+        "A complete source inventory exists with no unclassified Python files.",
+        "Every source file has a named owner module/library and a parity-test requirement."
+      ]
+    },
+    {
+      "id": "PLAN-002",
+      "name": "Capture behavioral specifications and baseline tests",
+      "status": "not_started",
+      "actions": [
+        "Read the LibreOffice user guide, command reference, developer guide, architecture, conversion API, parity audit, port status, testing guide, manual test, and table-conversion guide.",
+        "Extract each exported macro and each callable conversion/helper function into a behavior catalogue.",
+        "For each function, record inputs, outputs/return values, mutation scope, ordering, idempotency, exceptions, supported document structures, and destructive side effects.",
+        "Run the complete LibreOffice unit and live test suites where available; record runtime versions, skips, fixtures, and results.",
+        "Create representative ODT and DOCX fixtures covering ordinary text, styles, page layouts, tables, lists, images, hyperlinks, TOCs, page tags, headers/footers, frames, and failure cases."
+      ],
+      "exit_criteria": [
+        "Every public command and every in-scope helper has a behavior specification.",
+        "Baseline expected results are recorded independently of the Basic implementation."
+      ]
+    },
+    {
+      "id": "PLAN-003",
+      "name": "Audit Apache OpenOffice Basic and UNO compatibility",
+      "status": "not_started",
+      "actions": [
+        "Identify the supported Apache OpenOffice release(s), operating systems, Basic runtime, extension packaging format, and macro security assumptions.",
+        "Build a UNO capability matrix for every service, interface, property, enum, struct, constant, and method used by the LibreOffice source.",
+        "Classify each dependency as identical, differently named, differently typed, conditionally available, behaviorally different, or unavailable in the target Apache OpenOffice runtime.",
+        "Verify document traversal and text cursor behavior, style-family naming, table cell access, graphics anchors, page styles, user-defined properties, dispatch, dialogs, and script registration in a real Apache OpenOffice process.",
+        "Define explicit fallbacks for known differences, including lack of GutterMargin, older border structures, and any unsupported properties.",
+        "Do not infer Apache OpenOffice support from a successful LibreOffice run."
+      ],
+      "exit_criteria": [
+        "Every used UNO API element has a compatibility classification and test method.",
+        "Every unavailable capability has an approved fallback or a documented parity exception."
+      ]
+    },
+    {
+      "id": "PLAN-004",
+      "name": "Define Basic coding and packaging conventions",
+      "status": "not_started",
+      "actions": [
+        "Choose stable Basic library/module names and public procedure naming conventions.",
+        "Define parameter passing, UNO object typing strategy, optional arguments, array/collection handling, error propagation, and structured result conventions.",
+        "Define safe property access and capability-probe helpers to avoid assuming LibreOffice-only properties.",
+        "Define string and numeric conversion rules, locale-independent parsing, Unicode handling, and measurement units.",
+        "Define how Basic libraries are stored in the extension and how macros are exposed to toolbar/menu controls.",
+        "Keep UI adapters separate from conversion logic; preserve the explicit-document-object design where practical."
+      ],
+      "exit_criteria": [
+        "A documented Basic architecture maps one-to-one to the migration inventory.",
+        "A minimal Basic OXT can install, expose one test command, and run in the target Apache OpenOffice version."
+      ]
+    },
+    {
+      "id": "PLAN-005",
+      "name": "Port shared UNO and document utility primitives",
+      "status": "not_started",
+      "source_modules": [
+        "writer_util.py",
+        "package initialization and shared helper modules discovered during inventory"
+      ],
+      "actions": [
+        "Implement document/text/cursor traversal, paragraph enumeration, selection handling, table traversal, graphic traversal, and style lookup.",
+        "Implement property existence checks and guarded property get/set operations.",
+        "Implement UNO constants, enums, structs, border construction, line widths, point-to-hundredth-millimeter conversion, and style-name resolution.",
+        "Match LibreOffice helper edge cases and failure behavior where the UNO model permits."
+      ],
+      "exit_criteria": [
+        "Utility-level Basic tests pass in Apache OpenOffice.",
+        "No conversion module depends on unverified or duplicated low-level UNO logic."
+      ]
+    },
+    {
+      "id": "PLAN-006",
+      "name": "Port VistaType palette, template, and visual styles",
+      "status": "not_started",
+      "source_modules": [
+        "palette.py",
+        "LargePrintTemplate.ott",
+        "extension/icons/"
+      ],
+      "actions": [
+        "Port all color constants, heading colors, box styles, paragraph fills, character styles, caption styles, and table schemes.",
+        "Port table banding, border recoloring, image-description captions, and idempotency checks.",
+        "Inspect and adapt the bundled template and icons only where Apache OpenOffice requires a format or manifest change.",
+        "Preserve the documented LibreOffice-specific visual choices unless they are technically unavailable in Apache OpenOffice."
+      ],
+      "exit_criteria": [
+        "Style and table fixtures match the baseline within documented rendering differences.",
+        "Repeated style/banding runs do not create duplicate styles or unintended formatting drift."
+      ]
+    },
+    {
+      "id": "PLAN-007",
+      "name": "Port page layouts and large-print formatting",
+      "status": "not_started",
+      "source_modules": [
+        "page_layout.py",
+        "large_print.py"
+      ],
+      "actions": [
+        "Port Letter and tablet dimensions, portrait/landscape presets, margin presets, mirrored page layouts, and stored document layout metadata.",
+        "Implement the Apache OpenOffice binding-margin fallback when GutterMargin is absent, and test odd/even page behavior.",
+        "Port tab-stop configuration, print-page number parsing, page-number bars, large-print font application, heading/body sizing, and page geometry calculations.",
+        "Preserve page geometry around the one-step preparation pipeline where required."
+      ],
+      "exit_criteria": [
+        "All layout keys and sizing rules have tests.",
+        "Representative documents render and paginate acceptably in Apache OpenOffice with documented differences."
+      ]
+    },
+    {
+      "id": "PLAN-008",
+      "name": "Port text cleanup and character/paragraph formatting",
+      "status": "not_started",
+      "source_modules": [
+        "conversions.py"
+      ],
+      "actions": [
+        "Port every cleanup routine, including whitespace, tabs, line breaks, zero-width characters, nonbreaking spaces, punctuation, hyphens/dashes, underscores, bullets, fractions, hyperlinks, small caps, superscript ordinals, and underlined tabs.",
+        "Port paragraph style normalization, blank paragraph handling, keep-with-next, spacing, fill-in lines, and direct-formatting resets.",
+        "Preserve exact search/replace patterns, scope, case sensitivity, ordering, and return counts.",
+        "Test Unicode and regular-expression behavior against Apache OpenOffice Basic and UNO search descriptors."
+      ],
+      "exit_criteria": [
+        "Every text/paragraph/character function in the source inventory has a Basic equivalent or an explicitly approved exception.",
+        "Golden text fixtures match the baseline and preserve unrelated formatting/content."
+      ]
+    },
+    {
+      "id": "PLAN-009",
+      "name": "Port tables, lists, TOC, reference pages, and graphics",
+      "status": "not_started",
+      "source_modules": [
+        "conversions.py",
+        "legacy_ports.py"
+      ],
+      "actions": [
+        "Port empty-cell filling, header-row repetition, border weights, transpose, accessible-list conversion, horizontal-list conversion, pseudo-column reflow, and table-to-text transformations.",
+        "Preserve documented plain-text-only limitations and preflight checks; do not imply preservation of rich cell content where it is not implemented.",
+        "Port TOC cleanup/page-number formatting, print-page tag normalization and formatting, reference-page candidate helpers, and page-tag placement.",
+        "Port image resizing, inline anchoring, image-description captions, and other graphic transformations.",
+        "Port legacy VBA routines one by one, retaining their source routine names in traceability metadata and tests."
+      ],
+      "exit_criteria": [
+        "Every table/list/TOC/reference-page/graphics routine is accounted for.",
+        "Tests cover merged/nested/irregular tables, embedded objects, images, and safe rejection paths."
+      ]
+    },
+    {
+      "id": "PLAN-010",
+      "name": "Port the one-step preparation workflow",
+      "status": "not_started",
+      "source_modules": [
+        "prepare.py"
+      ],
+      "actions": [
+        "Reproduce the exact operation sequence: page-number tagging, conversion, picture descriptions, repeating table headers, page-geometry restoration, tab stops, picture/table fitting, and document refresh.",
+        "Preserve return/report fields and ensure that page size, margins, and binding remain unchanged when the workflow promises not to alter them.",
+        "Add failure handling that reports the failed stage and avoids claiming rollback where UNO changes cannot be reversed."
+      ],
+      "exit_criteria": [
+        "The one-step workflow matches the baseline order and observable results on all preparation fixtures."
+      ]
+    },
+    {
+      "id": "PLAN-011",
+      "name": "Port macro command surface and user interface",
+      "status": "not_started",
+      "source_modules": [
+        "macros.py",
+        "all Python scripts under LibreOffice/extension/Scripts/python/",
+        "toolbar, dialog, icon, and configuration assets"
+      ],
+      "actions": [
+        "Recreate every exported command with the same user-facing purpose, label, parameter/default behavior, and command grouping.",
+        "Recreate the seven toolbar dialogs and command dispatch using Apache OpenOffice-compatible extension mechanisms.",
+        "Preserve command discoverability, status/error messages, and safe handling when no document or selection is active.",
+        "Ensure helper libraries are not accidentally exposed as user macros."
+      ],
+      "exit_criteria": [
+        "The complete command inventory is available through the Apache OpenOffice UI.",
+        "Every UI action invokes the intended Basic procedure and reports failures clearly."
+      ]
+    },
+    {
+      "id": "PLAN-012",
+      "name": "Build the native Basic extension package",
+      "status": "not_started",
+      "actions": [
+        "Replace the Python-backport packaging path with a build process that packages Basic libraries and compatible UI/configuration assets into an OXT.",
+        "Validate extension description, manifest, registration, macro library storage, icons, toolbar configuration, and installation paths.",
+        "Build reproducibly from a clean checkout and verify package contents."
+      ],
+      "exit_criteria": [
+        "A clean build creates a valid OXT with no Python runtime implementation files required.",
+        "The OXT installs and uninstalls cleanly in each declared target Apache OpenOffice version."
+      ]
+    },
+    {
+      "id": "PLAN-013",
+      "name": "Implement parity and runtime test coverage",
+      "status": "not_started",
+      "actions": [
+        "Port pure transformation tests to a Basic-compatible harness where practical.",
+        "Create Apache OpenOffice live integration tests that execute inside the actual target office process.",
+        "Run ODT open/convert/save/reopen checks and DOCX import/round-trip checks.",
+        "Test text, styles, tables, lists, page styles, headers/footers, frames, images, hyperlinks, TOCs, print-page tags, and failure injection.",
+        "Test Linux and Windows separately and record exact office/runtime/OS versions.",
+        "Compare Basic output to LibreOffice baseline fixtures and document expected rendering/API differences."
+      ],
+      "exit_criteria": [
+        "Every public command and source function has a passing test or a documented exception.",
+        "No release claim is based only on static checks, mocks, Python backport compilation, or LibreOffice execution."
+      ]
+    },
+    {
+      "id": "PLAN-014",
+      "name": "Document parity, release readiness, and migration completion",
+      "status": "not_started",
+      "actions": [
+        "Maintain OpenOffice/PARITY.md with source-to-Basic traceability, status, tests, and differences.",
+        "Update OpenOffice/README.md with accurate build, install, use, test, compatibility, and known-limit information.",
+        "Update repository root documentation only after the Basic implementation and runtime validation reach the stated maturity.",
+        "Mark each inventory item complete only when implementation and required tests pass in Apache OpenOffice."
+      ],
+      "exit_criteria": [
+        "The feature matrix accounts for every source script and exported command.",
+        "Release documentation accurately states supported versions, tested platforms, and remaining gaps."
+      ]
+    }
+  ],
+  "parity_policy": {
+    "default": "Behavioral parity with the LibreOffice baseline is required.",
+    "classification_values": [
+      "not_assessed",
+      "equivalent",
+      "equivalent_with_adapter",
+      "different_but_acceptable",
+      "unsupported_by_apache_openoffice",
+      "deferred",
+      "implemented_not_runtime_validated",
+      "runtime_validated",
+      "document_validated"
+    ],
+    "required_per_function_fields": [
+      "source_path",
+      "source_symbol",
+      "basic_library",
+      "basic_procedure",
+      "behavior_summary",
+      "uno_dependencies",
+      "compatibility_classification",
+      "known_differences",
+      "test_cases",
+      "implementation_status",
+      "runtime_validation"
+    ],
+    "rules": [
+      "Do not silently omit a source function.",
+      "Preserve return values/counts and error semantics where practical.",
+      "Preserve operation ordering for composite workflows.",
+      "Keep destructive operations explicit and document their effects.",
+      "Test idempotency where the LibreOffice implementation is idempotent.",
+      "Distinguish implemented, unit-tested, UNO-tested, and real-document-validated states.",
+      "Record every unavoidable behavior difference with rationale and user-visible impact."
+    ]
+  },
+  "known_apache_openoffice_constraints_to_verify": [
+    {
+      "topic": "Python runtime",
+      "current_repository_note": "OpenOffice/README.md identifies Apache OpenOffice 4.1 as using Python 2.7 while the LibreOffice sources are Python 3.",
+      "plan": "The target implementation is Basic; Python 2.7 translation is not the desired end state."
+    },
+    {
+      "topic": "Binding margins",
+      "current_repository_note": "LibreOffice page_layout.py checks for GutterMargin and adds binding width to the inside/left margin when absent.",
+      "plan": "Retain and verify this fallback for mirrored pages in Apache OpenOffice."
+    },
+    {
+      "topic": "Table borders",
+      "current_repository_note": "OpenOffice/README.md notes older border structures without the same line-style support.",
+      "plan": "Use capability checks and document visual differences; never assume newer LibreOffice border structures exist."
+    },
+    {
+      "topic": "UNO API drift",
+      "current_repository_note": "The current LibreOffice implementation contains capability checks and notes that unsupported properties should produce clear errors.",
+      "plan": "Verify every dependency against a real Apache OpenOffice runtime and maintain an API compatibility matrix."
+    },
+    {
+      "topic": "Extension UI and macro registration",
+      "current_repository_note": "The current OpenOffice experiment translates toolbar.py and Python package modules into the OXT.",
+      "plan": "Design and validate native Basic library registration and toolbar dispatch; do not assume the Python script provider is available."
+    }
+  ],
+  "definition_of_done": [
+    "All tracked LibreOffice Python scripts and extension Python entry points are inventoried.",
+    "Every public command and every in-scope helper has a traceable Basic implementation or an explicit approved exception.",
+    "All required UNO dependencies have been tested in Apache OpenOffice.",
+    "The native Basic OXT builds from a clean checkout and installs in each supported target environment.",
+    "Toolbar, dialogs, and commands work in the target Apache OpenOffice runtime.",
+    "Parity tests pass or documented exceptions are approved.",
+    "Representative ODT and DOCX documents are validated on each supported OS.",
+    "OpenOffice documentation and parity records accurately describe the delivered implementation."
+  ],
+  "current_scope_note": "This file is an implementation plan only. No Python-to-Basic conversion, Basic module, extension packaging change, or Apache OpenOffice runtime validation is performed by adding this plan."
+}
