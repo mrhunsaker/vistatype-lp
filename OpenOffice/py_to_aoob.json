@@ -488,7 +488,7 @@
     "baseline_branch": "main",
     "baseline_commit": "3d1fc5488a3f5e434da65b3f58ba859f296c1b92",
     "initial_scope": "Expanded Basic tranche: Writer-native cleanup operations, title case, keep-lines toggle, graphic anchoring/resizing, empty table-cell filling, field/index refresh, six Letter and twenty tablet layouts, initial palette styles, selected-text sizing, toolbar structure, and extension registration for seven Basic libraries.",
-    "current_limitations": "Still a partial port. Most macro wrappers and core behaviors remain incomplete: full preparation pipeline, full large-print style normalization, remaining 92 public macro entry points, hyperlinks, TOC/reference-page operations, table transpose/list conversions and complex table semantics, legacy VBA operations, complete palette/border behavior, and text-story traversal. Some macro procedures are deliberate placeholders. Text cleanup regex and UNO property behavior require Apache OpenOffice fixture validation. No AOO runtime execution or clean OXT build has been performed.",
+    "current_limitations": "Partial parity. 113 of 191 LibreOffice public macro names currently have a same-named Basic public procedure; 78 remain without one. Same-name presence does not establish behavioral equivalence, and several wrappers only implement a subset. The first-pass preparation pipeline still omits automatic page-number candidate tagging and pink page-number bars, TOC tab stops, direct-font reset parity, the complete legacy style metrics, hyperlink and TOC/reference-page operations, list/table transformations, and most legacy VBA routines. Text-story traversal, regex behavior, and UNO property semantics require Apache OpenOffice fixture validation. No AOO runtime execution or clean OXT build has been performed.",
     "last_updated": "2026-12-26",
     "command_inventory_count": 191,
     "toolbar_group_counts": {
@@ -502,12 +502,10 @@
     },
     "ui_parity_note": "The seven original toolbar categories, titles, group ordering, and command membership rules from LibreOffice/extension/Scripts/python/toolbar.py are mirrored. Dialog labels reuse available macros.py docstrings, with a procedure-name fallback.",
     "completed_this_tranche": [
-      "Added VistaTypeLegacy Basic library and registered it in the OXT builder and manifest.",
-      "Added native Basic helpers for title case, paragraph keep-lines toggle, graphic inline anchoring, proportional graphic downscaling, empty table-cell filling, table cell banding, repeat-header property attempt, field/index refresh, document inspection, and counted fill-in line insertion.",
-      "Expanded cleanup operations to 18 common Unicode fraction glyphs, square bullets, paragraph-edge spaces, tab/space combinations, legacy hyphens, and separate en/em dash spacing.",
-      "Implemented all ten tablet size presets in portrait and landscape, retaining Letter binding-margin fallback.",
-      "Added public command entry points for multiple large-print font-size tiers, selected-text tiers, palette-size tiers, tablet layouts, and implemented helper operations.",
-      "Preserved exact seven toolbar group command lists and 191 source macro names in the UI arrays; static comparison confirmed each group array matches the LibreOffice toolbar grouping rules."
+      "Implemented a first-pass native Basic preparation pipeline and connected all thirteen 18–42 pt PrepareDocument entry points.",
+      "Preparation preserves existing page dimensions and margins; applies core body/list/heading style sizes and the VistaType palette; runs the supported cleanup subset; enforces minimum large-print font size in body paragraphs, table cells, headers, footers, frames, and footnotes; bands tables; attempts repeat-header properties; inserts image-description captions; resizes graphics to the current content area; fits over-wide tables; and refreshes fields/indexes.",
+      "Explicitly avoided guessing at ordinary numeric page-number paragraphs. The workflow normalizes publisher marker spellings but reports that automatic page-number tagging and print bars remain unimplemented.",
+      "Added structural test coverage for all preparation size tiers and key workflow stages; updated parity documentation."
     ],
     "source_baseline_files": {
       "LibreOffice/python/vistatype_lp/macros.py": "5d9aa2ccf9efc917168419f248b1dd25a0474da1",
@@ -521,9 +519,27 @@
     },
     "implementation_metrics": {
       "libreoffice_public_macro_count": 191,
-      "basic_public_macro_procedure_count": 101,
-      "macro_names_without_public_basic_wrapper": 90,
+      "basic_public_procedure_count": 151,
+      "libreoffice_macro_names_with_same_named_basic_public_procedure": 113,
+      "libreoffice_macro_names_without_same_named_basic_public_procedure": 78,
+      "prepare_document_size_tiers": [
+        18,
+        20,
+        22,
+        24,
+        26,
+        28,
+        30,
+        32,
+        34,
+        36,
+        38,
+        40,
+        42
+      ],
       "toolbar_group_membership_static_check": "passed",
+      "preparation_pipeline_source_check": "passed",
+      "python_structural_tests": "not_run",
       "apache_openoffice_runtime_validation": "not_run",
       "oxt_build_validation": "not_run"
     }
