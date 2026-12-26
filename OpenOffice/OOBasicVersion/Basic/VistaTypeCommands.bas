@@ -55,6 +55,10 @@ Private Sub VT_RunCleanup(ByVal title As String, ByVal functionName As String)
         Case "VT_RemoveEmptyParagraphs": count = VistaTypeConversions.Module1.VT_RemoveEmptyParagraphs(doc)
         Case "VT_NormalizeDashes": count = VistaTypeConversions.Module1.VT_NormalizeDashes(doc)
         Case "VT_ExpandFractions": count = VistaTypeConversions.Module1.VT_ExpandFractions(doc)
+        Case "VT_ReplaceSquareBullets": count = VistaTypeConversions.Module1.VT_ReplaceSquareBullets(doc)
+        Case "VT_RemoveParagraphEdgeSpaces": count = VistaTypeConversions.Module1.VT_RemoveParagraphEdgeSpaces(doc)
+        Case "VT_RemoveTabSpaceCombinations": count = VistaTypeConversions.Module1.VT_RemoveTabSpaceCombinations(doc)
+        Case "VT_NormalizeLegacyHyphens": count = VistaTypeConversions.Module1.VT_NormalizeLegacyHyphens(doc)
     End Select
     VistaTypeCore.Module1.VT_ShowInfo title, "Completed. Replacements: " & CStr(count)
     Exit Sub
@@ -138,4 +142,109 @@ End Sub
 
 Public Sub PrepareDocument18pt()
     VistaTypeCore.Module1.VT_ShowError "Prepare document", "The complete ordered preparation workflow is not yet ported. No document changes were made."
+End Sub
+
+Public Sub CleanupSquareBullets()
+    VT_RunCleanup "Delete square bullet characters", "VT_ReplaceSquareBullets"
+End Sub
+Public Sub CleanupParagraphSpaceErrors()
+    VT_RunCleanup "Remove spaces at paragraph edges", "VT_RemoveParagraphEdgeSpaces"
+End Sub
+Public Sub CleanupTabSpaceCombinations()
+    VT_RunCleanup "Remove tab and space combinations", "VT_RemoveTabSpaceCombinations"
+End Sub
+Public Sub CleanupHyphenSpacing()
+    VT_RunCleanup "Fix hyphen errors", "VT_NormalizeLegacyHyphens"
+End Sub
+Public Sub CleanupLargePrintText()
+    CleanupMultipleSpaces
+    CleanupCollapseUnderscores
+    CleanupTabsAtParagraphEdges
+    CleanupNonbreakingSpaces
+    CleanupSpacesBeforePunctuation
+    CleanupParagraphSpaceErrors
+    CleanupHyphenSpacing
+    CleanupFractions
+    CleanupZeroWidthSpaces
+End Sub
+
+Public Sub PageRefresh()
+    On Error GoTo Failed
+    Dim doc As Object, count As Long
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
+    count = VistaTypeLegacy.Module1.VT_RefreshDocument(doc)
+    VistaTypeCore.Module1.VT_ShowInfo "Update fields and indexes", "Updated indexes: " & CStr(count)
+    Exit Sub
+Failed:
+    VistaTypeCore.Module1.VT_ShowError "Update fields and indexes", Error$
+End Sub
+
+Public Sub GraphicsInline()
+    On Error GoTo Failed
+    Dim doc As Object, count As Long
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
+    count = VistaTypeLegacy.Module1.VT_SetImagesInline(doc)
+    VistaTypeCore.Module1.VT_ShowInfo "Anchor pictures inline", "Updated pictures: " & CStr(count)
+    Exit Sub
+Failed:
+    VistaTypeCore.Module1.VT_ShowError "Anchor pictures inline", Error$
+End Sub
+
+Public Sub ResizeLargePrintGraphics()
+    On Error GoTo Failed
+    Dim doc As Object, count As Long
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
+    count = VistaTypeLegacy.Module1.VT_ResizeImagesToPage(doc)
+    VistaTypeCore.Module1.VT_ShowInfo "Resize pictures", "Resized pictures: " & CStr(count)
+    Exit Sub
+Failed:
+    VistaTypeCore.Module1.VT_ShowError "Resize pictures", Error$
+End Sub
+
+Public Sub FillEmptyLargePrintTableCells()
+    On Error GoTo Failed
+    Dim doc As Object, count As Long
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
+    count = VistaTypeLegacy.Module1.VT_FillEmptyTableCells(doc, "—")
+    VistaTypeCore.Module1.VT_ShowInfo "Fill empty table cells", "Filled cells: " & CStr(count)
+    Exit Sub
+Failed:
+    VistaTypeCore.Module1.VT_ShowError "Fill empty table cells", Error$
+End Sub
+
+Public Sub TableFillEmptyCells()
+    On Error GoTo Failed
+    Dim doc As Object, count As Long
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
+    count = VistaTypeLegacy.Module1.VT_FillEmptyTableCells(doc, "—")
+    VistaTypeCore.Module1.VT_ShowInfo "Fill empty table cells", "Filled cells: " & CStr(count)
+    Exit Sub
+Failed:
+    VistaTypeCore.Module1.VT_ShowError "Fill empty table cells", Error$
+End Sub
+
+Public Sub ParagraphTitleCase()
+    On Error GoTo Failed
+    Dim doc As Object, changed As Boolean
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
+    changed = VistaTypeLegacy.Module1.VT_ApplyTitleCaseToCurrentParagraph(doc)
+    VistaTypeCore.Module1.VT_ShowInfo "Title case", IIf(changed, "Paragraph updated.", "No change required.")
+    Exit Sub
+Failed:
+    VistaTypeCore.Module1.VT_ShowError "Title case", Error$
+End Sub
+
+Public Sub ParagraphKeepLinesTogether()
+    On Error GoTo Failed
+    Dim doc As Object, view As Object, cursor As Object, paragraph As Object, keep As Boolean
+    doc = VistaTypeCore.Module1.VT_GetWriterDocument()
+    view = doc.getCurrentController().getViewCursor()
+    cursor = view.getText().createTextCursorByRange(view)
+    cursor.gotoStartOfParagraph(False)
+    paragraph = cursor.createEnumeration().nextElement()
+    keep = VistaTypeLegacy.Module1.VT_ToggleKeepLinesTogether(paragraph)
+    VistaTypeCore.Module1.VT_ShowInfo "Keep lines together", IIf(keep, "Enabled.", "Disabled.")
+    Exit Sub
+Failed:
+    VistaTypeCore.Module1.VT_ShowError "Keep lines together", Error$
 End Sub
