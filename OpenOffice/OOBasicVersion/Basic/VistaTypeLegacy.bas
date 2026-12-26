@@ -276,12 +276,7 @@ Public Function VT_PrepareDocument(ByVal doc As Object, ByVal baseFontSize As Do
     If baseFontSize < 12 Or baseFontSize > 72 Then Err.Raise 1401, "VistaType", "Base font size must be between 12 and 72 points."
     ' This preparation workflow deliberately does not assign page dimensions or margins.
     pageStyles = doc.getStyleFamilies().getByName("PageStyles")
-    names = pageStyles.getElementNames()
-    For i = LBound(names) To UBound(names)
-        page = pageStyles.getByName(CStr(names(i)))
-        If CStr(names(i)) = "Standard" Then standard = page
-    Next i
-    If IsEmpty(standard) Then Err.Raise 1402, "VistaType", "The document has no Standard page style."
+    standard = pageStyles.getByName("Standard")
     widthHmm = VistaTypeCore.Module1.VT_GetTextWidthHmm(standard)
     heightHmm = standard.getPropertyValue("Height") - standard.getPropertyValue("TopMargin") - standard.getPropertyValue("BottomMargin")
     ' Normalize publisher page-number marker spellings without guessing which
