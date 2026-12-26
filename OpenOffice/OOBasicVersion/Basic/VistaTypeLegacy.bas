@@ -385,8 +385,10 @@ Public Function VT_ApplyLargePrintAcrossStories(ByVal doc As Object, ByVal baseF
         style = pages.getByName(CStr(pageNames(i)))
         If VistaTypeCore.Module1.VT_HasProperty(style, "HeaderText") Then count = count + VT_ApplyLargePrintTextStory(style.getPropertyValue("HeaderText"), baseFontSize)
         If VistaTypeCore.Module1.VT_HasProperty(style, "HeaderTextLeft") Then count = count + VT_ApplyLargePrintTextStory(style.getPropertyValue("HeaderTextLeft"), baseFontSize)
+        If VistaTypeCore.Module1.VT_HasProperty(style, "HeaderTextFirst") Then count = count + VT_ApplyLargePrintTextStory(style.getPropertyValue("HeaderTextFirst"), baseFontSize)
         If VistaTypeCore.Module1.VT_HasProperty(style, "FooterText") Then count = count + VT_ApplyLargePrintTextStory(style.getPropertyValue("FooterText"), baseFontSize)
         If VistaTypeCore.Module1.VT_HasProperty(style, "FooterTextLeft") Then count = count + VT_ApplyLargePrintTextStory(style.getPropertyValue("FooterTextLeft"), baseFontSize)
+        If VistaTypeCore.Module1.VT_HasProperty(style, "FooterTextFirst") Then count = count + VT_ApplyLargePrintTextStory(style.getPropertyValue("FooterTextFirst"), baseFontSize)
     Next i
     frames = doc.getTextFrames()
     frameNames = frames.getElementNames()
@@ -394,6 +396,10 @@ Public Function VT_ApplyLargePrintAcrossStories(ByVal doc As Object, ByVal baseF
         count = count + VT_ApplyLargePrintTextStory(frames.getByName(CStr(frameNames(i))), baseFontSize)
     Next i
     footnotes = doc.getFootnotes()
+    For j = 0 To footnotes.getCount() - 1
+        count = count + VT_ApplyLargePrintTextStory(footnotes.getByIndex(j), baseFontSize)
+    Next j
+    footnotes = doc.getEndnotes()
     For j = 0 To footnotes.getCount() - 1
         count = count + VT_ApplyLargePrintTextStory(footnotes.getByIndex(j), baseFontSize)
     Next j
