@@ -177,12 +177,19 @@ Public Function VT_RepeatTableHeaders(ByVal doc As Object) As Long
     names = tables.getElementNames()
     For i = LBound(names) To UBound(names)
         table = tables.getByName(CStr(names(i)))
-        On Error Resume Next
-        table.setPropertyValue("RepeatHeadline", True)
-        table.setPropertyValue("HeaderRowCount", 1)
-        If Err = 0 Then count = count + 1
-        Err.Clear
-        On Error GoTo 0
+        If VistaTypeCore.Module1.VT_HasProperty(table, "RepeatHeadline") Then
+            On Error Resume Next
+            table.setPropertyValue("RepeatHeadline", True)
+            If Err = 0 Then count = count + 1
+            Err.Clear
+            On Error GoTo 0
+        End If
+        If VistaTypeCore.Module1.VT_HasProperty(table, "HeaderRowCount") Then
+            On Error Resume Next
+            table.setPropertyValue("HeaderRowCount", 1)
+            Err.Clear
+            On Error GoTo 0
+        End If
     Next i
     VT_RepeatTableHeaders = count
 End Function
@@ -213,6 +220,7 @@ Public Function VT_InsertCountedFillLine(ByVal doc As Object, Optional ByVal cha
     If characterCount < 1 Or characterCount > 500 Then Err.Raise 1202, "VistaType", "Fill-in line length must be between 1 and 500."
     cursor = doc.getCurrentController().getViewCursor()
     cursor.collapseToEnd()
+    doc.getText().insertControlCharacter(cursor, 0, False)
     value = String(characterCount, "_")
     cursor.setString(value)
     cursor.goLeft(characterCount, True)
