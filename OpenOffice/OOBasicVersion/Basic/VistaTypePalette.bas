@@ -46,3 +46,30 @@ Public Function VT_ApplyPaletteStyles(ByVal doc As Object, Optional ByVal baseFo
     style.CharHeight = baseFontSize
     VT_ApplyPaletteStyles = changed
 End Function
+
+Public Function VT_ApplyLargePrintStyles(ByVal doc As Object, ByVal baseFontSize As Double) As Long
+    Dim styles As Object, style As Object, names As Variant, i As Long
+    Dim headingNames As Variant, factors As Variant, changed As Long
+    If baseFontSize < 12 Or baseFontSize > 72 Then Err.Raise 1301, "VistaType", "Base font size must be between 12 and 72 points."
+    styles = doc.getStyleFamilies().getByName("ParagraphStyles")
+    names = Array("Standard", "Text body", "List", "List 1")
+    For i = LBound(names) To UBound(names)
+        If styles.hasByName(CStr(names(i))) Then
+            style = styles.getByName(CStr(names(i)))
+            If VistaTypeCore.Module1.VT_HasProperty(style, "CharFontName") Then style.setPropertyValue("CharFontName", "Atkinson Hyperlegible Next")
+            If VistaTypeCore.Module1.VT_HasProperty(style, "CharHeight") Then style.setPropertyValue("CharHeight", baseFontSize)
+            changed = changed + 1
+        End If
+    Next i
+    headingNames = Array("Heading 1", "Heading 2", "Heading 3", "Heading 4", "Heading 5")
+    factors = Array(1.45, 1.25, 1.12, 1.05, 1)
+    For i = LBound(headingNames) To UBound(headingNames)
+        If styles.hasByName(CStr(headingNames(i))) Then
+            style = styles.getByName(CStr(headingNames(i)))
+            If VistaTypeCore.Module1.VT_HasProperty(style, "CharFontName") Then style.setPropertyValue("CharFontName", "Atkinson Hyperlegible Next")
+            If VistaTypeCore.Module1.VT_HasProperty(style, "CharHeight") Then style.setPropertyValue("CharHeight", Min(72, Round(baseFontSize * factors(i), 1)))
+            changed = changed + 1
+        End If
+    Next i
+    VT_ApplyLargePrintStyles = changed
+End Function
