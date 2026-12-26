@@ -12,21 +12,26 @@ The LibreOffice implementation remains the behavioral baseline. Native Basic is 
 | Legacy helpers | Title case, keep-lines-together toggle, image inline anchoring, image downscaling, empty table-cell filling, table banding, repeat-header attempt, field/index refresh, document inspection, counted fill-in line | Initial equivalents; not yet UNO-tested |
 | Page layouts | Six Letter presets and all ten tablet sizes in portrait/landscape, binding fallback | Implemented in Basic source; AOO page-style behavior unverified |
 | Palette | Initial paragraph/character style creation and colors | Partial; table schemes, border structures, caption/description behavior remain |
-| Large print | Initial 18 pt body paragraph formatting and selected-text sizing | Partial; full style normalization and pipeline not ported |
+| Large print | Core paragraph/list styles, heading scale, minimum font size across body, table cells, headers, footers, frames and footnotes; preparation pipeline with palette, cleanup, table banding, image captions/resizing, header setting attempt, table fit and field refresh | Partial; direct-size reset, legacy style metrics, page-number auto-tagging/bars and UNO traversal edge cases remain |
 | Tables/lists | Fill empty cells, initial yellow/gray/black/no-fill cell banding, repeat-header property attempt | Partial; transpose, accessible-list conversion, complex header semantics and border parity remain |
 | Hyperlinks | No equivalent yet | Deferred |
 | TOC/reference pages | No equivalent yet | Deferred |
-| Preparation pipeline | No complete equivalent | Deferred; must preserve page geometry and ordering |
+| Preparation pipeline | Size tiers 18–42 pt; applies core styles, palette, selected cleanup, all-story minimum font sizing, yellow table bands, repeat-header attempt, image descriptions/resizing, table fit and field/index refresh; explicitly leaves page dimensions/margins untouched | Substantial first-pass equivalent; automatic page-number candidate tagging, tab-stop layout, full legacy style pipeline and runtime ordering still need validation |
 | Remaining legacy VBA routines | Inventory required; selected helpers above | Deferred |
 | Apache OpenOffice runtime | Not executed in this environment | Not validated |
 
 ## Implemented native Basic operations
 
 - VistaTypeConversions: Writer-native regex replacements for the listed cleanup routines, full common Unicode fraction set, selected-text sizing.
-- VistaTypeLegacy: title-case conversion, paragraph keep-lines toggle, graphic anchoring and proportional downscaling, empty-cell fill, table banding, repeat-header property attempt, refresh fields/indexes, document inspection, counted fill-in line.
+- VistaTypeLegacy: title-case conversion, paragraph keep-lines toggle, graphic anchoring and proportional downscaling, empty-cell fill, table banding, repeat-header property attempt, refresh fields/indexes, document inspection, counted fill-in line, image-description captions, preparation workflow, and recursive paragraph sizing across text stories.
 - VistaTypeLayout: Letter and tablet dimensions and mirrored binding-margin fallback.
-- VistaTypeCommands: command wrappers for implemented cleanup, graphics, table, paragraph, refresh and layout operations; size-tier entry points and tablet layout macro names.
+- VistaTypePalette: initial paragraph/heading style sizing plus VistaType palette creation.
+- VistaTypeCommands: command wrappers for implemented cleanup, graphics, table, paragraph, refresh and layout operations; preparation entry points for every 18–42 pt tier; size-tier entry points and tablet layout macro names.
 - Builder and manifest include the additional VistaTypeLegacy library.
+
+## Preparation workflow boundary
+
+The Basic preparation macro intentionally preserves the existing page dimensions and margins. It normalizes only publisher marker spellings (`$pn`, `$ppn`, `ppn`) and does not guess which ordinary numeric paragraphs are page numbers. It does not yet reproduce automatic Roman/Arabic page-number candidate tagging, the pink print-page-number bars, TOC tab-stop setup, the complete legacy heading/list/border metrics, or all direct-formatting resets. It reports these limitations rather than claiming those steps completed.
 
 ## Known differences and cautions
 
