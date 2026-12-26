@@ -7,7 +7,7 @@ Public Const VT_WHITE As Long = 16777215
 Public Const VT_YELLOW_HIGHLIGHT As Long = 16777051
 Public Const VT_YELLOW_TEXT As Long = 16776960
 Public Const VT_PRODNOTE_RED As Long = 15663104
-Public Const VT_BAR_PINK As Long = 16098260
+Public Const VT_BAR_PINK As Long = 16032724
 
 Public Function VT_EnsureParagraphStyle(ByVal doc As Object, ByVal styleName As String) As Object
     Dim styles As Object, style As Object
