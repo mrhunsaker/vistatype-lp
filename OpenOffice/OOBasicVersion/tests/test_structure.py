@@ -1,0 +1,55 @@
+import re
+import unittest
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+BASIC = ROOT / "OpenOffice" / "OOBasicVersion"
+
+GROUPS = {
+    "Convert": re.compile(r"(PrepareDocument|ApplyLargePrint|RunLargePrintConversion)\\d"),
+    "Cleanup": re.compile(r"Cleanup"),
+    "Styles": re.compile(r"Paragraph|Styles|NormalizeLargePrintStyles|SetLargePrintStyles|SetSelectedText"),
+    "Page": re.compile(r"Page|Graphics|ResizeLargePrintGraphics"),
+    "Contents": re.compile(r"Toc|RefPages"),
+    "Tables": re.compile(r"Table|Lists|FillEmptyLargePrintTableCells|TransposeFirst"),
+    "Tools": re.compile(r"Insert|Links|Template|Report|InspectLargePrintSettings"),
+}
+
+class BasicPortStructureTests(unittest.TestCase):
+    def test_every_libreoffice_macro_is_present_in_matching_basic_dialog(self):
+        source = (ROOT / "LibreOffice/python/vistatype_lp/macros.py").read_text(encoding="utf-8")
+        names = re.findall(r"^def ([A-Za-z_]\\w*)\\(", source, re.M)
+        names = [name for name in names if not name.startswith("_")]
+        ui = (BASIC / "Basic/VistaTypeUI.bas").read_text(encoding="utf-8")
+        for group, pattern in GROUPS.items():
+            expected = [name for name in names if pattern.match(name)]
+            match = re.search(r"Public Sub " + group + r"\\(\\)(.*?)End Sub", ui, re.S)
+            self.assertIsNotNone(match, group)
+            listed = re.findall(r'"([A-Za-z][A-Za-z0-9]+)"', match.group(1))
+            self.assertEqual(expected, listed, group)
+
+    def test_seven_toolbar_buttons_and_icon_pairs_are_retained(self):
+        xcu = ET.parse(BASIC / "extension/Addons.xcu").getroot()
+        text = (BASIC / "extension/Addons.xcu").read_text(encoding="utf-8")
+        for label in ("Convert", "Text Cleanup", "Paragraph and Styles", "Page and Graphics",
+                      "Contents and Page Numbers", "Tables and Lists", "Tools"):
+            self.assertIn(label, text)
+        for icon in ("convert", "cleanup", "styles", "page", "contents", "tables", "tools"):
+            self.assertIn("icons/" + icon + "_16.png", text)
+            self.assertIn("icons/" + icon + "_26.png", text)
+
+    def test_basic_library_sources_and_package_manifest_exist(self):
+        for name in ("VistaTypeCore", "VistaTypeConversions", "VistaTypePalette",
+                     "VistaTypeLayout", "VistaTypeCommands", "VistaTypeUI"):
+            self.assertTrue((BASIC / ("Basic/" + name + ".bas")).is_file(), name)
+            self.assertIn("Basic/" + name + "/", (BASIC / "extension/META-INF/manifest.xml").read_text())
+        self.assertTrue((BASIC / "build_extension.py").is_file())
+
+    def test_builder_reuses_original_libreoffice_icon_assets(self):
+        builder = (BASIC / "build_extension.py").read_text(encoding="utf-8")
+        self.assertIn('REPO / "LibreOffice" / "extension" / "icons"', builder)
+        self.assertIn('files["icons/" + icon.name] = icon.read_bytes()', builder)
+
+if __name__ == "__main__":
+    unittest.main()
