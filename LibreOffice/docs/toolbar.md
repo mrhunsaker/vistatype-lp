@@ -19,21 +19,15 @@ For table entries, click inside the table before pressing the button.
 
 A command that finishes shows "Done."; report commands show their findings. Problems such as "Click inside a table first." appear in a message box. The dialogs are modal.
 
-## Build and install
+## Using it
 
-From the `LibreOffice` directory, with LibreOffice closed:
+1. Work on a copy of the document.
+2. If you want a different page size, open **Page and graphics** and run a **Page size** command.
+3. Open **Convert** and run **Do everything at** your size.
+4. Check the reported page numbers, tables, pictures and page breaks.
 
-```bash
-python3 extension/build_extension.py
-rm -rf ~/.config/libreoffice/4/user/Scripts/python/vistatype_lp
-unopkg add --force dist/vistatype-lp.oxt
-```
-
-Use the `unopkg` of the LibreOffice you run, for example `/opt/libreoffice26.8/program/unopkg`. Removing the
-hand-copied folder avoids running two different versions. The extension does not list its macros under
-My Macros. To uninstall: `unopkg remove org.vistatype.largeprint`.
-
-If the toolbar is hidden, turn it on under View > Toolbars > VistaType Large Print.
+Every command is described in the [command reference](macros.md). See [building](building.md) and
+[installing](installing.md).
 
 ## Icons
 

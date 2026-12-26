@@ -13,3 +13,6 @@ word/reference/vba-src/
 ~$*
 .DS_Store
 .vscode/
+
+# Built extensions (regenerate with build_extension.py).
+*/built-extension/*.oxt

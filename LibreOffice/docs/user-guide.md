@@ -24,15 +24,26 @@ If the font is missing, conversion still runs and a message tells you. Writer th
 
 ## The toolbar
 
-Close LibreOffice, then in a terminal:
+Get `vistatype-lp.oxt` (build it as described in “Building the extension”, or use a copy given to you). Keep that exact file name: the buttons stop working if it is renamed. Close LibreOffice, then in a terminal:
 
 ```
-unopkg add --force vistatype-lp.oxt
+unopkg add --force built-extension/vistatype-lp.oxt
+unopkg list org.vistatype.largeprint
 ```
 
-Use the `unopkg` that belongs to your LibreOffice, for example `/opt/libreoffice26.8/program/unopkg`. You can also use Tools > Extensions > Add in Writer. If you once copied the `vistatype_lp` folder into your profile by hand, delete it first.
+Use the `unopkg` that belongs to your LibreOffice, for example `/opt/libreoffice26.8/program/unopkg`. You can also use Tools > Extensions > Add in Writer. Java warnings printed by `unopkg` are not errors. If you once copied the `vistatype_lp` folder into your profile by hand, delete it first.
 
 If the toolbar does not appear, choose View > Toolbars > VistaType Large Print. To remove the add-on: `unopkg remove org.vistatype.largeprint`.
+
+# Building the extension
+
+From the `LibreOffice` folder of the source code, with Python 3:
+
+```
+python3 extension/build_extension.py
+```
+
+The file is written to `built-extension/vistatype-lp.oxt`. No other software is needed to build it.
 
 # Using the toolbar
 
@@ -154,276 +165,237 @@ Once a line has become a bar it no longer has a $pg tag, so run validation and c
 
 # Command reference
 
-Paragraph commands act on the paragraph holding the cursor. Table commands act on the table holding the cursor unless they say every or first.
+Commands are listed by the toolbar dialog that holds them. Paragraph commands act on the paragraph holding the cursor. Table commands act on the table holding the cursor unless they say every or first.
+
+<!-- commands:start -->
 
 ## Convert
 
-Toolbar button: ![Convert icon](images/convert_26.png){width=0.3in}
-
-**Apply Large Print 18pt to 42pt.** Full conversion at the chosen size, in 2 pt steps: 18, 20, 22 and so on up to 42 (see “What a conversion changes”).
-
-**Run Large Print Conversion 18pt.** Same as Apply Large Print 18 pt.
-
-**Run Large Print Conversion 24pt.** Same as Apply Large Print 24 pt.
-
+| Command | Macro name | What it does |
+|---|---|---|
+| Do everything at 18 pt (tag page numbers, style, stripe tables) | `PrepareDocument18pt` | Everything at 18 pt: tags page numbers, converts, stripes tables, shows picture descriptions, repeats table headers. Page size is not changed. |
+| Do everything at 20 pt (tag page numbers, style, stripe tables) | `PrepareDocument20pt` | Everything at 20 pt: tags page numbers, converts, stripes tables, shows picture descriptions, repeats table headers. Page size is not changed. |
+| Do everything at 22 pt (tag page numbers, style, stripe tables) | `PrepareDocument22pt` | Everything at 22 pt: tags page numbers, converts, stripes tables, shows picture descriptions, repeats table headers. Page size is not changed. |
+| Do everything at 24 pt (tag page numbers, style, stripe tables) | `PrepareDocument24pt` | Everything at 24 pt: tags page numbers, converts, stripes tables, shows picture descriptions, repeats table headers. Page size is not changed. |
+| Do everything at 26 pt (tag page numbers, style, stripe tables) | `PrepareDocument26pt` | Everything at 26 pt: tags page numbers, converts, stripes tables, shows picture descriptions, repeats table headers. Page size is not changed. |
+| Do everything at 28 pt (tag page numbers, style, stripe tables) | `PrepareDocument28pt` | Everything at 28 pt: tags page numbers, converts, stripes tables, shows picture descriptions, repeats table headers. Page size is not changed. |
+| Do everything at 30 pt (tag page numbers, style, stripe tables) | `PrepareDocument30pt` | Everything at 30 pt: tags page numbers, converts, stripes tables, shows picture descriptions, repeats table headers. Page size is not changed. |
+| Do everything at 32 pt (tag page numbers, style, stripe tables) | `PrepareDocument32pt` | Everything at 32 pt: tags page numbers, converts, stripes tables, shows picture descriptions, repeats table headers. Page size is not changed. |
+| Do everything at 34 pt (tag page numbers, style, stripe tables) | `PrepareDocument34pt` | Everything at 34 pt: tags page numbers, converts, stripes tables, shows picture descriptions, repeats table headers. Page size is not changed. |
+| Do everything at 36 pt (tag page numbers, style, stripe tables) | `PrepareDocument36pt` | Everything at 36 pt: tags page numbers, converts, stripes tables, shows picture descriptions, repeats table headers. Page size is not changed. |
+| Do everything at 38 pt (tag page numbers, style, stripe tables) | `PrepareDocument38pt` | Everything at 38 pt: tags page numbers, converts, stripes tables, shows picture descriptions, repeats table headers. Page size is not changed. |
+| Do everything at 40 pt (tag page numbers, style, stripe tables) | `PrepareDocument40pt` | Everything at 40 pt: tags page numbers, converts, stripes tables, shows picture descriptions, repeats table headers. Page size is not changed. |
+| Do everything at 42 pt (tag page numbers, style, stripe tables) | `PrepareDocument42pt` | Everything at 42 pt: tags page numbers, converts, stripes tables, shows picture descriptions, repeats table headers. Page size is not changed. |
+| Apply Large Print 18pt | `ApplyLargePrint18pt` | Full conversion at 18 pt. |
+| Apply Large Print 20pt | `ApplyLargePrint20pt` | Full conversion at 20 pt. |
+| Apply Large Print 22pt | `ApplyLargePrint22pt` | Full conversion at 22 pt. |
+| Apply Large Print 24pt | `ApplyLargePrint24pt` | Full conversion at 24 pt. |
+| Apply Large Print 26pt | `ApplyLargePrint26pt` | Full conversion at 26 pt. |
+| Apply Large Print 28pt | `ApplyLargePrint28pt` | Full conversion at 28 pt. |
+| Apply Large Print 30pt | `ApplyLargePrint30pt` | Full conversion at 30 pt. |
+| Apply Large Print 32pt | `ApplyLargePrint32pt` | Full conversion at 32 pt. |
+| Apply Large Print 34pt | `ApplyLargePrint34pt` | Full conversion at 34 pt. |
+| Apply Large Print 36pt | `ApplyLargePrint36pt` | Full conversion at 36 pt. |
+| Apply Large Print 38pt | `ApplyLargePrint38pt` | Full conversion at 38 pt. |
+| Apply Large Print 40pt | `ApplyLargePrint40pt` | Full conversion at 40 pt. |
+| Apply Large Print 42pt | `ApplyLargePrint42pt` | Full conversion at 42 pt. |
+| Run Large Print Conversion 18pt | `RunLargePrintConversion18pt` | Same as Apply Large Print 18 pt. |
+| Run Large Print Conversion 24pt | `RunLargePrintConversion24pt` | Same as Apply Large Print 24 pt. |
 
 ## Text cleanup
 
-Toolbar button: ![Text cleanup icon](images/cleanup_26.png){width=0.3in}
-
-**Cleanup Large Print Text.** Runs the whole common-error cleanup: tabs, spaces, dashes, hyphens, bullets, fractions, ordinals, small caps, italics (to dashed underline, headings included), white text, ABBYY styles and page tags.
-
-**Collapse repeated underscores.** Turns every run of underscores into one. This also shortens fill-in lines.
-
-**Remove multiple spaces.** Turns repeated spaces into one.
-
-**Replace underlined tabs with underscores.** Underlined tabs become underlined underscores.
-
-**Remove tabs at paragraph edges.** Removes tabs at the start and end of paragraphs.
-
-**Replace tabs with a single space.** Every run of tabs becomes one space, including tabs before page numbers.
-
-**Remove tab and space combinations.** Deletes places where tabs and spaces sit together. No space is left behind.
-
-**Replace manual line breaks with spaces.** Line breaks become spaces.
-
-**Delete zero-width spaces.** Deletes invisible zero-width spaces.
-
-**Replace non-breaking spaces.** Non-breaking spaces become normal spaces.
-
-**Remove spaces before punctuation.** Removes spaces before ? . ! ; : and inside quotes and brackets. Commas are left alone.
-
-**Remove spaces at paragraph edges.** Removes spaces at the start and end of paragraphs.
-
-**Fix hyphen errors.** Removes soft hyphens, doubled hyphens and all spaces around hyphens.
-
-**Put one space on each side of dashes.** One space each side of en and em dashes.
-
-**Delete square bullet characters.** Deletes square bullet characters.
-
-**Expand fraction characters.** Characters such as ½ become 1/2.
-
-**Take ordinals out of superscript.** Superscript st, nd, rd and th become normal text.
-
-**Change small caps to all caps.** Small capitals become full capitals. The typed text is unchanged.
-
-**Change italics to dashed underline.** Italic becomes a dashed underline, headings included.
-
-**Change Strong Emphasis to bold.** The Strong Emphasis character style becomes bold.
-
-**Make white text automatic.** White text becomes the automatic color.
-
-**Fix ABBYY styles.** Renames ABBYY FineReader paragraph styles to standard ones.
-
-**Remove empty paragraphs.** Removes all empty paragraphs.
-
-**Collapse runs of blank paragraphs.** Reduces several blank paragraphs in a row to one. Table cells are not touched.
-
-**End the paragraph after inline pictures.** Starts a new paragraph after each inline picture.
-
-**Remove text boxes and frames.** Moves text out of boxes and frames, between red BELOW and ABOVE markers, then deletes the boxes. Changes layout.
-
-**Remove box bullets, bullets and numbering.** Whole document: removes bullets, turns numbers into typed text, removes tabs, links, single underline and font color.
-
-**Remove spaces around en dashes.** Removes spaces around en dashes.
-
-**Remove spaces around em dashes.** Removes spaces around em dashes.
-
+| Command | Macro name | What it does |
+|---|---|---|
+| Cleanup Large Print Text | `CleanupLargePrintText` | Runs the whole common-error cleanup: tabs, spaces, dashes, hyphens, bullets, fractions, ordinals, small caps, italics (to dashed underline, headings included), white text, ABBYY styles and page tags. |
+| Collapse repeated underscores | `CleanupCollapseUnderscores` | Turns every run of underscores into one. This also shortens fill-in lines. |
+| Remove multiple spaces | `CleanupMultipleSpaces` | Turns repeated spaces into one. |
+| Replace underlined tabs with underscores | `CleanupUnderlinedTabs` | Underlined tabs become underlined underscores. |
+| Remove tabs at paragraph edges | `CleanupTabsAtParagraphEdges` | Removes tabs at the start and end of paragraphs. |
+| Replace tabs with a single space | `CleanupTabsToSpaces` | Every run of tabs becomes one space, including tabs before page numbers. |
+| Remove tab and space combinations | `CleanupTabSpaceCombinations` | Deletes places where tabs and spaces sit together. No space is left behind. |
+| Replace manual line breaks with spaces | `CleanupManualLineBreaks` | Line breaks become spaces. |
+| Delete zero-width spaces | `CleanupZeroWidthSpaces` | Deletes invisible zero-width spaces. |
+| Replace non-breaking spaces | `CleanupNonbreakingSpaces` | Non-breaking spaces become normal spaces. |
+| Remove spaces before punctuation | `CleanupSpacesBeforePunctuation` | Removes spaces before ? . ! ; : and inside quotes and brackets. Commas are left alone. |
+| Remove spaces at paragraph edges | `CleanupParagraphSpaceErrors` | Removes spaces at the start and end of paragraphs. |
+| Fix hyphen errors | `CleanupHyphenSpacing` | Removes soft hyphens, doubled hyphens and all spaces around hyphens. |
+| Put one space on each side of dashes | `CleanupDashSpacingBothSides` | One space each side of en and em dashes. |
+| Delete square bullet characters | `CleanupSquareBullets` | Deletes square bullet characters. |
+| Expand fraction characters | `CleanupFractions` | Characters such as ½ become 1/2. |
+| Take ordinals out of superscript | `CleanupOrdinals` | Superscript st, nd, rd and th become normal text. |
+| Change small caps to all caps | `CleanupSmallCaps` | Small capitals become full capitals. The typed text is unchanged. |
+| Change italics to dashed underline | `CleanupItalics` | Italic becomes a dashed underline, headings included. |
+| Change Strong Emphasis to bold | `CleanupStrongToBold` | The Strong Emphasis character style becomes bold. |
+| Make white text automatic | `CleanupWhiteText` | White text becomes the automatic color. |
+| Fix ABBYY styles | `CleanupAbbyyStyles` | Renames ABBYY FineReader paragraph styles to standard ones. |
+| Remove empty paragraphs | `CleanupEmptyParagraphs` | Removes all empty paragraphs. |
+| Collapse runs of blank paragraphs | `CleanupBlankParagraphRuns` | Reduces several blank paragraphs in a row to one. Table cells are not touched. |
+| End the paragraph after inline pictures | `CleanupParagraphAfterImages` | Starts a new paragraph after each inline picture. |
+| Remove text boxes and frames | `CleanupTextBoxesAndFrames` | Moves text out of boxes and frames, between red BELOW and ABOVE markers, then deletes the boxes. Changes layout. |
+| Remove box bullets, bullets and numbering | `CleanupBulletsAndNumbering` | Whole document: removes bullets, turns numbers into typed text, removes tabs, links, single underline and font color. |
+| Remove spaces around en dashes | `CleanupEnDashSpacing` | Removes spaces around en dashes. |
+| Remove spaces around em dashes | `CleanupEmDashSpacing` | Removes spaces around em dashes. |
 
 ## Paragraph and styles
 
-Toolbar button: ![Paragraph and styles icon](images/styles_26.png){width=0.3in}
-
-**Apply the VistaType colors to styles.** Creates or recolors the color styles.
-
-**Mark this paragraph as a caption.** Gives the paragraph the Caption style.
-
-**Normalize Large Print Styles.** Imported Body Text styles become the default style, set to 18 pt in the large-print font.
-
-**Set Large Print Styles 18pt to 42pt.** Sets the main styles to the chosen size with larger headings, and all styles to the large-print font. Hand-applied formatting stays.
-
-**Set Selected Text 18pt to 42pt.** Makes the selected text the chosen size. Select text first.
-
-**Toggle keep with next.** On/off: keep this paragraph on the same page as the next.
-
-**Toggle keep lines together.** On/off: do not split this paragraph across pages.
-
-**Toggle page break before.** On/off: start this paragraph on a new page.
-
-**Toggle space after.** On/off: space after the paragraph equal to the large-print size.
-
-**Apply title case.** Capitalizes this paragraph as a title. Hand formatting inside it may be lost.
-
-**Compress linear math in this paragraph.** Removes the spaces from a line of math. Use only on math.
-
-**Set paragraph spacing.** Intended to set paragraph spacing, but the menu passes no values, so it makes no visible change.
-
-**Clear hand-applied font sizes.** Clears sizes applied by hand in body text and tables.
-
-**Remove unused custom styles.** Deletes custom styles that are not VistaType styles. Text using them falls back to the default style.
-
-**Set the VistaType style sizes.** Sets VistaType template styles to one size.
-
-**Set the VistaType heading styles.** Sets heading size, weight and spacing.
-
-**Set the VistaType character spacing.** Widens letter spacing in body styles.
-
-**Set the VistaType list indents.** Sets the indent of List Paragraph text.
-
-**Set the VistaType style borders.** Sets borders on the VistaType box styles.
-
+| Command | Macro name | What it does |
+|---|---|---|
+| Normalize Large Print Styles | `NormalizeLargePrintStyles` | Imported Body Text styles become the default style, set to 18 pt in the large-print font. |
+| Set Large Print Styles 18pt | `SetLargePrintStyles18pt` | Sets the styles to 18 pt (headings larger) in the large-print font. Hand-applied formatting stays. |
+| Set Large Print Styles 20pt | `SetLargePrintStyles20pt` | Sets the styles to 20 pt (headings larger) in the large-print font. Hand-applied formatting stays. |
+| Set Large Print Styles 22pt | `SetLargePrintStyles22pt` | Sets the styles to 22 pt (headings larger) in the large-print font. Hand-applied formatting stays. |
+| Set Large Print Styles 24pt | `SetLargePrintStyles24pt` | Sets the styles to 24 pt (headings larger) in the large-print font. Hand-applied formatting stays. |
+| Set Large Print Styles 26pt | `SetLargePrintStyles26pt` | Sets the styles to 26 pt (headings larger) in the large-print font. Hand-applied formatting stays. |
+| Set Large Print Styles 28pt | `SetLargePrintStyles28pt` | Sets the styles to 28 pt (headings larger) in the large-print font. Hand-applied formatting stays. |
+| Set Large Print Styles 30pt | `SetLargePrintStyles30pt` | Sets the styles to 30 pt (headings larger) in the large-print font. Hand-applied formatting stays. |
+| Set Large Print Styles 32pt | `SetLargePrintStyles32pt` | Sets the styles to 32 pt (headings larger) in the large-print font. Hand-applied formatting stays. |
+| Set Large Print Styles 34pt | `SetLargePrintStyles34pt` | Sets the styles to 34 pt (headings larger) in the large-print font. Hand-applied formatting stays. |
+| Set Large Print Styles 36pt | `SetLargePrintStyles36pt` | Sets the styles to 36 pt (headings larger) in the large-print font. Hand-applied formatting stays. |
+| Set Large Print Styles 38pt | `SetLargePrintStyles38pt` | Sets the styles to 38 pt (headings larger) in the large-print font. Hand-applied formatting stays. |
+| Set Large Print Styles 40pt | `SetLargePrintStyles40pt` | Sets the styles to 40 pt (headings larger) in the large-print font. Hand-applied formatting stays. |
+| Set Large Print Styles 42pt | `SetLargePrintStyles42pt` | Sets the styles to 42 pt (headings larger) in the large-print font. Hand-applied formatting stays. |
+| Set Selected Text 18pt | `SetSelectedText18pt` | Makes the selected text 18 pt. Select text first. |
+| Set Selected Text 20pt | `SetSelectedText20pt` | Makes the selected text 20 pt. Select text first. |
+| Set Selected Text 22pt | `SetSelectedText22pt` | Makes the selected text 22 pt. Select text first. |
+| Set Selected Text 24pt | `SetSelectedText24pt` | Makes the selected text 24 pt. Select text first. |
+| Set Selected Text 26pt | `SetSelectedText26pt` | Makes the selected text 26 pt. Select text first. |
+| Set Selected Text 28pt | `SetSelectedText28pt` | Makes the selected text 28 pt. Select text first. |
+| Set Selected Text 30pt | `SetSelectedText30pt` | Makes the selected text 30 pt. Select text first. |
+| Set Selected Text 32pt | `SetSelectedText32pt` | Makes the selected text 32 pt. Select text first. |
+| Set Selected Text 34pt | `SetSelectedText34pt` | Makes the selected text 34 pt. Select text first. |
+| Set Selected Text 36pt | `SetSelectedText36pt` | Makes the selected text 36 pt. Select text first. |
+| Set Selected Text 38pt | `SetSelectedText38pt` | Makes the selected text 38 pt. Select text first. |
+| Set Selected Text 40pt | `SetSelectedText40pt` | Makes the selected text 40 pt. Select text first. |
+| Set Selected Text 42pt | `SetSelectedText42pt` | Makes the selected text 42 pt. Select text first. |
+| Toggle keep with next | `ParagraphKeepWithNext` | On/off: keep this paragraph on the same page as the next. |
+| Toggle keep lines together | `ParagraphKeepLinesTogether` | On/off: do not split this paragraph across pages. |
+| Toggle page break before | `ParagraphPageBreakBefore` | On/off: start this paragraph on a new page. |
+| Toggle space after | `ParagraphSpaceAfter` | On/off: space after the paragraph equal to the large-print size. |
+| Apply title case | `ParagraphTitleCase` | Capitalizes this paragraph as a title. Hand formatting inside it may be lost. |
+| Compress linear math in this paragraph | `ParagraphCompressMath` | Removes the spaces from a line of math. Use only on math. |
+| Set paragraph spacing | `ParagraphFixSpacing` | Intended to set paragraph spacing, but passes no values, so nothing visibly changes. |
+| Clear hand-applied font sizes | `StylesResetDirectFontSizes` | Clears sizes applied by hand in body text and tables. |
+| Remove unused custom styles | `StylesRemoveUnused` | Deletes custom styles that are not VistaType styles. Text using them falls back to the default style. |
+| Set the VistaType style sizes | `StylesUnifiedSizes` | Sets VistaType template styles to one size. |
+| Set the VistaType heading styles | `StylesHeadings` | Sets heading size, weight and spacing. |
+| Set the VistaType character spacing | `StylesCharacterSpacing` | Widens letter spacing in body styles. |
+| Set the VistaType list indents | `StylesListIndents` | Sets the indent of List Paragraph text. |
+| Set the VistaType style borders | `StylesBorders` | Sets borders on the VistaType box styles. |
+| Apply the VistaType colors to styles | `StylesVistaTypeColors` | Creates or recolors the VistaType heading, box, highlight and caption styles. |
+| Mark this paragraph as a caption | `ParagraphMarkAsCaption` | Gives this paragraph the Caption style (yellow background). |
 
 ## Page and graphics
 
-Toolbar button: ![Page and graphics icon](images/page_26.png){width=0.3in}
-
-**Page size (the “Page size” commands).** See “Page size and margins”.
-
-**Show picture descriptions as captions.** Types each picture’s description under it. Running it again adds nothing.
-
-**Resize Large Print Graphics.** Shrinks pictures larger than 6.9 by 9.5 inches. Never enlarges.
-
-**Apply the large-print page setup.** US Letter portrait with 1 inch margins on every page style. Note: the full conversion uses smaller margins.
-
-**Replace section breaks with page breaks.** Turns page-style changes into plain page breaks.
-
-**Remove all headers and footers.** Deletes all headers and footers and their content.
-
-**Set TOC and print page number tab stops.** Sets right tab stops for contents and print page numbers.
-
-**Black page.** Black page with inverted VistaType styles and tables.
-
-**White page.** White page, normal styles and tables.
-
-**Toggle page color.** Switches between black and white.
-
-**Set the display for large print.** Shows formatting marks and rulers.
-
-**Update fields and indexes.** Updates fields and indexes.
-
-**Anchor every picture as a character.** Anchors every picture as a character.
-
+| Command | Macro name | What it does |
+|---|---|---|
+| Resize Large Print Graphics | `ResizeLargePrintGraphics` | Shrinks pictures larger than 6.9 by 9.5 inches. Never enlarges. |
+| Apply the large-print page setup | `PageSetup` | US Letter portrait with 1 inch margins on every page style. It is not remembered; use a “Page size” command instead. |
+| Replace section breaks with page breaks | `PageBreaksFromSections` | Turns page-style changes into plain page breaks. |
+| Remove all headers and footers | `PageRemoveHeadersAndFooters` | Deletes all headers and footers and their content. |
+| Set TOC and print page number tab stops | `PageTabStops` | Sets right tab stops for contents and print page numbers. |
+| Black page | `PageBlack` | Black page with inverted VistaType styles and tables. |
+| White page | `PageWhite` | White page, normal styles and tables. |
+| Toggle page color | `PageToggleColor` | Switches between black and white. |
+| Set the display for large print | `PageDisplayForLargePrint` | Shows formatting marks and rulers. |
+| Update fields and indexes | `PageRefresh` | Updates fields and indexes. |
+| Anchor every picture as a character | `GraphicsInline` | Anchors every picture as a character. |
+| Show picture descriptions as captions | `GraphicsShowDescriptions` | Types each picture’s description under it as a yellow caption. Running it again adds nothing. |
+| Page size: letter, 1 inch margins | `PageLetter1Inch` | Page 8.50 x 11.00 in, 1 in margins. Saved with the document. |
+| Page size: letter, 1 inch margins, bound with mirrored margins | `PageLetter1InchBound` | Page 8.50 x 11.00 in, 1 in margins, mirrored, plus a 0.5 in binding margin on the inside. Saved with the document. |
+| Page size: letter, 0.75 inch margins | `PageLetter075Inch` | Page 8.50 x 11.00 in, 0.75 in margins. Saved with the document. |
+| Page size: letter, 0.75 inch margins, bound with mirrored margins | `PageLetter075InchBound` | Page 8.50 x 11.00 in, 0.75 in margins, mirrored, plus a 0.375 in binding margin on the inside. Saved with the document. |
+| Page size: letter, 0.5 inch margins | `PageLetterHalfInch` | Page 8.50 x 11.00 in, 0.5 in margins. Saved with the document. |
+| Page size: letter, 0.5 inch margins, bound with mirrored margins | `PageLetterHalfInchBound` | Page 8.50 x 11.00 in, 0.5 in margins, mirrored, plus a 0.25 in binding margin on the inside. Saved with the document. |
+| Page size: iPad mini (A20 Pro), portrait | `PageIpadMiniPortrait` | Page 4.64 x 7.10 in, 0.2 in margins. Saved with the document. |
+| Page size: iPad mini (A20 Pro), landscape | `PageIpadMiniLandscape` | Page 7.10 x 4.64 in, 0.2 in margins. Saved with the document. |
+| Page size: iPad and iPad Air 11-inch, portrait | `PageIpad11Portrait` | Page 6.21 x 8.94 in, 0.2 in margins. Saved with the document. |
+| Page size: iPad and iPad Air 11-inch, landscape | `PageIpad11Landscape` | Page 8.94 x 6.21 in, 0.2 in margins. Saved with the document. |
+| Page size: iPad Pro 11-inch (M5), portrait | `PageIpadPro11Portrait` | Page 6.32 x 9.17 in, 0.2 in margins. Saved with the document. |
+| Page size: iPad Pro 11-inch (M5), landscape | `PageIpadPro11Landscape` | Page 9.17 x 6.32 in, 0.2 in margins. Saved with the document. |
+| Page size: iPad Air 13-inch, portrait | `PageIpadAir13Portrait` | Page 7.76 x 10.35 in, 0.2 in margins. Saved with the document. |
+| Page size: iPad Air 13-inch, landscape | `PageIpadAir13Landscape` | Page 10.35 x 7.76 in, 0.2 in margins. Saved with the document. |
+| Page size: iPad Pro 13-inch (M5), portrait | `PageIpadPro13Portrait` | Page 7.82 x 10.42 in, 0.2 in margins. Saved with the document. |
+| Page size: iPad Pro 13-inch (M5), landscape | `PageIpadPro13Landscape` | Page 10.42 x 7.82 in, 0.2 in margins. Saved with the document. |
+| Page size: older 9.7-inch tablet, portrait | `PageTablet97Portrait` | Page 5.82 x 7.76 in, 0.2 in margins. Saved with the document. |
+| Page size: older 9.7-inch tablet, landscape | `PageTablet97Landscape` | Page 7.76 x 5.82 in, 0.2 in margins. Saved with the document. |
+| Page size: older 10.1-inch tablet, portrait | `PageTablet101Portrait` | Page 5.33 x 8.52 in, 0.2 in margins. Saved with the document. |
+| Page size: older 10.1-inch tablet, landscape | `PageTablet101Landscape` | Page 8.52 x 5.33 in, 0.2 in margins. Saved with the document. |
+| Page size: older 10.2-inch tablet, portrait | `PageTablet102Portrait` | Page 6.14 x 8.18 in, 0.2 in margins. Saved with the document. |
+| Page size: older 10.2-inch tablet, landscape | `PageTablet102Landscape` | Page 8.18 x 6.14 in, 0.2 in margins. Saved with the document. |
+| Page size: older 10.5-inch tablet, portrait | `PageTablet105Portrait` | Page 6.32 x 8.42 in, 0.2 in margins. Saved with the document. |
+| Page size: older 10.5-inch tablet, landscape | `PageTablet105Landscape` | Page 8.42 x 6.32 in, 0.2 in margins. Saved with the document. |
+| Page size: older 11-inch tablet, portrait | `PageTablet11Portrait` | Page 6.30 x 9.01 in, 0.2 in margins. Saved with the document. |
+| Page size: older 11-inch tablet, landscape | `PageTablet11Landscape` | Page 9.01 x 6.30 in, 0.2 in margins. Saved with the document. |
 
 ## Contents and page numbers
 
-Toolbar button: ![Contents and page numbers icon](images/contents_26.png){width=0.3in}
-
-**Clean contents text.** Tidies the selected contents lines. Select them first.
-
-**Format contents page numbers.** WARNING: applies to every paragraph that ends in a number, not only contents lines. Headings such as “Unit 3” are changed too.
-
-**Tag reference page numbers.** Finds lines that are only a page number and tags them with $pg. Review the result.
-
-**Tag this paragraph as a page number.** Puts a red $pg in front of this paragraph.
-
-**Remove this paragraph's page tag.** Removes this paragraph’s $pg tag.
-
-**Start each page tag on its own paragraph.** Starts a new paragraph at each $pg tag.
-
-**Color page tags red.** Colors every $pg red.
-
-**Format tagged page numbers.** Turns every $pg line and existing page number line into a pink bar.
-
-**Format Print Pg Num paragraphs.** Same as Format tagged page numbers.
-
-**Add hidden page numbers to the page number bar.** Same as Format tagged page numbers; repairs a visible “pn”.
-
-**Check page numbers around tables.** Checks page numbers around tables and reports a table at the very top.
-
-**Page tag validation.** Reports tag problems and colors tags red.
-
-**Possible page numbers.** Lists paragraphs that look like page numbers. Changes nothing.
-
-**Tagged page numbers.** Counts tagged paragraphs.
-
+| Command | Macro name | What it does |
+|---|---|---|
+| Clean contents text | `TocCleanText` | Tidies the selected contents lines. Select them first. |
+| Format contents page numbers | `TocFormatPageNumbers` | WARNING: applies to every paragraph that ends in a number, not only contents lines. Headings such as “Unit 3” are changed too. |
+| Tag reference page numbers | `RefPagesAutoTag` | Finds lines that are only a page number and tags them with $pg. Review the result. |
+| Tag this paragraph as a page number | `RefPagesTagParagraph` | Puts a red $pg in front of this paragraph. |
+| Remove this paragraph's page tag | `RefPagesRemoveTag` | Removes this paragraph’s $pg tag. |
+| Start each page tag on its own paragraph | `RefPagesTagsOnOwnParagraph` | Starts a new paragraph at each $pg tag. |
+| Color page tags red | `RefPagesColorTags` | Colors every $pg red. |
+| Format tagged page numbers | `RefPagesFormatTagged` | Turns every $pg line into a pink bar with the page number at both margins. |
+| Format Print Pg Num paragraphs | `RefPagesFormatStyled` | Same as formatting tagged page numbers; also rebuilds existing bars. |
+| Add hidden page numbers to the page number bar | `RefPagesHiddenNumber` | Same as formatting tagged page numbers; repairs a visible “pn”. |
+| Check page numbers around tables | `RefPagesFixAroundTables` | Checks page numbers around tables and reports a table at the very top. |
+| Page tag validation | `RefPagesValidate` | Reports tag problems and colors tags red. |
+| Possible page numbers | `RefPagesFindCandidates` | Lists paragraphs that look like page numbers. Changes nothing. |
+| Tagged page numbers | `RefPagesCount` | Counts tagged paragraphs. |
 
 ## Tables and lists
 
-Toolbar button: ![Tables and lists icon](images/tables_26.png){width=0.3in}
-
-**Yellow and white bands on every table.** The standard large-print table colors.
-
-**Gray bands on every table.** For gray scale printing.
-
-**Yellow on black bands on every table.** For screen reading on black.
-
-**Remove table colors.** Clears cell backgrounds. Borders stay.
-
-**Fill Empty Large Print Table Cells.** Puts an em dash in empty cells of every table.
-
-**Transpose First Large Print Table.** Swaps rows and columns of the first table. Cell formatting is lost.
-
-**Change automatic numbering to typed text.** Turns automatic numbering into typed text. Refuses, changing nothing, if there are bulleted items.
-
-**Change one-row tables to vertical lists.** Every one-row table becomes a vertical list.
-
-**Table to list.** One paragraph per row, cells separated by dashes. Plain text only.
-
-**Row header table to list.** For tables with a header row: converts to a list with a transcriber note, keeping pictures.
-
-**Row and column header table to list.** For row and column headers: each value is prefixed with its column heading.
-
-**Table to one paragraph per cell.** One paragraph per cell. Plain text only.
-
-**Transpose this table.** Swaps rows and columns. Plain text only.
-
-**Reflow table to 2 columns.** Rearranges the cells into 2 columns. Plain text only.
-
-**Reflow table to 3 columns.** Rearranges the cells into 3 columns. Plain text only.
-
-**Fill empty cells in this table.** Puts an em dash in this table’s empty cells.
-
-**Clean this table's text.** Tidies the text in each cell.
-
-**Repeat the header row.** Repeats the first row on each new page.
-
-**Set up row and column headers.** Applies VistaType list styles for header setup.
-
-**Apply capitals to the first row.** Title case for the first row.
-
-**Apply capitals to the first column.** Title case for the first column.
-
-**Keep table rows with the next.** Keeps cell paragraphs with the next column’s text.
-
-**Anchor this table's pictures as characters.** Anchors pictures in this table as characters.
-
-**Style cell paragraphs and pictures.** Applies list styles to cell text and pictures.
-
-**Insert a transcriber note.** Adds a note after the table saying it was changed into a list.
-
-**Set this table's border weight.** Thicker borders on this table, matched to the text size.
-
-**Set all table border weights.** Thicker borders on every table.
-
-**Remove blank lines before tables.** Removes blank lines above each table.
-
-**Table check.** Reports merged or uneven cells.
-
+| Command | Macro name | What it does |
+|---|---|---|
+| Fill Empty Large Print Table Cells | `FillEmptyLargePrintTableCells` | Puts an em dash in empty cells of every table. |
+| Transpose First Large Print Table | `TransposeFirstLargePrintTable` | Swaps rows and columns of the first table. Cell formatting is lost. |
+| Change automatic numbering to typed text | `ListsToText` | Turns automatic numbering into typed text. Refuses, changing nothing, if there are bulleted items. |
+| Change one-row tables to vertical lists | `ListsHorizontalToVertical` | Every one-row table becomes a vertical list. |
+| Table to list | `TableToAccessibleList` | One paragraph per row, cells separated by dashes. Plain text only. |
+| Row header table to list | `TableRowHeaderToList` | For tables with a header row: converts to a list with a transcriber note, keeping pictures. |
+| Row and column header table to list | `TableRowColumnHeaderToList` | For row and column headers: each value is prefixed with its column heading. |
+| Table to one paragraph per cell | `TableToColumnText` | One paragraph per cell. Plain text only. |
+| Transpose this table | `TableTranspose` | Swaps rows and columns. Plain text only. |
+| Reflow table to 2 columns | `TableReflowTwoColumns` | Rearranges the cells into 2 columns. Plain text only. |
+| Reflow table to 3 columns | `TableReflowThreeColumns` | Rearranges the cells into 3 columns. Plain text only. |
+| Fill empty cells in this table | `TableFillEmptyCells` | Puts an em dash in this table’s empty cells. |
+| Clean this table's text | `TableCleanText` | Tidies the text in each cell. |
+| Repeat the header row | `TableRepeatHeaderRow` | Repeats the first row on each new page. |
+| Set up row and column headers | `TableHeaderSetup` | Applies VistaType list styles for header setup. |
+| Apply capitals to the first row | `TableCaseFirstRow` | Title case for the first row. |
+| Apply capitals to the first column | `TableCaseFirstColumn` | Title case for the first column. |
+| Keep table rows with the next | `TableKeepTogether` | Keeps cell paragraphs with the next column’s text. |
+| Anchor this table's pictures as characters | `TablePicturesInline` | Anchors pictures in this table as characters. |
+| Style cell paragraphs and pictures | `TableStyleCellsAndPictures` | Applies list styles to cell text and pictures. |
+| Insert a transcriber note | `TableTranscriberNote` | Adds a note after the table saying it was changed into a list. |
+| Set this table's border weight | `TableBorderWeight` | Thicker borders on this table, matched to the text size. |
+| Set all table border weights | `TableAllBorderWeights` | Thicker borders on every table. |
+| Remove blank lines before tables | `TableRemoveBlankLinesBefore` | Removes blank lines above each table. |
+| Table check | `TableCheckIntegrity` | Reports merged or uneven cells. |
+| Yellow and white bands on every table | `TableColorYellowOnWhite` | Yellow and white bands on every table. |
+| Gray bands on every table | `TableColorGrayScale` | Gray bands on every table. |
+| Yellow on black bands on every table | `TableColorYellowOnBlack` | Yellow and black bands, white borders, on every table. |
+| Remove table colors | `TableColorRemove` | Removes cell colors. Borders stay. |
 
 ## Tools
 
-Toolbar button: ![Tools icon](images/tools_26.png){width=0.3in}
+| Command | Macro name | What it does |
+|---|---|---|
+| Inspect Large Print Settings | `InspectLargePrintSettings` | Shows the default font, size and page size. |
+| Insert Counted Fill In Line | `InsertCountedFillInLine` | Inserts a 40-character fill-in line at the cursor. |
+| Replace link labels with their addresses | `LinksShowAddressesAsText` | Web links become their address as plain text. |
+| Show every link as its address | `LinksShowAddresses` | Links show their address and stay clickable. |
+| Remove links and their formatting | `LinksRemove` | Removes links and their blue underline. The words stay. |
+| Insert a fill-in line | `InsertFillInLine` | Inserts a fill-in line at the cursor. |
+| Fill in to the right margin | `InsertFillInToMargin` | Draws a fill-in line to the right margin. |
+| Attach the large-print template | `TemplateAttach` | Loads styles from LargePrintTemplate.ott in your template folder. |
+| Attach the template and convert | `TemplateAttachAndConvert` | Attaches that template, then converts at the current large size (or 18 pt). |
+| File format check | `ReportCompatibility` | Says whether the file format can keep the formatting. |
 
-**Inspect Large Print Settings.** Shows the default font, size and page size.
-
-**Insert Counted Fill In Line.** Inserts a 40-character fill-in line at the cursor.
-
-**Replace link labels with their addresses.** Web links become their address as plain text.
-
-**Show every link as its address.** Links show their address and stay clickable.
-
-**Remove links and their formatting.** Removes links and their blue underline. The words stay.
-
-**Insert a fill-in line.** Inserts a fill-in line at the cursor.
-
-**Fill in to the right margin.** Draws a fill-in line to the right margin.
-
-**Attach the large-print template.** Loads styles from LargePrintTemplate.ott in your template folder.
-
-**Attach the template and convert.** Attaches that template, then converts at the current large size (or 18 pt).
-
-**File format check.** Says whether the file format can keep the formatting.
-
+<!-- commands:end -->
 
 # Problems and answers
 
@@ -434,6 +406,8 @@ Toolbar button: ![Tools icon](images/tools_26.png){width=0.3in}
 **“Click inside a table first.”** Put the cursor in a cell, then open the dialog again.
 
 **“Select text before applying a selection-only size change.”** Select the words first.
+
+**Every button reports a KeyError for “vistatype-lp.oxt”.** The extension was installed from a renamed file. Remove it, give the file that exact name and add it again.
 
 **An error about a “relative import”.** An old hand-copied folder is being used. Delete it and install the extension.
 

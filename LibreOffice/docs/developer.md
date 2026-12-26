@@ -43,13 +43,14 @@ page geometry. Add further steps there, and keep steps that can damage content o
 1. Write the function in `conversions.py` or `legacy_ports.py`, taking the document explicitly.
 2. Add a wrapper with a one-line docstring to `macros.py` and list it in `g_exportedScripts`. The docstring is the dialog label.
 3. Name it so one pattern in `toolbar.GROUPS` matches it. `test_extension.py` fails otherwise.
-4. Add it to `macros.md` and `user-guide.md`, then rebuild the guide.
+4. Describe it in `docs/command_reference.py`, run that script, then rebuild the guide.
 
 ## Build
 
 ```bash
 python3 -m unittest discover -s tests -v    # tests
-python3 extension/build_extension.py        # dist/vistatype-lp.oxt
+python3 extension/build_extension.py        # built-extension/vistatype-lp.oxt
+python3 docs/command_reference.py           # command reference
 python3 extension/make_icons.py             # icons (needs Pillow)
 python3 docs/build_user_guide.py            # user guide (needs pandoc and soffice)
 python3 tests/fixtures/make_test_document.py

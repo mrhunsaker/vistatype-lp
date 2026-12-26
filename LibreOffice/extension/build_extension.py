@@ -1,14 +1,14 @@
 # VistaType Large Print for LibreOffice
 # Copyright (C) 2015-2026 Jerry Whittaker
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Build dist/vistatype-lp.oxt. Run from anywhere: python3 extension/build_extension.py"""
+"""Build built-extension/vistatype-lp.oxt. Run from anywhere: python3 extension/build_extension.py"""
 import glob
 import os
 import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-TARGET = os.path.join(ROOT, "dist", "vistatype-lp.oxt")
+TARGET = os.path.join(ROOT, "built-extension", "vistatype-lp.oxt")
 PACKAGE_IN_OXT = "Scripts/python/pythonpath/vistatype_lp/"
 FILES = ("description.xml", "META-INF/manifest.xml", "Addons.xcu", "WriterWindowState.xcu",
          "Scripts/python/toolbar.py")

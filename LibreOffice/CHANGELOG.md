@@ -8,6 +8,17 @@ field must point at the entry below that records the fix.
 Rules for entries: say what changed, why, how it was verified, and what is still unverified.
 Work happens on branch `feature/libreoffice-port`; only files under `LibreOffice/` are edited.
 
+## 2026-12-26 — Build folder, command reference and documentation
+
+### Changed
+- The extension is built into `built-extension/` (was `dist/`).
+- New root and LibreOffice READMEs describing the port's relation to the Word original.
+
+### Added
+- `docs/command_reference.py` generates `docs/macros.md` and the user guide's command reference; a test fails
+  if a command is undocumented or the files are out of date.
+- `docs/building.md` and `docs/installing.md`; getting started and toolbar pages rewritten.
+
 ## 2026-12-26 — Repository layout: Word sources moved to `word/`
 
 ### Changed

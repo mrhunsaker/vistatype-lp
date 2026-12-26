@@ -38,6 +38,8 @@ nav:
       - Large-print layout: api/large-print.md
   - User guide: user-guide.md
   - Developer guide: developer.md
+  - Building: building.md
+  - Installing: installing.md
   - Toolbar extension: toolbar.md
   - Macro reference: macros.md
   - Guides:
