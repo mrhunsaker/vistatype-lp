@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest:manifest xmlns:manifest="http://openoffice.org/2001/manifest">
+  <manifest:file-entry manifest:media-type="application/vnd.sun.star.configuration-data" manifest:full-path="Addons.xcu"/>
+  <manifest:file-entry manifest:media-type="application/vnd.sun.star.configuration-data" manifest:full-path="WriterWindowState.xcu"/>
+  <manifest:file-entry manifest:media-type="application/vnd.sun.star.basic-library" manifest:full-path="Basic/VistaTypeCore/"/>
+  <manifest:file-entry manifest:media-type="application/vnd.sun.star.basic-library" manifest:full-path="Basic/VistaTypeConversions/"/>
+  <manifest:file-entry manifest:media-type="application/vnd.sun.star.basic-library" manifest:full-path="Basic/VistaTypePalette/"/>
+  <manifest:file-entry manifest:media-type="application/vnd.sun.star.basic-library" manifest:full-path="Basic/VistaTypeLayout/"/>
+  <manifest:file-entry manifest:media-type="application/vnd.sun.star.basic-library" manifest:full-path="Basic/VistaTypeCommands/"/>
+  <manifest:file-entry manifest:media-type="application/vnd.sun.star.basic-library" manifest:full-path="Basic/VistaTypeUI/"/>
+</manifest:manifest>
