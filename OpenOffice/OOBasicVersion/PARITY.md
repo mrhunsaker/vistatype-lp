@@ -1,26 +1,39 @@
 # Apache OpenOffice Basic parity tracker
 
-**Status:** initial implementation tranche; not yet validated inside Apache OpenOffice.
+**Status:** expanded implementation tranche; Apache OpenOffice runtime validation remains outstanding.
 
-The LibreOffice implementation remains the behavioral baseline. This folder is the independent native-Basic implementation; it does not import or execute the parallel Python 2.7 implementation.
+The LibreOffice implementation remains the behavioral baseline. Native Basic is isolated in this directory; the parallel Python 2.7 implementation is unchanged.
 
-| Area | Initial Basic implementation | Status |
+| Area | Basic implementation now present | Parity status |
 |---|---|---|
-| Seven toolbar groups and captions | Convert, Text Cleanup, Paragraph and Styles, Page and Graphics, Contents and Page Numbers, Tables and Lists, Tools | UI structure drafted; runtime validation pending |
-| Toolbar icons | Build copies the exact PNG assets from `LibreOffice/extension/icons/` | Asset reuse configured; OXT packaging pending |
-| UNO core helpers | Writer document guard, property capability checks, replace-all, measurement conversion | Implemented; runtime validation pending |
-| Text cleanup | Multiple spaces, repeated underscores, tabs, manual line breaks, zero-width spaces, NBSP, punctuation spacing, empty paragraphs, dashes, compact fractions | Initial subset implemented; parity tests pending |
-| Palette | Basic style creation and initial VistaType style set | Partial |
-| Page layouts | Six Letter presets including binding-margin fallback | Partial; tablet presets not yet ported |
-| Macro surface | Initial conversion/cleanup/style/page commands | Partial; remaining commands to port |
-| Tables, lists, TOC, reference pages, graphics, preparation | Not yet implemented | Not started |
-| Seven dialog contents | Current implemented command subset is wired; other groups are placeholders | Partial |
-| Apache OpenOffice runtime | Not run in this environment | Not validated |
+| Toolbar structure | Seven original toolbar groups, ordering, command membership, captions | UI structure mirrored; runtime dispatch unverified |
+| UNO core | Writer document guard, property capability checks, guarded set, replace-all, inch-to-hmm conversion | Implemented; runtime validation pending |
+| Text cleanup | Multiple spaces, underscores, tabs, manual breaks, zero-width spaces, NBSP, punctuation spacing, empty paragraphs, dash normalization, 18 common fraction glyphs, square bullets, edge spaces, tab/space combinations, legacy hyphens | Implemented subset; regex and story-scope differences require fixture tests |
+| Legacy helpers | Title case, keep-lines-together toggle, image inline anchoring, image downscaling, empty table-cell filling, field/index refresh | Initial equivalents; not yet UNO-tested |
+| Page layouts | Six Letter presets and all ten tablet sizes in portrait/landscape, binding fallback | Implemented in Basic source; AOO page-style behavior unverified |
+| Palette | Initial paragraph/character style creation and colors | Partial; table schemes, border structures, caption/description behavior remain |
+| Large print | Initial 18 pt body paragraph formatting and selected-text sizing | Partial; full style normalization and pipeline not ported |
+| Tables/lists | Fill empty cells across tables | Partial; transpose, accessible-list conversion, header semantics, table banding remain |
+| Hyperlinks | No equivalent yet | Deferred |
+| TOC/reference pages | No equivalent yet | Deferred |
+| Preparation pipeline | No complete equivalent | Deferred; must preserve page geometry and ordering |
+| Remaining legacy VBA routines | Inventory required; selected helpers above | Deferred |
+| Apache OpenOffice runtime | Not executed in this environment | Not validated |
 
-## Compatibility cautions
+## Implemented native Basic operations
 
-- The LibreOffice XCU menu labels and seven toolbar categories are retained.
-- The OXT build copies the original icon files byte-for-byte from the LibreOffice extension.
-- Macro URI resolution and Basic-library registration must be verified against Apache OpenOffice 4.1.x.
-- Text search regular-expression semantics can differ between office-suite versions; each operation needs fixture-based validation.
-- A command must not be considered complete until it has an equivalent Basic implementation and is tested in Apache OpenOffice against the LibreOffice baseline.
+- VistaTypeConversions: Writer-native regex replacements for the listed cleanup routines, full common Unicode fraction set, selected-text sizing.
+- VistaTypeLegacy: title-case conversion, paragraph keep-lines toggle, graphic anchoring and proportional downscaling, empty-cell fill, refresh fields/indexes.
+- VistaTypeLayout: Letter and tablet dimensions and mirrored binding-margin fallback.
+- VistaTypeCommands: command wrappers for implemented cleanup, graphics, table, paragraph, refresh and layout operations.
+- Builder and manifest include the additional VistaTypeLegacy library.
+
+## Known differences and cautions
+
+- The current cleanup wrappers use doc.replaceAll, which may not traverse every text story (headers, footers, frames, footnotes, and table cells) the same way as the LibreOffice helper traversal. Do not claim full story-scope parity.
+- Writer regular-expression syntax, especially replacement groups and line-break handling, must be validated in the target AOO version.
+- Empty table-cell filling uses a simple trimmed-string test. It does not inspect embedded objects or reproduce the legacy Word raw-cell marker predicate exactly.
+- Graphic sizing and anchoring are guarded per object but require real document tests, including grouped shapes and unusual anchors.
+- The UI dispatch URI, Basic library registration, and XCU registration remain unverified in Apache OpenOffice 4.1.x.
+- Commands still shown in dialogs but lacking a real Basic procedure must be considered unimplemented; dispatch failure is reported rather than treated as success.
+- No OXT build or live AOO run has been performed in this environment.
