@@ -77,7 +77,7 @@ class BasicPortStructureTests(unittest.TestCase):
         legacy = (BASIC / "Basic/VistaTypeLegacy.bas").read_text(encoding="utf-8")
         palette = (BASIC / "Basic/VistaTypePalette.bas").read_text(encoding="utf-8")
         for size in range(18, 43, 2):
-            self.assertRegex(commands, r"Public Sub PrepareDocument" + str(size) + r"pt\\(\\)")
+            self.assertRegex(commands, r"Public Sub PrepareDocument" + str(size) + r"pt\(\)")
         self.assertIn("VT_PrepareDocument", legacy)
         self.assertIn("VT_ApplyLargePrintAcrossStories", legacy)
         self.assertIn("VT_ApplyLargePrintStyles", palette)
