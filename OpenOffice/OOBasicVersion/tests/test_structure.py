@@ -52,10 +52,23 @@ class BasicPortStructureTests(unittest.TestCase):
         legacy = (BASIC / "Basic/VistaTypeLegacy.bas").read_text(encoding="utf-8")
         for procedure in ("VT_RefreshDocument", "VT_ToggleKeepLinesTogether",
                           "VT_TitleCaseText", "VT_SetImagesInline",
-                          "VT_ResizeImagesToPage", "VT_FillEmptyTableCells"):
+                          "VT_ResizeImagesToPage", "VT_FillEmptyTableCells",
+                          "VT_BandAllTables", "VT_RepeatTableHeaders"):
             self.assertIn("Function " + procedure, legacy)
         manifest = (BASIC / "extension/META-INF/manifest.xml").read_text(encoding="utf-8")
         self.assertIn("Basic/VistaTypeLegacy/", manifest)
+
+    def test_public_macro_wrappers_exist_for_implemented_features(self):
+        commands = (BASIC / "Basic/VistaTypeCommands.bas").read_text(encoding="utf-8")
+        for procedure in ("CleanupMultipleSpaces", "CleanupEnDashSpacing",
+                          "CleanupEmDashSpacing", "PageRefresh", "GraphicsInline",
+                          "ResizeLargePrintGraphics", "FillEmptyLargePrintTableCells",
+                          "TableColorYellowOnWhite", "TableColorGrayScale",
+                          "TableColorYellowOnBlack", "TableColorRemove",
+                          "TableRepeatHeaderRow", "RunLargePrintConversion18pt",
+                          "RunLargePrintConversion24pt", "PageIpadMiniPortrait",
+                          "PageTablet11Landscape", "SetSelectedText42pt"):
+            self.assertRegex(commands, r"Public Sub " + procedure + r"\\(\\)")
 
     def test_builder_reuses_original_libreoffice_icon_assets(self):
         builder = (BASIC / "build_extension.py").read_text(encoding="utf-8")
