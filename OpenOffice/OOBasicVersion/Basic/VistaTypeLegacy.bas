@@ -325,3 +325,56 @@ Public Function VT_PrepareDocument(ByVal doc As Object, ByVal baseFontSize As Do
     result = result & "Page number candidates were not automatically tagged; inspect publisher page markers before printing."
     VT_PrepareDocument = result
 End Function
+
+Public Function VT_ApplyLargePrintTextStory(ByVal text As Object, ByVal baseFontSize As Double) As Long
+    Dim enum As Object, element As Object, table As Object, cells As Variant
+    Dim i As Long, paraText As Object, cursor As Object, count As Long
+    On Error GoTo Finished
+    enum = text.createEnumeration()
+    Do While enum.hasMoreElements()
+        element = enum.nextElement()
+        If element.supportsService("com.sun.star.text.Paragraph") Then
+            paraText = element.getText()
+            cursor = paraText.createTextCursorByRange(element)
+            cursor.setPropertyValue("CharFontName", "Atkinson Hyperlegible Next")
+            If CDbl(cursor.getPropertyValue("CharHeight")) < baseFontSize Then cursor.setPropertyValue("CharHeight", baseFontSize)
+            count = count + 1
+        ElseIf element.supportsService("com.sun.star.text.TextTable") Then
+            table = element
+            cells = table.getCellNames()
+            For i = LBound(cells) To UBound(cells)
+                count = count + VT_ApplyLargePrintTextStory(table.getCellByName(CStr(cells(i))), baseFontSize)
+            Next i
+        End If
+    Loop
+Finished:
+    VT_ApplyLargePrintTextStory = count
+End Function
+
+Public Function VT_ApplyLargePrintAcrossStories(ByVal doc As Object, ByVal baseFontSize As Double) As Long
+    Dim count As Long, pages As Object, pageNames As Variant, i As Long, style As Object
+    Dim frames As Object, frameNames As Variant, footnotes As Object, j As Long
+    count = VT_ApplyLargePrintTextStory(doc.getText(), baseFontSize)
+    On Error Resume Next
+    pages = doc.getStyleFamilies().getByName("PageStyles")
+    pageNames = pages.getElementNames()
+    For i = LBound(pageNames) To UBound(pageNames)
+        style = pages.getByName(CStr(pageNames(i)))
+        If VistaTypeCore.Module1.VT_HasProperty(style, "HeaderText") Then count = count + VT_ApplyLargePrintTextStory(style.getPropertyValue("HeaderText"), baseFontSize)
+        If VistaTypeCore.Module1.VT_HasProperty(style, "HeaderTextLeft") Then count = count + VT_ApplyLargePrintTextStory(style.getPropertyValue("HeaderTextLeft"), baseFontSize)
+        If VistaTypeCore.Module1.VT_HasProperty(style, "FooterText") Then count = count + VT_ApplyLargePrintTextStory(style.getPropertyValue("FooterText"), baseFontSize)
+        If VistaTypeCore.Module1.VT_HasProperty(style, "FooterTextLeft") Then count = count + VT_ApplyLargePrintTextStory(style.getPropertyValue("FooterTextLeft"), baseFontSize)
+    Next i
+    frames = doc.getTextFrames()
+    frameNames = frames.getElementNames()
+    For i = LBound(frameNames) To UBound(frameNames)
+        count = count + VT_ApplyLargePrintTextStory(frames.getByName(CStr(frameNames(i))), baseFontSize)
+    Next i
+    footnotes = doc.getFootnotes()
+    For j = 0 To footnotes.getCount() - 1
+        count = count + VT_ApplyLargePrintTextStory(footnotes.getByIndex(j), baseFontSize)
+    Next j
+    Err.Clear
+    On Error GoTo 0
+    VT_ApplyLargePrintAcrossStories = count
+End Function
