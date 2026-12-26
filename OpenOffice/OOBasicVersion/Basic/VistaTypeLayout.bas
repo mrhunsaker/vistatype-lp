@@ -22,19 +22,19 @@ Public Function VT_ApplyPageLayout(ByVal doc As Object, ByVal layoutKey As Strin
         page = pages.getByName(CStr(names(i)))
         If CStr(names(i)) = "Standard" Or page.isInUse() Then
             page.IsLandscape = False
-            page.Width = VT_InchesToHmm(widthIn)
-            page.Height = VT_InchesToHmm(heightIn)
-            page.LeftMargin = VT_InchesToHmm(marginIn + bindingIn)
-            page.RightMargin = VT_InchesToHmm(marginIn)
-            page.TopMargin = VT_InchesToHmm(marginIn)
-            page.BottomMargin = VT_InchesToHmm(marginIn)
-            If VT_HasProperty(page, "GutterMargin") Then
-                page.GutterMargin = VT_InchesToHmm(bindingIn)
-                page.LeftMargin = VT_InchesToHmm(marginIn)
+            page.Width = VistaTypeCore.Module1.VT_InchesToHmm(widthIn)
+            page.Height = VistaTypeCore.Module1.VT_InchesToHmm(heightIn)
+            page.LeftMargin = VistaTypeCore.Module1.VT_InchesToHmm(marginIn + bindingIn)
+            page.RightMargin = VistaTypeCore.Module1.VT_InchesToHmm(marginIn)
+            page.TopMargin = VistaTypeCore.Module1.VT_InchesToHmm(marginIn)
+            page.BottomMargin = VistaTypeCore.Module1.VT_InchesToHmm(marginIn)
+            If VistaTypeCore.Module1.VT_HasProperty(page, "GutterMargin") Then
+                page.GutterMargin = VistaTypeCore.Module1.VT_InchesToHmm(bindingIn)
+                page.LeftMargin = VistaTypeCore.Module1.VT_InchesToHmm(marginIn)
             End If
         End If
     Next i
     page = pages.getByName("Standard")
-    textWidth = VT_GetTextWidthHmm(page)
+    textWidth = VistaTypeCore.Module1.VT_GetTextWidthHmm(page)
     VT_ApplyPageLayout = layoutKey & "; text width (hmm): " & CStr(textWidth)
 End Function
