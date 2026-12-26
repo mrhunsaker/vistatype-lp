@@ -718,24 +718,56 @@ Private Function VT_IsRomanPage(ByVal value As String) As Boolean
     VT_IsRomanPage = (canonical = upperValue)
 End Function
 
-Private Function VT_IsPageToken(ByVal value As String) As Boolean
-    Dim i As Long, ch As String, hasDigit As Boolean, hasLetter As Boolean
-    value = Trim(value)
-    If value = "" Or Len(value) > 30 Then Exit Function
-    If VT_IsRomanPage(value) Then VT_IsPageToken = True: Exit Function
+Private Function VT_IsPageSegment(ByVal value As String) As Boolean
+    Dim i As Long, ch As String, digits As Long, letters As Long, phase As Long
+    If Len(value) = 0 Then Exit Function
     For i = 1 To Len(value)
         ch = Mid(value, i, 1)
         If ch >= "0" And ch <= "9" Then
-            hasDigit = True
+            If phase = 2 Then Exit Function
+            digits = digits + 1: phase = 1
         ElseIf (ch >= "A" And ch <= "Z") Or (ch >= "a" And ch <= "z") Then
-            hasLetter = True
-        ElseIf ch <> "-" Then
+            If phase = 1 Then phase = 2
+            letters = letters + 1
+        Else
             Exit Function
         End If
     Next i
-    If Not hasDigit Then Exit Function
-    If Left(value, 1) = "-" Or Right(value, 1) = "-" Or InStr(value, "--") > 0 Then Exit Function
-    VT_IsPageToken = True
+    ' Supported forms: digits, letters, letters+digits, letters+digits+letters,
+    ' or digits+letters. Hyphenated pairs are checked by the caller.
+    VT_IsPageSegment = (digits = 0 And letters > 0) Or _
+        (digits > 0 And (phase = 1 Or phase = 2) And _
+        ((phase = 1 And letters > 0) Or (phase = 2 And letters > 0) Or letters = 0))
+End Function
+
+Private Function VT_IsPageToken(ByVal value As String) As Boolean
+    Dim dash As Long, leftPart As String, rightPart As String
+    value = Trim(value)
+    If value = "" Or Len(value) > 30 Then Exit Function
+    If VT_IsRomanPage(value) Then VT_IsPageToken = True: Exit Function
+    dash = InStr(value, "-")
+    If dash = 0 Then
+        VT_IsPageToken = VT_IsPageSegment(value)
+    Else
+        If dash = 1 Or dash = Len(value) Or InStr(dash + 1, value, "-") > 0 Then Exit Function
+        leftPart = Left(value, dash - 1)
+        rightPart = Mid(value, dash + 1)
+        VT_IsPageToken = VT_IsPageSegment(leftPart) And VT_IsPageSegment(rightPart)
+    End If
+End Function
+
+Private Function VT_IsTocPageNumber(ByVal value As String) As Boolean
+    Dim token As String, i As Long
+    token = Trim(value)
+    If Len(token) = 0 Then Exit Function
+    If VT_IsRomanPage(token) Then VT_IsTocPageNumber = True: Exit Function
+    If Len(token) > 1 And Len(token) < 12 Then
+        If Left(token, 1) Like "[A-Za-z]" Then token = Mid(token, 2)
+    End If
+    For i = 1 To Len(token)
+        If Mid(token, i, 1) < "0" Or Mid(token, i, 1) > "9" Then Exit Function
+    Next i
+    VT_IsTocPageNumber = True
 End Function
 
 Private Function VT_IsTrailingTocNumber(ByVal value As String, ByRef numberStart As Long, ByRef numberLength As Long) As Boolean
@@ -747,7 +779,7 @@ Private Function VT_IsTrailingTocNumber(ByVal value As String, ByRef numberStart
     Loop
     If i = Len(value) Then Exit Function
     token = Mid(value, i + 1)
-    If Not VT_IsPageToken(token) Then Exit Function
+    If Not VT_IsTocPageNumber(token) Then Exit Function
     numberStart = i + 1
     numberLength = Len(token)
     VT_IsTrailingTocNumber = True
